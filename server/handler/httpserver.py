@@ -179,6 +179,7 @@ class AVNHttpServer(socketserver.ThreadingMixIn,http.server.HTTPServer, AVNWorke
                               '.avt': 'text/plain',
                               '.log': 'text/plain',
                               '.mjs': 'text/javascript; charset=utf-8',
+                              '.cjs': 'text/javascript; charset=utf-8',
                               })
     mtypes=cfgparam.get('MimeType')
     if mtypes is not None:

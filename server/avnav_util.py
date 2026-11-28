@@ -1175,7 +1175,7 @@ class AVNFileDownload(AVNDownload):
         if handler is None:
             self.mimeType="application/octet-stream"
         else:
-            self.mimeType=handler.guess_type(self.filename)
+            self.mimeType=handler.getMimeType(self.filename)
         return self.mimeType
 
     def _openStream(self):

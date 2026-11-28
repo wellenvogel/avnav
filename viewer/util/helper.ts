@@ -458,21 +458,29 @@ export const getColor=(element:HTMLElement,
 }
 
 export const supportsModuleWorkers = () => {
-    const sp=new URLSearchParams(window.location.search);
-    const test=sp.get('test:workermodules');
-    if (test != null){
-        return (test.toLowerCase() === 'false')?false:!!test;
+    const sp = new URLSearchParams(window.location.search);
+    const test = sp.get('test:workermodules');
+    if (test != null) {
+        return (test.toLowerCase() === 'false') ? false : !!test;
     }
+
+    let supports = false;
+    const tester = {
+        get type() {
+            supports = true;
+            return 'classic';
+        }
+    };
+
     try {
-        const blob = new Blob([""], {type: "text/javascript"});
-        const url = URL.createObjectURL(blob);
-        const worker = new Worker(url, {type: "module"});
-        worker.terminate();
-        URL.revokeObjectURL(url);
-        return true;
-    } catch {
-        return false;
+        // 'blob://' avoids network requests and fails immediately after reading options
+        // @ts-ignore
+        new Worker('blob://', tester).terminate();
+    } catch (e) {
+        // Expected error from the invalid URL; ignore it
     }
+
+    return supports;
 };
 Helper.concat=concat;
 Helper.concatsp=concatsp;

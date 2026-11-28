@@ -445,6 +445,7 @@ public class RequestHandler {
             super();
             put("js", "text/javascript");
             put("mjs", "text/javascript");
+            put("cjs", "text/javascript");
         }
     }
     private static MimeMap ownMimeMap=new MimeMap();

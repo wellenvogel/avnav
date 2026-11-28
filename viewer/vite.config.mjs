@@ -307,6 +307,9 @@ export default defineConfig(({command, mode}) => {
     const common= {
         base: command === "serve" ? devRoot : "./",
         plugins: plugins,
+        worker:{
+            format:'es'
+        },
         publicDir: command === "serve" ? false : "static",
         define: {
             __AVNAV_VERSION__: JSON.stringify(avnavVersion)
