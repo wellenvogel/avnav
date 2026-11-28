@@ -457,6 +457,23 @@ export const getColor=(element:HTMLElement,
     return cv.toRgbString();
 }
 
+export const supportsModuleWorkers = () => {
+    const sp=new URLSearchParams(window.location.search);
+    const test=sp.get('test:workermodules');
+    if (test != null){
+        return (test.toLowerCase() === 'false')?false:!!test;
+    }
+    try {
+        const blob = new Blob([""], {type: "text/javascript"});
+        const url = URL.createObjectURL(blob);
+        const worker = new Worker(url, {type: "module"});
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        return true;
+    } catch {
+        return false;
+    }
+};
 Helper.concat=concat;
 Helper.concatsp=concatsp;
 Helper.unsetorTrue=unsetOrTrue;
@@ -473,6 +490,7 @@ Helper.urlToString=urlToString;
 Helper.avNavVersion=avNavVersion;
 Helper.toBoolean=toBoolean;
 Helper.getColor=getColor;
+Helper.supportsModuleWorkers=supportsModuleWorkers;
 
 
 export default Helper;

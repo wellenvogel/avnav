@@ -5,8 +5,8 @@
   "main": "avnav_viewer.js",
   "scripts": {
     "watch": "vite build --config vite.config.mjs --mode development-unminified --watch",
-    "debug": "vite build --config vite.config.mjs --mode development-unminified",
-    "production": "vite build --config vite.config.mjs --mode production",
+    "debug": "vite build --config vite.config.mjs --mode development-unminified && vite build --config vite.config.mjs --mode legacy-workers-unminified",
+    "production": "vite build --config vite.config.mjs --mode production && && vite build --config vite.config.mjs --mode legacy-workers",
     "vite:dev": "vite --config vite.config.mjs --open /viewer/avnav_viewer.html",
     "vite:preview": "vite preview --config vite.config.mjs",
     "compat:targets": "browserslist",
@@ -31,6 +31,7 @@
     "@maplibre/geojson-vt": "^6.3.0",
     "@types/geodesy": "^2.2.8",
     "@types/js-yaml": "^4.0.9",
+    "@types/node": "^26.6.11",
     "@types/prop-types": "^15.7.12",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

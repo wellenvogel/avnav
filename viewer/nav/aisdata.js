@@ -6,9 +6,10 @@ import Formatter from '../util/formatter';
 import globalStore from '../util/globalstore.ts';
 import keys from '../util/keys.ts';
 import {aisproxy} from './aisformatter';
-import Helper from "../util/helper";
+import Helper, {supportsModuleWorkers} from "../util/helper";
 import base from "../base";
 import {AisOptionMappings} from "./aiscomputations";
+
 
 
 export const fillOptions=()=>{
@@ -124,7 +125,15 @@ class AisData {
 
         this.aisOptions=fillOptions();
         this.workerSequence = 0;
-        this.worker = new Worker(new URL("./aisworker.mjs", import.meta.url), {type: "module"});
+        if (supportsModuleWorkers()){
+            base.log("aisworker module");
+            this.worker = new Worker(new URL('../worker/aisworker.mjs', import.meta.url), {type: "module"});
+        }
+        else{
+            const legacyWorker='legacy/aisworker.cjs';
+            base.log('aisworker',legacyWorker);
+            this.worker = new Worker(new URL(legacyWorker, import.meta.url) );
+        }
         this.worker.onmessage = ({data}) => {
             this.lastReceived=Helper.now();
             //console.log("Aisdata: ", data);

@@ -11,6 +11,97 @@ import {cp, mkdir, readFile, readdir, stat, writeFile} from "node:fs/promises";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const legacyWorkers = {
+    'aisworker': './worker/aisworker.mjs',
+    'maplibre-worker': {
+        path: "./worker/maplibreWorkerLegacy.js",
+        moduleSideEffects: "no-treeshake"
+    },
+};
+
+const normalizeLegacyWorkers = (workers) => Object.entries(workers).map(([key, value]) => {
+    if (typeof value === "string") {
+        return {
+            path: value
+        };
+    }
+    const normalized = {
+        path: value.path,
+        moduleSideEffects: value.moduleSideEffects
+    };
+    if (!normalized.path) {
+        throw new Error(`legacy worker '${key}' requires a path`);
+    }
+    return normalized;
+});
+
+const legacyWorkerEntries = normalizeLegacyWorkers(legacyWorkers);
+
+function multiLegacyWorkerPlugin(workerEntries) {
+    const virtualEntry = 'virtual:legacy-workers-entry';
+    const resolvedVirtualEntry = '\0' + virtualEntry;
+    const workerSideEffectsByPath = new Map(
+        workerEntries
+            .filter((entry) => entry.moduleSideEffects)
+            .map((entry) => [
+                normalizePath(path.resolve(__dirname, entry.path)),
+                entry.moduleSideEffects
+            ])
+    );
+
+    return {
+        name: 'multi-legacy-workers',
+        async resolveId(id, importer, options) {
+            if (id === virtualEntry) return resolvedVirtualEntry;
+            const normalizedImporter = importer ? normalizePath(importer.split("?")[0]) : undefined;
+            const importerSideEffects = normalizedImporter ? workerSideEffectsByPath.get(normalizedImporter) : undefined;
+            if (importer === resolvedVirtualEntry || importerSideEffects) {
+                const resolved = await this.resolve(id, importer, {
+                    ...options,
+                    skipSelf: true
+                });
+                if (!resolved || resolved.external) return resolved;
+                const normalizedId = normalizePath(resolved.id.split("?")[0]);
+                const sideEffects = workerSideEffectsByPath.get(normalizedId) || importerSideEffects;
+                if (sideEffects) {
+                    return {
+                        ...resolved,
+                        moduleSideEffects: sideEffects
+                    };
+                }
+                return resolved;
+            }
+        },
+        load(id) {
+            if (id !== resolvedVirtualEntry) return;
+            return workerEntries
+                .map((entry, i) => {
+                    const absPath = path.resolve(__dirname, entry.path).replace(/\\/g, '/');
+                    return `import w${i} from '${absPath}?worker&url'; console.log(w${i});`;
+                })
+                .join('\n');
+        },
+        moduleParsed(moduleInfo) {
+            const normalizedId = normalizePath(moduleInfo.id.split("?")[0]);
+            const sideEffects = workerSideEffectsByPath.get(normalizedId);
+            if (sideEffects) {
+                moduleInfo.moduleSideEffects = sideEffects;
+            }
+        },
+        generateBundle(_, bundle) {
+            for (const [fileName, chunk] of Object.entries(bundle)) {
+                if (chunk.type === 'chunk' && chunk.isEntry) {
+                    const facadeId = chunk.facadeModuleId ? normalizePath(chunk.facadeModuleId.split("?")[0]) : undefined;
+                    if (facadeId && workerSideEffectsByPath.has(facadeId)) {
+                        continue;
+                    }
+                    delete bundle[fileName];
+                }
+            }
+        },
+    };
+}
+
 const formatDate = (date) => {
     const yyyy = date.getFullYear();
     const mm = date.getMonth() < 9 ? `0${date.getMonth() + 1}` : `${date.getMonth() + 1}`;
@@ -171,14 +262,15 @@ const buildParityPlugin = (outDir, isProduction, avnavVersion) => ({
 export default defineConfig(({command, mode}) => {
     const env = loadEnv(mode, process.cwd(), "");
     const avnavVersion = createVersion(mode);
-    const isProduction = mode === "production";
-    const isUnminified = mode === "development-unminified";
+    const isProduction = mode.indexOf("production") >= 0;
+    const isUnminified = mode.indexOf("-unminified") >= 0;
     const outDir = isProduction ? "build/release" : "build/debug";
     const devRoot = "/viewer/";
     const devApiTarget = env.VITE_API_TARGET || "http://localhost:8080";
     const devHost = env.VITE_DEV_HOST || "0.0.0.0";
     const devPort = Number.parseInt(env.VITE_DEV_PORT || "5173", 10);
     const outDirAbs = path.resolve(__dirname, outDir);
+    const isLegacyWorkers = mode.indexOf('legacy-workers') >= 0;
 
 
     // Vite only enables CSS modules for .module.less; keep the shared source
@@ -203,17 +295,18 @@ export default defineConfig(({command, mode}) => {
             return `@import "./${path.basename(source)}";`;
         }
     };
-
-    return {
-        base: command === "serve" ? devRoot : "./",
-        plugins: [
-            handleApiPlugin(command),
-            buildParityPlugin(outDirAbs, isProduction, avnavVersion),
-            styleModulesPlugin,
-            jsxInJsPlugin,
-            react({
+    const plugins=[
+        handleApiPlugin(command),
+        buildParityPlugin(outDirAbs, isProduction, avnavVersion),
+        styleModulesPlugin,
+        jsxInJsPlugin,
+        react({
             include: /\.(js|jsx|ts|tsx)$/
-        })],
+        })
+    ]
+    const common= {
+        base: command === "serve" ? devRoot : "./",
+        plugins: plugins,
         publicDir: command === "serve" ? false : "static",
         define: {
             __AVNAV_VERSION__: JSON.stringify(avnavVersion)
@@ -261,7 +354,7 @@ export default defineConfig(({command, mode}) => {
             minify: isUnminified ? false : undefined,
             cssMinify: isUnminified ? false : undefined,
             assetsInlineLimit: 0,
-            rollupOptions: {
+            rolldownOptions: {
                 input: {
                     main: path.resolve(__dirname, "avnav_viewer.html"),
                     ...apiEntries
@@ -289,4 +382,30 @@ export default defineConfig(({command, mode}) => {
             }
         }
     };
+    if (isLegacyWorkers){
+        const config={
+            ...common,
+            publicDir: false,
+            plugins: [...plugins,multiLegacyWorkerPlugin(legacyWorkerEntries)],
+            worker:{
+                format: "iife",
+                rolldownOptions:{
+                    output:{
+                        entryFileNames: '[name].cjs'
+                    }
+                }
+            },
+            build:{
+                ...common.build,
+                emptyOutDir: false,
+                outDir: outDir+"/assets/legacy",
+                rolldownOptions:{
+                    input: 'virtual:legacy-workers-entry'
+                }
+            }
+        }
+        console.log(config);
+        return config;
+    }
+    return common;
 });

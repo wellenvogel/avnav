@@ -1,4 +1,4 @@
-import "./util/maplibreWorker";
+import setMapLibreWorker from "./util/maplibreWorker";
 import "./style/avnav_viewer_new.less";
 import main from "./avnav_viewer.js";
 
@@ -11,6 +11,7 @@ const bootstrap = async () => {
     if (needLegacyPolyfills()) {
         await import("./util/legacy-polyfills.js");
     }
+    setMapLibreWorker();
     main();
 };
 
