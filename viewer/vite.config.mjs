@@ -347,7 +347,6 @@ function versionPlugin(version) {
         },
         load(id) {
             if (id === resolvedVirtualModuleId){
-                console.log("version plugin:",version);
                 return `export default "${version}";`
                 }
         },
@@ -430,6 +429,7 @@ export default defineConfig(({command, mode}) => {
             rolldownOptions: {
                 input: {
                     main: path.resolve(__dirname, "avnav_viewer.html"),
+                    split:path.resolve(__dirname, "viewer_split.html"),
                     ...apiEntries
                 },
                 preserveEntrySignatures: 'allow-extension',

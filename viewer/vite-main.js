@@ -6,7 +6,6 @@ import main from "./avnav_viewer.js";
 import.meta.glob(['./static/*json',
         './static/user.css',
         './static/user.mjs',
-        './static/*split*',
         './images/icons-new/legacy/*',
         './images/icons-new/default/*',
         './images/*'
