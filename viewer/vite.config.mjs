@@ -197,7 +197,10 @@ const jsxInJsPlugin = {
 
 
 function generateLicensePlugin(base) {
-    const subDirPath = 'static/license-new.html';
+    const fileName='license-new.html';
+    const subDirPath = `static/${fileName}`;
+    //must use .js as extension to really make vite and rolldown
+    //handle this as normal js to make the generated code working
     const resolvedVirtualId = '\0' + 'virtual:license.js';
 
     // Your time-consuming HTML generator (supports sync or async)
@@ -252,23 +255,23 @@ function generateLicensePlugin(base) {
 
         resolveId(id) {
             if (id.endsWith(`${subDirPath}?url`)) {
-                console.log("licensePlugin",id);
                 return resolvedVirtualId;
             }
         },
 
         async load(id) {
             if (id === resolvedVirtualId) {
-                if (!this.meta.watchMode) {
-                    this.emitFile({
-                        type: 'asset',
-                        fileName: subDirPath,
-                        source: await getHtmlOnce(),
-                    });
+                if (this.meta.watchMode) {
+                    // DEV MODE: Return the dev middleware path
+                    const cleanBase = base.endsWith('/') ? base : `${base}/`;
+                    return `export default ${JSON.stringify(`${cleanBase}${subDirPath}`)};`
                 }
-
-                const cleanBase = base.endsWith('/') ? base : `${base}/`;
-                return `export default ${JSON.stringify(`${cleanBase}${subDirPath}`)};`;
+                const refId = this.emitFile({
+                    type: 'asset',
+                    fileName: fileName,
+                    source: await getHtmlOnce(),
+                });
+                return `export default import.meta.ROLLUP_FILE_URL_${refId};`;
             }
         },
     };
@@ -332,8 +335,6 @@ const buildParityPlugin = (outDir, isProduction, avnavVersion) => ({
             await copyEntries(path.resolve(__dirname, "test/static"), path.join(outDir, "test"));
         }
 
-        const license = await generateLicense();
-        await writeFile(path.join(outDir, "license.html"), license);
 
     }
 });

@@ -67,6 +67,7 @@ import LoadingPage from "./gui/LoadingPage";
 import {CL_BUTTON_TEXT, CL_MAINBT_TEXT} from "./components/ButtonDefs";
 import {pageButtons} from "./gui/GpsPageButtons";
 import avNavVersion from "./util/avnavVersion";
+import imageConfigUrl from './static/images.json?url';
 
 const DynamicSound=Dynamic(SoundHandler);
 
@@ -330,7 +331,7 @@ class App extends React.Component {
 
         NavData.startQuery();
         this.pendingActions=[];
-        this.pendingActions.push(Requests.getJson("images.json", {useNavUrl: false, checkOk: false})
+        this.pendingActions.push(Requests.getJson(imageConfigUrl, {useNavUrl: false, checkOk: false})
             .then((data) => {
                 MapHolder.setImageStyles(data);
             })
