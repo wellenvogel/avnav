@@ -68,6 +68,7 @@ import {CL_BUTTON_TEXT, CL_MAINBT_TEXT} from "./components/ButtonDefs";
 import {pageButtons} from "./gui/GpsPageButtons";
 import avNavVersion from "./util/avnavVersion";
 import imageConfigUrl from './static/images.json?url';
+import keyConfigUrl from './static/keys.json?url';
 
 const DynamicSound=Dynamic(SoundHandler);
 
@@ -347,7 +348,7 @@ class App extends React.Component {
                     if (canConnect !== false) Toast("unable to load user image definitions: " + error);
                 }))
         );
-        this.pendingActions.push(Requests.getJson("keys.json", {useNavUrl: false, checkOk: false})
+        this.pendingActions.push(Requests.getJson(keyConfigUrl, {useNavUrl: false, checkOk: false})
             .then(
                 (json) => {
                     KeyHandler.registerMappings(json);

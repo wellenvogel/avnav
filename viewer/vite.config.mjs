@@ -277,9 +277,6 @@ function generateLicensePlugin(base) {
     };
 }
 
-const replaceSuffix = (content, suffix) => content
-    .replace(/SUFFIX=1/g, `SUFFIX='${suffix}'`)
-    .replace(/_SFX=1/g, `_SFX=${suffix}`);
 
 const copyEntries = async (src, dst, options = {}) => {
     if (!existsSync(src)) return;
@@ -297,40 +294,15 @@ const copyEntries = async (src, dst, options = {}) => {
     }
 };
 
-const transformStaticFiles = async (srcDir, dstDir, suffix) => {
-    if (!existsSync(srcDir)) return;
-    const entries = await readdir(srcDir, {withFileTypes: true});
-    for (const entry of entries) {
-        const src = path.join(srcDir, entry.name);
-        const dst = path.join(dstDir, entry.name);
-        if (entry.isDirectory()) {
-            await mkdir(dst, {recursive: true});
-            await transformStaticFiles(src, dst, suffix);
-            continue;
-        }
-        if (entry.name === "avnav_viewer.html") continue;
-        const info = await stat(src);
-        if (!info.isFile()) continue;
-        const content = await readFile(src, "utf-8");
-        await mkdir(path.dirname(dst), {recursive: true});
-        await writeFile(dst, replaceSuffix(content, suffix));
-    }
-};
 
-const buildParityPlugin = (outDir, isProduction, avnavVersion) => ({
-    name: "avnav-build-parity",
+const copyStaticPlugin = (outDir, isProduction) => ({
+    name: "copy-static",
     apply: "build",
     async closeBundle() {
-        const staticDir = path.resolve(__dirname, "static");
-
-        await transformStaticFiles(staticDir, outDir, avnavVersion);
         await copyEntries(path.resolve(__dirname, "layout"), path.join(outDir, "layout"));
         await copyEntries(path.resolve(__dirname, "settings"), path.join(outDir, "settings"));
         await copyEntries(path.resolve(__dirname, "../sounds/1-minute-of-silence.mp3"), path.join(outDir, "sounds/1-minute-of-silence.mp3"));
         await copyEntries(path.resolve(__dirname, "demo"), path.join(outDir, "demo"), {match: (entry) => /\.xml$/i.test(entry)});
-        await copyEntries(path.resolve(__dirname, "images"), path.join(outDir, "images"), {match: (entry) => /\.(png|svg)$/i.test(entry)});
-        await copyEntries(path.resolve(__dirname, "images/icons-new/default"), path.join(outDir, "images/default"), {match: (entry) => /\.(png|svg)$/i.test(entry)});
-        await copyEntries(path.resolve(__dirname, "images/icons-new/legacy"), path.join(outDir, "images/legacy"), {match: (entry) => /\.(png|svg)$/i.test(entry)});
         if (!isProduction) {
             await copyEntries(path.resolve(__dirname, "test/static"), path.join(outDir, "test"));
         }
@@ -399,7 +371,7 @@ export default defineConfig(({command, mode}) => {
     const plugins=[
         versionPlugin(avnavVersion),
         handleApiPlugin(command),
-        buildParityPlugin(outDirAbs, isProduction, avnavVersion),
+        copyStaticPlugin(outDirAbs, isProduction),
         styleModulesPlugin,
         jsxInJsPlugin,
         react({
@@ -412,7 +384,7 @@ export default defineConfig(({command, mode}) => {
         worker:{
             format:'es'
         },
-        publicDir: command === "serve" ? false : "static",
+        publicDir: false, //command === "serve" ? false : "static",
         resolve: {
             alias: [
                 {find: "React", replacement: "react"},
@@ -477,6 +449,7 @@ export default defineConfig(({command, mode}) => {
                     if (sources.some((entry) => /(^|\/)images\/icons-new\/default\/[^/]+\.(png|svg)$/i.test(entry))) return "images/default/[name][extname]";
                     if (sources.some((entry) => /(^|\/)images\/icons-new\/legacy\/[^/]+\.(png|svg)$/i.test(entry))) return "images/legacy/[name][extname]";
                     if (sources.some((entry) => /(^|\/)images\/[^/]+\.(png|svg)$/i.test(entry))) return "images/[name][extname]";
+                    if (sources.some((entry)=>/.*\/*static\/[^/]*$/.test(entry))) return "[name][extname]";
                     return "assets/[name]-[hash][extname]";
                 },
                 },
