@@ -13,6 +13,12 @@ import {ButtonDef, updateButtons} from "../components/Button";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import {GeneralWithCancel} from "./GeneralButtons";
 import {getPageTitle} from "../components/pagetitles";
+// @ts-ignore
+import infoUrl from '../static/info.html?url';
+// @ts-ignore
+import licenseUrl from '../static/license-new.html?url';
+// @ts-ignore
+import privacyUrl from '../static/privacy-en.html?url';
 
 const InfoPage=(props:PageProps)=> {
     const history = useHistory();
@@ -48,15 +54,15 @@ const InfoPage=(props:PageProps)=> {
         parent.scrollTop=target.offsetTop-parent.offsetTop;
     }
     useEffect(()=> {
-        Requests.getHtmlOrText('info.html').then((text) => {
+        Requests.getHtmlOrText(infoUrl).then((text) => {
             setInfo(text);
         }, () => {
         });
-        Requests.getHtmlOrText('license.html').then((text) => {
+        Requests.getHtmlOrText(licenseUrl).then((text) => {
             setLicense(text);
         }, () => {
         });
-        Requests.getHtmlOrText('privacy-en.html').then((text) => {
+        Requests.getHtmlOrText(privacyUrl).then((text) => {
             setPrivacy(text);
         }, () => {
         });

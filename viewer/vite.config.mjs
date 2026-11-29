@@ -195,6 +195,85 @@ const jsxInJsPlugin = {
     }
 };
 
+
+function generateLicensePlugin(base) {
+    const subDirPath = 'static/license-new.html';
+    const resolvedVirtualId = '\0' + 'virtual:license.js';
+
+    // Your time-consuming HTML generator (supports sync or async)
+    const generateHtml = async () => {
+        const data=generateLicense();
+        return data;
+    };
+
+    // Cache the Promise so it runs only once, even if requested concurrently
+    let cachedHtmlPromise = null;
+    const getHtmlOnce = () => {
+        if (!cachedHtmlPromise) {
+            cachedHtmlPromise = Promise.resolve(generateHtml());
+        }
+        return cachedHtmlPromise;
+    };
+
+    return {
+        name: 'license-plugin',
+        enforce: 'pre',
+
+        // Optional: Kick off generation immediately when dev server starts
+        // (Remove buildStart if you prefer lazy generation on the first browser request)
+        /*
+        buildStart() {
+            if (this.meta.watchMode) {
+                getHtmlOnce();
+            }
+        },
+        */
+        configureServer(server) {
+            const devPrefix = base === './' || base === '.' ? '/' : base;
+            const routePath = `${devPrefix.replace(/\/$/, '')}/${subDirPath}`;
+
+            server.middlewares.use(async (req, res, next) => {
+                const reqPath = req.url?.split('?')[0];
+
+                if (reqPath === routePath) {
+                    try {
+                        const html = await getHtmlOnce();
+                        res.setHeader('Content-Type', 'text/html');
+                        res.end(html);
+                    } catch (err) {
+                        cachedHtmlPromise = null; // Allow retry on error
+                        next(err);
+                    }
+                    return;
+                }
+                next();
+            });
+        },
+
+        resolveId(id) {
+            if (id.endsWith(`${subDirPath}?url`)) {
+                console.log("licensePlugin",id);
+                return resolvedVirtualId;
+            }
+        },
+
+        async load(id) {
+            if (id === resolvedVirtualId) {
+                if (!this.meta.watchMode) {
+                    this.emitFile({
+                        type: 'asset',
+                        fileName: subDirPath,
+                        source: await getHtmlOnce(),
+                    });
+                }
+
+                const cleanBase = base.endsWith('/') ? base : `${base}/`;
+                return `export default ${JSON.stringify(`${cleanBase}${subDirPath}`)};`;
+            }
+        },
+    };
+}
+
 const replaceSuffix = (content, suffix) => content
     .replace(/SUFFIX=1/g, `SUFFIX='${suffix}'`)
     .replace(/_SFX=1/g, `_SFX=${suffix}`);
@@ -314,8 +393,7 @@ export default defineConfig(({command, mode}) => {
     const devPort = Number.parseInt(env.VITE_DEV_PORT || "5173", 10);
     const outDirAbs = path.resolve(__dirname, outDir);
     const isLegacyWorkers = mode.indexOf('legacy-workers') >= 0;
-
-
+    const base=command === "serve" ? devRoot : "./";
 
     const plugins=[
         versionPlugin(avnavVersion),
@@ -328,8 +406,8 @@ export default defineConfig(({command, mode}) => {
         })
     ]
     const common= {
-        base: command === "serve" ? devRoot : "./",
-        plugins: plugins,
+        base: base,
+        plugins: [...plugins,generateLicensePlugin(base)],
         worker:{
             format:'es'
         },
