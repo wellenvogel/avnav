@@ -5,8 +5,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {PageFrame, PageLeft, PageProps} from '../components/Page';
 import Requests from '../util/requests';
-// @ts-ignore
-import AvNavVersion from '../version.js';
+import AvNavVersion from '../util/avnavVersion';
 import {useHistory} from "../components/HistoryProvider";
 import {PAGEIDS} from "../util/pageids";
 import ButtonList from "../components/ButtonList";
@@ -68,7 +67,7 @@ const InfoPage=(props:PageProps)=> {
                 <div className="link" onClick={showLicense}>License</div>
                 <div className="link" onClick={showPrivacy}>PrivacyInfo</div>
             </div>
-            <div className="avnavVersion">{ "Version: "+AvNavVersion}</div>
+            <div className="avnavVersion">{ "Version: "+AvNavVersion()}</div>
             <div className="listContainer scrollable" ref={frameRef}>
             <div className="infoFrame" >
                 <div className="infoText" dangerouslySetInnerHTML={{__html: info}} ref={infoRef}>

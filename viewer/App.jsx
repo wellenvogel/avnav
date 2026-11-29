@@ -48,7 +48,7 @@ import mapholder from "./map/mapholder";
 import 'drag-drop-touch';
 import {ConfirmDialog} from "./components/BasicDialogs";
 import PropTypes from "prop-types";
-import Helper, {avNavVersion} from "./util/helper";
+import Helper from "./util/helper";
 import {HistoryContext, useHistory} from "./components/HistoryProvider";
 import {RouteSyncDialog} from "./components/RouteInfoHelper";
 import {PAGEIDS} from "./util/pageids";
@@ -65,7 +65,8 @@ import {PluginsPage} from "./gui/PluginsPage";
 import {RemotePage} from "./gui/RemotePage";
 import LoadingPage from "./gui/LoadingPage";
 import {CL_BUTTON_TEXT, CL_MAINBT_TEXT} from "./components/ButtonDefs";
-import GpsPageButtons, {pageButtons} from "./gui/GpsPageButtons";
+import {pageButtons} from "./gui/GpsPageButtons";
+import avNavVersion from "./util/avnavVersion";
 
 const DynamicSound=Dynamic(SoundHandler);
 

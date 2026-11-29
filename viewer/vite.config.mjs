@@ -258,6 +258,49 @@ const buildParityPlugin = (outDir, isProduction, avnavVersion) => ({
 
     }
 });
+// Vite only enables CSS modules for .module.less; keep the shared source
+// filenames and let LESS track the imported files for hot updates.
+const styleModules = new Map(
+    ["icons", "button_text"].map(name => [
+        path.resolve(__dirname, "style", `${name}.less`),
+        path.resolve(__dirname, "style", `${name}.module.less`)
+    ])
+);
+const styleModuleSources = new Map([...styleModules].map(([source, module]) => [module, source]));
+const styleModulesPlugin = {
+    name: "avnav-style-modules",
+    enforce: "pre",
+    resolveId(source, importer) {
+        if (!importer || !source.startsWith(".")) return null;
+        return styleModules.get(path.resolve(path.dirname(importer), source)) || null;
+    },
+    load(id) {
+        const source = styleModuleSources.get(id);
+        if (!source) return null;
+        return `@import "./${path.basename(source)}";`;
+    }
+};
+
+
+function versionPlugin(version) {
+    const virtualModuleId = 'virtual:version'
+    const resolvedVirtualModuleId = '\0' + virtualModuleId
+
+    return {
+        name: 'version', // required, will show up in warnings and errors
+        resolveId(id) {
+            if (id === virtualModuleId) {
+                return resolvedVirtualModuleId
+            }
+        },
+        load(id) {
+            if (id === resolvedVirtualModuleId){
+                console.log("version plugin:",version);
+                return `export default "${version}";`
+                }
+        },
+    }
+}
 
 export default defineConfig(({command, mode}) => {
     const env = loadEnv(mode, process.cwd(), "");
@@ -273,29 +316,9 @@ export default defineConfig(({command, mode}) => {
     const isLegacyWorkers = mode.indexOf('legacy-workers') >= 0;
 
 
-    // Vite only enables CSS modules for .module.less; keep the shared source
-    // filenames and let LESS track the imported files for hot updates.
-    const styleModules = new Map(
-        ["icons", "button_text"].map(name => [
-            path.resolve(__dirname, "style", `${name}.less`),
-            path.resolve(__dirname, "style", `${name}.module.less`)
-        ])
-    );
-    const styleModuleSources = new Map([...styleModules].map(([source, module]) => [module, source]));
-    const styleModulesPlugin = {
-        name: "avnav-style-modules",
-        enforce: "pre",
-        resolveId(source, importer) {
-            if (!importer || !source.startsWith(".")) return null;
-            return styleModules.get(path.resolve(path.dirname(importer), source)) || null;
-        },
-        load(id) {
-            const source = styleModuleSources.get(id);
-            if (!source) return null;
-            return `@import "./${path.basename(source)}";`;
-        }
-    };
+
     const plugins=[
+        versionPlugin(avnavVersion),
         handleApiPlugin(command),
         buildParityPlugin(outDirAbs, isProduction, avnavVersion),
         styleModulesPlugin,
@@ -311,13 +334,9 @@ export default defineConfig(({command, mode}) => {
             format:'es'
         },
         publicDir: command === "serve" ? false : "static",
-        define: {
-            __AVNAV_VERSION__: JSON.stringify(avnavVersion)
-        },
         resolve: {
             alias: [
                 {find: "React", replacement: "react"},
-                {find: /^(?:\.\.\/|\.\/)?version(?:\.js)?$/, replacement: path.resolve(__dirname, "version.vite.js")}
             ]
         },
         css: {
@@ -407,7 +426,6 @@ export default defineConfig(({command, mode}) => {
                 }
             }
         }
-        console.log(config);
         return config;
     }
     return common;
