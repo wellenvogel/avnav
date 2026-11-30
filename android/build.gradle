@@ -76,7 +76,7 @@ android {
         manifestPlaceholders(['label':'avNav'])
         targetSdkVersion 36
         multiDexEnabled true //https://stackoverflow.com/questions/60919046/how-to-fix-build-gradle
-        minSdkVersion 19
+        minSdkVersion 24
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
     }
     //original:

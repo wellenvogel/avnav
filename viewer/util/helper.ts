@@ -3,7 +3,6 @@
 
  */
 
-// @ts-ignore
 import compare from './compare';
 import tinycolor from 'tinycolor2';
 
@@ -449,31 +448,6 @@ export const getColor=(element:HTMLElement,
     return cv.toRgbString();
 }
 
-export const supportsModuleWorkers = () => {
-    const sp = new URLSearchParams(window.location.search);
-    const test = sp.get('test:workermodules');
-    if (test != null) {
-        return (test.toLowerCase() === 'false') ? false : !!test;
-    }
-
-    let supports = false;
-    const tester = {
-        get type() {
-            supports = true;
-            return 'classic';
-        }
-    };
-
-    try {
-        // 'blob://' avoids network requests and fails immediately after reading options
-        // @ts-ignore
-        new Worker('blob://', tester).terminate();
-    } catch (e) {
-        // Expected error from the invalid URL; ignore it
-    }
-
-    return supports;
-};
 Helper.concat=concat;
 Helper.concatsp=concatsp;
 Helper.unsetorTrue=unsetOrTrue;
@@ -489,8 +463,6 @@ Helper.isset=isset;
 Helper.urlToString=urlToString;
 Helper.toBoolean=toBoolean;
 Helper.getColor=getColor;
-Helper.supportsModuleWorkers=supportsModuleWorkers;
-
 
 export default Helper;
 

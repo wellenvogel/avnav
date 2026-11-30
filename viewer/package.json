@@ -5,8 +5,8 @@
   "main": "avnav_viewer.js",
   "scripts": {
     "watch": "vite build --config vite.config.mjs --mode development-unminified --watch",
-    "debug": "vite build --config vite.config.mjs --mode development-unminified && vite build --config vite.config.mjs --mode legacy-workers-unminified",
-    "production": "vite build --config vite.config.mjs --mode production && vite build --config vite.config.mjs --mode legacy-workers",
+    "debug": "vite build --config vite.config.mjs --mode development-unminified",
+    "production": "vite build --config vite.config.mjs --mode production",
     "vite:dev": "vite --config vite.config.mjs --open /viewer/avnav_viewer.html",
     "vite:preview": "vite preview --config vite.config.mjs",
     "compat:targets": "browserslist",
