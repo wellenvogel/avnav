@@ -16,9 +16,23 @@ import {getPageTitle} from "../components/pagetitles";
 // @ts-ignore
 import infoUrl from '../static/info.html?url';
 // @ts-ignore
-import licenseUrl from '../static/license-new.html?url';
+import licenseJsonUrl from 'virtual:license-json-url';
 // @ts-ignore
 import privacyUrl from '../static/privacy-en.html?url';
+
+const escapeHtml = (value:string) => value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+const renderLicenseHtml = (entries:any[]) => {
+    if (!Array.isArray(entries) || entries.length === 0) return "";
+    const sorted = [...entries].sort((a, b) => `${a?.name || ""}`.localeCompare(`${b?.name || ""}`));
+    return `Used Libraries and their licenses:<br>
+${sorted.map((entry) => `
+<h3>${escapeHtml(`${entry.name || ""} ${entry.version || ""}`.trim())}</h3>
+<p>${escapeHtml(entry.identifier || "UNKNOWN")}</p>`).join("\n")}`;
+};
 
 const InfoPage=(props:PageProps)=> {
     const history = useHistory();
@@ -58,8 +72,12 @@ const InfoPage=(props:PageProps)=> {
             setInfo(text);
         }, () => {
         });
-        Requests.getHtmlOrText(licenseUrl).then((text) => {
-            setLicense(text);
+        Requests.getHtmlOrText(licenseJsonUrl).then((text) => {
+            try {
+                setLicense(renderLicenseHtml(JSON.parse(text)));
+            } catch {
+                setLicense("");
+            }
         }, () => {
         });
         Requests.getHtmlOrText(privacyUrl).then((text) => {

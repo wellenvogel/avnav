@@ -2,7 +2,6 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {defineConfig, loadEnv, normalizePath, transformWithOxc} from "vite";
 import react from "@vitejs/plugin-react";
-import generateLicense from "./collectLicense.mjs";
 import {resolve,parse} from "path";
 import {existsSync,readdirSync} from "fs";
 import {cp, mkdir, readdir, stat} from "node:fs/promises";
@@ -11,6 +10,8 @@ import browserslistToEsbuild from "browserslist-to-esbuild";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const LICENSE_FILE_NAME = "licenses.json";
+const LICENSE_ASSET_PATH = `assets/${LICENSE_FILE_NAME}`;
 
 const formatDate = (date) => {
     const yyyy = date.getFullYear();
@@ -106,84 +107,32 @@ const jsxInJsPlugin = {
 };
 
 
-function generateLicensePlugin(base) {
-    const fileName='license-new.html';
-    const subDirPath = `static/${fileName}`;
-    //must use .js as extension to really make vite and rolldown
-    //handle this as normal js to make the generated code working
-    const resolvedVirtualId = '\0' + 'virtual:license.js';
-
-    // Your time-consuming HTML generator (supports sync or async)
-    const generateHtml = async () => {
-        const data=generateLicense();
-        return data;
-    };
-
-    // Cache the Promise so it runs only once, even if requested concurrently
-    let cachedHtmlPromise = null;
-    const getHtmlOnce = () => {
-        if (!cachedHtmlPromise) {
-            cachedHtmlPromise = Promise.resolve(generateHtml());
-        }
-        return cachedHtmlPromise;
-    };
-
+function licenseUrlPlugin(base) {
+    const virtualModuleId = "virtual:license-json-url";
+    const resolvedVirtualModuleId = "\0" + virtualModuleId;
+    const dummyResponse = JSON.stringify([]);
+    const cleanBase = base.endsWith("/") ? base : `${base}/`;
+    const routePath = `${cleanBase}${LICENSE_ASSET_PATH}`;
     return {
-        name: 'license-plugin',
-        enforce: 'pre',
-
-        // Optional: Kick off generation immediately when dev server starts
-        // (Remove buildStart if you prefer lazy generation on the first browser request)
-        /*
-        buildStart() {
-            if (this.meta.watchMode) {
-                getHtmlOnce();
-            }
-        },
-        */
+        name: "license-url",
         configureServer(server) {
-            const devPrefix = base === './' || base === '.' ? '/' : base;
-            const routePath = `${devPrefix.replace(/\/$/, '')}/${subDirPath}`;
-
-            server.middlewares.use(async (req, res, next) => {
-                const reqPath = req.url?.split('?')[0];
-
-                if (reqPath === routePath) {
-                    try {
-                        const html = await getHtmlOnce();
-                        res.setHeader('Content-Type', 'text/html');
-                        res.end(html);
-                    } catch (err) {
-                        cachedHtmlPromise = null; // Allow retry on error
-                        next(err);
-                    }
+            server.middlewares.use((req, res, next) => {
+                const reqPath = req.url?.split("?")[0];
+                if (reqPath !== routePath) {
+                    next();
                     return;
                 }
-                next();
+                res.setHeader("Content-Type", "application/json");
+                res.end(dummyResponse);
             });
         },
-
         resolveId(id) {
-            if (id.endsWith(`${subDirPath}?url`)) {
-                return resolvedVirtualId;
-            }
+            if (id === virtualModuleId) return resolvedVirtualModuleId;
         },
-
-        async load(id) {
-            if (id === resolvedVirtualId) {
-                if (this.meta.watchMode) {
-                    // DEV MODE: Return the dev middleware path
-                    const cleanBase = base.endsWith('/') ? base : `${base}/`;
-                    return `export default ${JSON.stringify(`${cleanBase}${subDirPath}`)};`
-                }
-                const refId = this.emitFile({
-                    type: 'asset',
-                    fileName: fileName,
-                    source: await getHtmlOnce(),
-                });
-                return `export default import.meta.ROLLUP_FILE_URL_${refId};`;
-            }
-        },
+        load(id) {
+            if (id !== resolvedVirtualModuleId) return;
+            return `export default ${JSON.stringify(`${routePath}`)};`;
+        }
     };
 }
 
@@ -280,6 +229,7 @@ export default defineConfig(({command, mode}) => {
         versionPlugin(avnavVersion),
         handleApiPlugin(command),
         copyStaticPlugin(outDirAbs, isProduction),
+        licenseUrlPlugin(base),
         styleModulesPlugin,
         jsxInJsPlugin,
         react({
@@ -288,7 +238,7 @@ export default defineConfig(({command, mode}) => {
     ]
     const common= {
         base: base,
-        plugins: [...plugins,generateLicensePlugin(base)],
+        plugins,
         worker:{
             format:'es'
         },
@@ -331,6 +281,7 @@ export default defineConfig(({command, mode}) => {
             outDir,
             emptyOutDir: true,
             target: browserslistToEsbuild(),
+            license: {fileName: LICENSE_ASSET_PATH},
             sourcemap: !isProduction,
             minify: isUnminified ? false : undefined,
             cssMinify: isUnminified ? false : undefined,
