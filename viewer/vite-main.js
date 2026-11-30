@@ -1,4 +1,4 @@
-import setMapLibreWorker from "./util/maplibreWorker";
+import setMapLibreWorker from "./worker/maplibreWorker";
 import "./style/avnav_viewer_new.less";
 import main from "./avnav_viewer.js";
 //ensure all necessary files from static and images are bundled
