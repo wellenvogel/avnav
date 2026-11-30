@@ -80,7 +80,8 @@
 8. **No 1:1 plugin mapping** for some webpack plugins; custom Vite plugins/scripts will be needed.
 
 
-## Current Browser compatibility
+## Browser compatibility
+### Old webpack based
 {
 "android": "142",
 "chrome": "109",
@@ -92,5 +93,50 @@
 "safari": "12",
 "samsung": "28"
 }
+### discussion
+**module worker** - causes worker legacy extra build (several 100kb)
+android: 158
+chrome: 80
+chrome android: 158
+edge: 80
+firefox: 114
+opera: 67
+ff android: 161 (!)
+safari: 15
+ios: 15
+samsung: 13
+opera: 67
+opera_mobile: 80
+
+**android**:
+current minsdk is 19 (4.4) - but that has a very old webview and will not work
+The usage of such old devices is very low (<< 1%)
+so best would be to go up to Android 7 (minSdk 24) as this decouples chrome from the OS
+and gives a chance for newer chrome versions.
+Versions:
+A7.0,7.1 Chrome 119   ff143
+A8.0,9.0 Chrome 138   ff161
+A10-12   Chrome 158   ff161
+
+**vite targets**
+es2018 chrome 64, edge 79, ff 67, safari 12
+es2020 chrome 85, edge 85, ff 79, safari 14
+es2021 chrome 85, edge 85, ff 79, safari 14
+es2022 chrome 94, edge 94, ff 93, safari 16 (top level await bug!)
+
+### Conclusion
+Chrome: 109 (from old - fits all and has es2022)
+FF: 143 (from old, fits all and has 2022 + module workers)
+Opera: 112 (from old, fits all)
+Safari: 15 (module workers, nearly 2022)
+IOS: 15 (module workers, nearly 2022)
+EDGE: 140 (from old)
+
+oldest ios: iphone6s/6sPlus, ipadAir2
+
+
+
+
+
 
 Vite syntax target is configured as a single floor: `build.target = "es2018"`.

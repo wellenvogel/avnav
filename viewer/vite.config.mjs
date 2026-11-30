@@ -5,7 +5,8 @@ import react from "@vitejs/plugin-react";
 import generateLicense from "./collectLicense.mjs";
 import {resolve,parse} from "path";
 import {existsSync,readdirSync} from "fs";
-import {cp, mkdir, readFile, readdir, stat, writeFile} from "node:fs/promises";
+import {cp, mkdir, readdir, stat} from "node:fs/promises";
+import browserslistToEsbuild from "browserslist-to-esbuild";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -421,7 +422,7 @@ export default defineConfig(({command, mode}) => {
         build: {
             outDir,
             emptyOutDir: true,
-            target: "es2018",
+            target: browserslistToEsbuild(),
             sourcemap: !isProduction,
             minify: isUnminified ? false : undefined,
             cssMinify: isUnminified ? false : undefined,

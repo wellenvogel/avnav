@@ -20,9 +20,11 @@
     "url": "https://github.com/wellenvogel/avnav/tree/master/viewer"
   },
   "browserslist": [
-    "> 0.25%",
-    "not dead",
-    "safari >= 12"
+    "chrome >= 109",
+    "edge >= 140",
+    "safari >= 15",
+    "firefox >= 143",
+    "iOS >= 15"
   ],
   "author": "Andreas Vogel",
   "license": "MIT",
@@ -37,6 +39,7 @@
     "@types/react-dom": "^18.3.0",
     "@types/tinycolor2": "^1.4.6",
     "@vitejs/plugin-react": "^6.3.0",
+    "browserslist-to-esbuild": "^2.1.1",
     "es-check": "^9.9.0",
     "eslint": "^8.57.0",
     "eslint-plugin-compat": "^6.2.1",
