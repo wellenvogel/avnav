@@ -7,9 +7,9 @@ import org.eclipse.jgit.lib.ObjectId
 import org.gradle.api.*
 import org.redline_rpm.header.*;
 buildscript{
-    repositories{
+    /*repositories{
         mavenCentral()
-    }
+    }*/
     dependencies{
         classpath localGroovy()
         classpath 'com.netflix.nebula:gradle-ospackage-plugin:12.1.0'
@@ -17,6 +17,9 @@ buildscript{
         classpath 'org.eclipse.jgit:org.eclipse.jgit:4.6.0.201612231935-r'
         classpath group: 'org.ccil.cowan.tagsoup', name: 'tagsoup', version: '1.2.1'
     }
+}
+plugins{
+    id "com.github.node-gradle.node" version "5.0.0" apply false
 }
 
 repositories{
@@ -142,20 +145,18 @@ task testGit{
 clean.dependsOn cleanAndroid
 build.dependsOn assembleReleaseAndroid
 
-["debug","release","clean"].each { tt ->
-    def vt=tasks.create(name: "${tt}Viewer",type: GradleBuild) { GradleBuild b->
-        b.group taskgroup
-        b.setDir("viewer")
-        b.setTasks([tt])
+evaluationDependsOn(':viewer')
 
-    }
-    if (tt == "clean"){
-        clean.dependsOn vt
-    }
-    else{
-        build.dependsOn vt
+def addViewer(task,kind,abs=false){
+    def vt=project(':viewer').tasks.named(kind)
+    task.dependsOn vt
+    def prfx=abs ? '/':""
+    task.into("${prfx}usr/lib/avnav/viewer") {
+        from(layout.file(vt.map { it.getOutDir() }))
     }
 }
+
+clean.dependsOn project(':viewer').tasks.named('clean')
 
 def guiVersionFile=new File(project.buildDir,"avnav_gui_version.py")
 def serverVersionFile=new File(project.buildDir,"avnav_server_version.py")
@@ -185,17 +186,16 @@ task zipMarker{
 }
 
 
-task windowsBuild(type: org.gradle.api.tasks.GradleBuild){
-    dir="windows"
-    tasks=["build"]
+task windowsBuild(type: DefaultTask){
+    dependsOn ':windows:build'
 }
 
 def emptyBase=new File(project.buildDir,"empty")
 def baseFiles={
     into ('/usr/lib/avnav') {
-        from('viewer/build/release') {
+        /*from('viewer/build/release') {
             into 'viewer'
-        }
+        }*/
         from('server') {
             include "*.py"
             into "server"
@@ -297,9 +297,11 @@ def baseCfg= {
 
 
 task buildZip(type: Zip){
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     //archiveName="avnav.zip"
     archiveVersion=project.avnavVersion
-    dependsOn 'releaseViewer',pkgVersion, zipMarker
+    dependsOn pkgVersion, zipMarker
+    addViewer(it,'release')
     group taskgroup
     includeEmptyDirs=false
     getDelegate().with baseFiles
@@ -332,7 +334,8 @@ task releaseRpm(type: Rpm) {
     getDelegate().with baseCfg
     group taskgroup
     arch = NOARCH
-    dependsOn 'releaseViewer',pkgVersion
+    addViewer(it,'release',true)
+    dependsOn pkgVersion
     requires('gcc')
     requires('python3-devel')
     requires('bluez-devel')
@@ -346,7 +349,8 @@ task releaseRpm(type: Rpm) {
 task releaseDeb(type: Deb){
     getDelegate().with baseCfg
     group taskgroup
-    dependsOn 'releaseViewer',pkgVersion
+    addViewer(it,'release',true)
+    dependsOn pkgVersion
     requires('bluetooth')
     requires('libbluetooth-dev')
     requires('python3-websocket')
@@ -476,7 +480,9 @@ task uploadAndroidBeta(type: UploadTask){
 
 task uploadViewer(type: UploadTask){
     useHashes=true
-    inputFiles=fileTree(dir:"viewer/build/release")
+    def vt=project(':viewer').tasks.named('release')
+    dependsOn vt
+    inputFiles=fileTree(dir:vt.map { it.getOutDir() })
     inputFiles+=fileTree("viewer/demo",{
         include "demo-osm/**"
     })
@@ -487,13 +493,14 @@ task uploadViewer(type: UploadTask){
         include "demo-bsh/**"
     })
     baseDir="../viewern"
-    //deleteTargetDir=true
-    dependsOn releaseViewer
+    
 }
 
 task uploadViewerRelease(type: UploadTask){
     useHashes=true
-    inputFiles=fileTree(dir:"viewer/build/release")
+    def vt=project(':viewer').tasks.named('release')
+    dependsOn vt
+    inputFiles=fileTree(dir:vt.map { it.getOutDir() })
     inputFiles+=fileTree("viewer/demo",{
         include "demo-osm/**"
     })
@@ -504,8 +511,7 @@ task uploadViewerRelease(type: UploadTask){
         include "demo-bsh/**"
     })
     baseDir="../viewern"
-    //deleteTargetDir=true
-    dependsOn releaseViewer
+    
 }
 
 def docTree=fileTree("docs",{

@@ -1,18 +1,10 @@
 import java.text.SimpleDateFormat
 import com.github.gradle.node.npm.task.*
-buildscript {
-    repositories {
-        maven {
-            url "https://plugins.gradle.org/m2/"
-        }
-    }
-    dependencies {
-        classpath "com.github.node-gradle:gradle-node-plugin:5.0.0"
-    }
-}
 
-apply plugin: 'com.github.node-gradle.node'
-apply plugin: 'java'
+plugins{
+    id "com.github.node-gradle.node"
+    id 'java'
+}
 
 node{
     version='20.19.4'
