@@ -2,7 +2,7 @@
  * Created by andreas on 02.05.14.
  */
 
-import React, {useEffect, useRef, useState} from 'react';
+import React, {Fragment, useEffect, useRef, useState} from 'react';
 import {PageFrame, PageLeft, PageProps} from '../components/Page';
 import Requests from '../util/requests';
 import AvNavVersion from '../util/avnavVersion';
@@ -20,18 +20,39 @@ import licenseJsonUrl from 'virtual:license-json-url';
 // @ts-ignore
 import privacyUrl from '../static/privacy-en.html?url';
 
-const escapeHtml = (value:string) => value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+const LINK_TARGET='license';
 
-const renderLicenseHtml = (entries:any[]) => {
-    if (!Array.isArray(entries) || entries.length === 0) return "";
+const getLicenseLink = (entry:any) => {
+    const raw = entry?.link || entry?.url || entry?.homepage;
+    if (typeof raw === "string" && raw.length > 0) return raw;
+    if (typeof entry?.name === "string" && entry.name.length > 0) {
+        return `https://www.npmjs.com/package/${encodeURIComponent(entry.name)}`;
+    }
+    return undefined;
+};
+interface LicenseProps{
+    name: string,
+    identifier?:string
+    version?:string
+    url?:string
+}
+const LicenseEntry=(props:LicenseProps)=>{
+    const link=getLicenseLink(props);
+    return <Fragment><h3 className={'license'}>
+        {props.name}&nbsp;{props.version||""}
+    </h3>
+        {!!link && <p><a href={link} target={LINK_TARGET}>{link}</a></p>}
+    <p>
+        {props.identifier||""}
+    </p>
+    </Fragment>
+
+}
+
+const LicenseList = ({entries}:{entries:any[]}) => {
+    if (!Array.isArray(entries) || entries.length === 0) return null;
     const sorted = [...entries].sort((a, b) => `${a?.name || ""}`.localeCompare(`${b?.name || ""}`));
-    return `Used Libraries and their licenses:<br>
-${sorted.map((entry) => `
-<h3>${escapeHtml(`${entry.name || ""} ${entry.version || ""}`.trim())}</h3>
-<p>${escapeHtml(entry.identifier || "UNKNOWN")}</p>`).join("\n")}`;
+    return <Fragment>{sorted.map((entry) => LicenseEntry(entry))}</Fragment>
 };
 
 const InfoPage=(props:PageProps)=> {
@@ -40,7 +61,7 @@ const InfoPage=(props:PageProps)=> {
     const frameRef = useRef<HTMLDivElement>(null);
     const privacyRef = useRef<HTMLDivElement>(null);
     const [info,setInfo]=useState("");
-    const [license,setLicense]=useState("");
+    const [license,setLicense]=useState<any[]>(null);
     const [privacy,setPrivacy]=useState("");
     const currentButtons=useRef<ButtonDef[]>(null);
     const buttonActions = {
@@ -74,9 +95,9 @@ const InfoPage=(props:PageProps)=> {
         });
         Requests.getHtmlOrText(licenseJsonUrl).then((text) => {
             try {
-                setLicense(renderLicenseHtml(JSON.parse(text)));
+                setLicense(JSON.parse(text));
             } catch {
-                setLicense("");
+                setLicense(null);
             }
         }, () => {
         });
@@ -85,6 +106,13 @@ const InfoPage=(props:PageProps)=> {
         }, () => {
         });
     },[]);
+    useEffect(() => {
+        if (! infoRef.current) return;
+        for (let link of Array.from(infoRef.current.querySelectorAll('a'))) {
+            const ctarget=link.getAttribute('target');
+            if (!ctarget) link.setAttribute('target', LINK_TARGET);
+        }
+    }, [infoRef,license]);
     return <PageFrame id={props.id}>
         <PageLeft id={props.id} title={getPageTitle(props.id)}>
             <div className="linkWrapper">
@@ -96,7 +124,8 @@ const InfoPage=(props:PageProps)=> {
             <div className="infoFrame" >
                 <div className="infoText" dangerouslySetInnerHTML={{__html: info}} ref={infoRef}>
                 </div>
-                <div className="licenseText" dangerouslySetInnerHTML={{__html: license}} >
+                <div className="licenseText">
+                    <LicenseList entries={license}/>
                 </div>
                 <div className="privacyText" dangerouslySetInnerHTML={{__html: privacy}} ref={privacyRef}>
                 </div>
