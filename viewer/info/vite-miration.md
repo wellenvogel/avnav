@@ -128,8 +128,8 @@ es2022 chrome 94, edge 94, ff 93, safari 16 (top level await bug!)
 Chrome: 109 (from old - fits all and has es2022)
 FF: 143 (from old, fits all and has 2022 + module workers)
 Opera: 112 (from old, fits all)
-Safari: 15 (module workers, nearly 2022)
-IOS: 15 (module workers, nearly 2022)
+Safari: 15.4 (module workers, nearly 2022)
+IOS: 15.4 (module workers, nearly 2022)
 EDGE: 140 (from old)
 
 oldest ios: iphone6s/6sPlus, ipadAir2

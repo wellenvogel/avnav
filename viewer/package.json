@@ -6,14 +6,15 @@
   "scripts": {
     "watch": "vite build --config vite.config.mjs --mode development-unminified --watch",
     "debug": "vite build --config vite.config.mjs --mode development-unminified",
-    "production": "vite build --config vite.config.mjs --mode production",
+    "production": "tsc --noEmit && vite build --config vite.config.mjs --mode production",
     "vite:dev": "vite --config vite.config.mjs --open /viewer/avnav_viewer.html",
     "vite:preview": "vite preview --config vite.config.mjs",
     "compat:targets": "browserslist",
     "compat:lint": "eslint --config eslint.compat.config.mjs components gui map nav util hoc api App.jsx avnav_viewer.js --max-warnings=0",
-    "compat:syntax:debug": "es-check --module es2018 'build/debug/**/*.js'",
-    "compat:syntax:release": "es-check --module es2018 'build/release/**/*.js'",
-    "compat:check:debug": "npm run debug && npm run compat:syntax:debug"
+    "compat:syntax:debug": "es-check --module --checkFeatures checkBrowser 'build/debug/**/*.js'",
+    "compat:syntax:release": "es-check --module --checkFeatures checkBrowser 'build/release/**/*.js'",
+    "compat:check:debug": "npm run debug && npm run compat:syntax:debug",
+    "tsc": "tsc --noEmit"
   },
   "repository": {
     "type": "git",
@@ -22,9 +23,9 @@
   "browserslist": [
     "chrome >= 109",
     "edge >= 140",
-    "safari >= 15",
+    "safari >= 15.4",
     "firefox >= 143",
-    "iOS >= 15"
+    "iOS >= 15.4"
   ],
   "author": "Andreas Vogel",
   "license": "MIT",
