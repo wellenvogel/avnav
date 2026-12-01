@@ -6,8 +6,8 @@ buildscript {
     repositories {
         mavenCentral()
         maven {
-            url 'https://maven.google.com/'
-            name 'Google'
+            url = 'https://maven.google.com/'
+            name = 'Google'
         }
 
     }
@@ -17,10 +17,10 @@ buildscript {
 }
 repositories{
     mavenCentral()
-    maven { url "https://jitpack.io" }
+    maven { url = "https://jitpack.io" }
     maven {
-        url 'https://maven.google.com/'
-        name 'Google'
+        url = 'https://maven.google.com/'
+        name = 'Google'
     }
 }
 
@@ -71,17 +71,17 @@ else{
 android {
     namespace="de.wellenvogel.avnav.main"
     defaultConfig{
-        applicationId "de.wellenvogel.avnav.main"
-        versionName "avnav-$avnavVersion"
-        versionCode Integer.parseInt(project.avnavVersion)
-        manifestPlaceholders(['label':'avNav'])
-        targetSdkVersion 36
-        multiDexEnabled true //https://stackoverflow.com/questions/60919046/how-to-fix-build-gradle
-        minSdkVersion 24
+        applicationId = "de.wellenvogel.avnav.main"
+        versionName = "avnav-$avnavVersion"
+        versionCode = Integer.parseInt(project.avnavVersion)
+        manifestPlaceholders = ['label':'avNav']
+        targetSdkVersion = 36
+        multiDexEnabled = true //https://stackoverflow.com/questions/60919046/how-to-fix-build-gradle
+        minSdkVersion = 24
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
     }
     //original:
-    compileSdkVersion 36
+    compileSdkVersion = 36
 
     sourceSets {
         main {
@@ -106,9 +106,9 @@ android {
         release.setRoot('build-types/release')
     }
     compileOptions {
-        coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
     signingConfigs {
 
@@ -121,19 +121,19 @@ android {
     if (ks != null && kspw != null && kalias != null && kpw != null) {
         hasCfg=true
         config {
-            storeFile file(ks)
-            storePassword kspw
-            keyAlias kalias
-            keyPassword kpw
+            storeFile = file(ks)
+            storePassword = kspw
+            keyAlias = kalias
+            keyPassword = kpw
         }
     }
     if(ksbeta != null && kspw != null && kalias != null && kpw != null) {
         hasCfg=true
         create("beta") {
-            storeFile file(ksbeta)
-            storePassword kspw
-            keyAlias kalias
-            keyPassword kpw
+            storeFile = file(ksbeta)
+            storePassword = kspw
+            keyAlias = kalias
+            keyPassword = kpw
         }
     }
     if (!hasCfg){
@@ -144,12 +144,12 @@ android {
     buildTypes {
         release {
             if (System.getenv("ANDROID_KEYSTORE") != null) {
-                signingConfig signingConfigs.config
+                signingConfig = signingConfigs.config
             }
             manifestPlaceholders.suffix=""
         }
         debug {
-            applicationIdSuffix ".debug"
+            applicationIdSuffix = ".debug"
             manifestPlaceholders.label='avNav-debug';
             manifestPlaceholders.suffix=".debug"
         }
@@ -157,28 +157,28 @@ android {
             def jksbeta=System.getenv("ANDROID_KEYSTORE_BETA")
             if (jksbeta != null) {
                 logger.lifecycle("using keystore $jksbeta for beta")
-                signingConfig signingConfigs.beta
+                signingConfig = signingConfigs.beta
             }
             else if (System.getenv("ANDROID_KEYSTORE") != null) {
-                signingConfig signingConfigs.config
+                signingConfig = signingConfigs.config
             }
             else{
-                signingConfig buildTypes.debug.signingConfig
+                signingConfig = buildTypes.debug.signingConfig
             }
-            applicationIdSuffix ".beta"
+            applicationIdSuffix = ".beta"
             manifestPlaceholders.label='avNav-beta'
             manifestPlaceholders.suffix=".beta"
         }
     }
     buildFeatures {
-        renderScript true
-        aidl true
+        renderScript = true
+        aidl = true
     }
     androidResources {
         noCompress '.json'
     }
     lint {
-        abortOnError false
+        abortOnError = false
     }
     applicationVariants.all { variant ->
         project.logger.lifecycle("Variant: " + variant.getName())
@@ -323,5 +323,4 @@ androidComponents {
 }
 
 clean.dependsOn ':viewer:clean'
-
 

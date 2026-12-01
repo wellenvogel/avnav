@@ -2,7 +2,7 @@ apply plugin: 'java'
 
 
 task runBuild(type: org.gradle.api.tasks.Exec){
-    workingDir="service"
+    workingDir = "service"
     doFirst{
         commandLine=['./build-installer.sh',"-DVERSION=${project.avnavVersion}"]
         if (! project.buildDir.isDirectory()) project.buildDir.mkdirs()

@@ -17,6 +17,11 @@ plugins{
     id "com.netflix.nebula.ospackage" version "12.1.0"
 }
 
+ext {
+    FILE_PERMISSIONS_0755 = { permissions -> permissions.unix(0755) }
+    FILE_PERMISSIONS_0644 = { permissions -> permissions.unix(0644) }
+}
+
 repositories{
     mavenCentral()
 }
@@ -84,7 +89,7 @@ else{
 def taskgroup="avnav"
 
 task raspiDeb{
-    group taskgroup
+    group=taskgroup
     doFirst(){
         println("###raspi builds###")
     }
@@ -135,7 +140,7 @@ task testGit{
     configurations.create(localName)
     def dep=dependencies.add(localName, dependencies.project(path: ':android', configuration: "${variant}Apk"))
     tasks.register("assemble${variant.capitalize()}Android", DefaultTask) {
-        group 'android'
+        group = 'android'
         dependsOn(dep)
     }
 }
@@ -210,7 +215,7 @@ def baseFiles={
         from('server') {
             include "*.py"
             into "server"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('sounds'){
             into "sounds"
@@ -220,28 +225,28 @@ def baseFiles={
         from('server/handler') {
             include "*.py"
             into "server/handler"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('server/plugins'){
             into 'server/plugins'
             exclude '**/__pycache__/**'
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
         from('chartconvert') {
             include "*.py"
             into 'chartconvert'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('chartconvert/tiler_tools') {
             include "*html"
             include "*csv"
             into 'chartconvert/tiler_tools'
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
         from('chartconvert/tiler_tools') {
             include "*.py"
             into 'chartconvert/tiler_tools'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('libraries') {
             include 'gpxpy*/**'
@@ -253,17 +258,17 @@ def baseFiles={
         }
         from('linux') {
             include "avnav"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('linux') {
             include "plugin.sh"
             include 'patchServerConfig.py'
             include 'avnavservice'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('linux') {
             include "avnav_gui*"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
             into "gui"
         }
         from(guiVersionFile.getParentFile()){
@@ -312,7 +317,7 @@ task buildZip(type: Zip){ task ->
     //archiveName="avnav.zip"
     archiveVersion=project.avnavVersion
     dependsOn pkgVersion, zipMarker
-    group taskgroup
+    group = taskgroup
     includeEmptyDirs=false
     getDelegate().with baseFiles
     eachFile{ d->
@@ -345,7 +350,7 @@ task buildZip(type: Zip){ task ->
 
 task releaseRpm(type: Rpm) { task ->
     getDelegate().with baseCfg
-    group taskgroup
+    group = taskgroup
     arch = NOARCH
     into(VIEWER_TARGET_ABS) {
         from(addViewerFlex(task))
@@ -363,7 +368,7 @@ task releaseRpm(type: Rpm) { task ->
 
 task releaseDeb(type: Deb){ task ->
     getDelegate().with baseCfg
-    group taskgroup
+    group = taskgroup
     into(VIEWER_TARGET_ABS) {
         from(addViewerFlex(task))
     }
@@ -391,8 +396,8 @@ task changeListHtml(type: MarkdownToHtmlTask){
 }
 
 task release{
-    group taskgroup
-    description "build all avnav release stuff"
+    group = taskgroup
+    description = "build all avnav release stuff"
     doLast {
         println "all release packages have been build"
     }
@@ -403,8 +408,8 @@ task release{
     }
 }
 task beta{
-    group taskgroup
-    description "build all avnav beta stuff"
+    group = taskgroup
+    description = "build all avnav beta stuff"
     doLast {
         println "all beta packages have been build"
     }
@@ -888,7 +893,7 @@ def NDPLUGIN="$project.buildDir/distributions/documentation-${project.avnavVersi
 def NDVIDEOS="$project.buildDir/distributions/docvideos-${project.avnavVersion}.zip"
 class NewDocBuild extends Exec{
     public NewDocBuild(){
-        workingDir "newDoc"
+        workingDir = "newDoc"
     }
     @InputFiles
     def FileTree inputFiles=project.fileTree("newDoc",{
@@ -909,15 +914,15 @@ class NewDocBuild extends Exec{
     }
 }
 task buildNewDoc(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation"
+    group = NDGROUP
+    description = "build new documentation"
     outputFiles=site
     commandLine "./build.sh","-d","-b","-v","$project.avnavVersion","build"
 }
 task buildNewDocRelease(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation with release check"
-    workingDir "newDoc"
+    group = NDGROUP
+    description = "build new documentation with release check"
+    workingDir = "newDoc"
     avnavVersion=project.avnavVersion
     outputFiles=project.fileTree("newDoc/site",{
         include "**/*"
@@ -926,8 +931,8 @@ task buildNewDocRelease(type: NewDocBuild){
 }
 
 task uploadNewDocRelease(type: UploadTask){
-    group NDGROUP
-    description "upload new documentation"
+    group = NDGROUP
+    description = "upload new documentation"
     inputFiles=buildNewDocRelease.outputFiles
     deleteTargetDir=false
     baseDir="../newDoc/${project.avnavVersion}"
@@ -937,8 +942,8 @@ task uploadNewDocRelease(type: UploadTask){
 
 def NDHTACCES="$project.buildDir/distributions/htaccess"
 task uploadNewDocLatest(type: UploadTask){
-    group NDGROUP
-    description "upload the htaccess to set the current version as latest"
+    group = NDGROUP
+    description = "upload the htaccess to set the current version as latest"
     deleteTargetDir=false
     baseDir="../newDoc"
     useHashes=false
@@ -958,8 +963,8 @@ task uploadNewDocLatest(type: UploadTask){
 }
 
 task addNewDocVersion(type: DefaultTask){
-    group NDGROUP
-    description "add new documentation version to list"
+    group = NDGROUP
+    description = "add new documentation version to list"
     def indexFile=file("newDoc/versions.txt")
     inputs.file indexFile
     doLast(){
@@ -974,23 +979,23 @@ task addNewDocVersion(type: DefaultTask){
 }
 
 task buildNewDocPlugin(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation plugin"
+    group = NDGROUP
+    description = "build new documentation plugin"
     outputs.file file(NDPLUGIN)
     commandLine "./buildPlugin.sh","$project.avnavVersion"
 }
 
 task buildNewDocVideos(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation videos"
-    workingDir "newDoc/videos"
+    group = NDGROUP
+    description = "build new documentation videos"
+    workingDir = "newDoc/videos"
     outputs.file file(NDVIDEOS)
     commandLine "./build.sh","$project.avnavVersion"
 }
 
 task uploadNewDocVideos(type: UploadTask){
-    group NDGROUP
-    description "upload new documentation videos"
+    group = NDGROUP
+    description = "upload new documentation videos"
     inputFile=buildNewDocVideos.outputs.files.singleFile
     deleteTargetDir=false
     baseDir="supplement"
@@ -1017,8 +1022,8 @@ task uploadNewDocPlugin(type: UploadTask){
 }
 
 task newDocBrokenLinks(type: DefaultTask){
-    group NDGROUP
-    description "check for broken links in new documentation"
+    group = NDGROUP
+    description = "check for broken links in new documentation"
     def baseDir="newDoc/site"
     def list=fileTree(baseDir,{
                     include "**/*html"
@@ -1098,5 +1103,3 @@ afterEvaluate{
         }
     }
 }
-
-
