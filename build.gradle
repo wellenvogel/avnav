@@ -163,6 +163,12 @@ def addViewer(task,kind){
     task.dependsOn vt
     return layout.file(vt.map { it.getOutDir() })
 }
+def addViewerFlex(task){
+    def isDebug=project.hasProperty('viewerDebug')
+    if (isDebug) logger.lifecycle("###${task.name}: using debug viewer###")
+    def variant=isDebug?'debug':'release'
+    return addViewer(task, variant)
+}
 
 clean.dependsOn project(':viewer').tasks.named('clean')
 
@@ -331,7 +337,7 @@ task buildZip(type: Zip){ task ->
         }
     }
     into(VIEWER_TARGET) {
-        from(addViewer(task,'release'))
+        from(addViewerFlex(task))
     }
 }
 
@@ -342,7 +348,7 @@ task releaseRpm(type: Rpm) { task ->
     group taskgroup
     arch = NOARCH
     into(VIEWER_TARGET_ABS) {
-        from(addViewer(task,'release'))
+        from(addViewerFlex(task))
     }
     dependsOn pkgVersion
     requires('gcc')
@@ -359,7 +365,7 @@ task releaseDeb(type: Deb){ task ->
     getDelegate().with baseCfg
     group taskgroup
     into(VIEWER_TARGET_ABS) {
-        from(addViewer(task,'release'))
+        from(addViewerFlex(task))
     }
     dependsOn pkgVersion
     requires('bluetooth')

@@ -234,6 +234,15 @@ task copyToAssetsViewerRelease(type: CustomAssetCopyTask) { task ->
         println("copying viewer release to assets, $ddir")
     }
 }
+task copyToAssetsViewerBeta(type: CustomAssetCopyTask) { task ->
+    group = taskgroup
+    from(addViewerFlex(task))
+    subdir.set("viewer")
+    doLast {
+        def ddir=destinationDir.getAbsolutePath()
+        println("copying viewer to assets, $ddir")
+    }
+}
 
 
 
@@ -289,6 +298,14 @@ androidComponents {
         if (variant.getName().equals("debug")) {
             def copyViewerP = tasks.named("copyToAssetsViewerDebug")
             println("adding viewer debug to assets")
+            variant.sources.assets.addGeneratedSourceDirectory(
+                    copyViewerP,
+                    CustomAssetCopyTask::getOutputFolder
+            )
+        }
+        else if (variant.getName().equals("beta")) {
+            def copyViewerP = tasks.named("copyToAssetsViewerBeta")
+            println("adding viewer beta to assets")
             variant.sources.assets.addGeneratedSourceDirectory(
                     copyViewerP,
                     CustomAssetCopyTask::getOutputFolder

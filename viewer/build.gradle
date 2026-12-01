@@ -27,8 +27,8 @@ abstract class MyNpm extends NpmTask{
     @OutputFiles
     def getOutputFiles(){
         logger.debug "getOutputFiles called for $name"
-        return project.fileTree(project.projectDir,{
-            include "build/$subDir/**"
+        return project.fileTree(project.file("${project.projectDir}/build/$subDir"),{
+            include "**/*"
         })
     }
     @OutputDirectory
