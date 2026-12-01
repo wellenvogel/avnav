@@ -194,26 +194,7 @@ android {
     }
 }
 
-File viewerDir = new File(project.rootDir, ".." + File.separator + "viewer"+File.separator+"build")
 
-task buildViewerRelease(type: org.gradle.api.tasks.GradleBuild) {
-    group = taskgroup
-    setDir "../viewer"
-    setTasks(["release"])
-    startParameter.projectProperties.put("packageVersion",project.avnavVersion)
-}
-task buildViewerDebug(type: org.gradle.api.tasks.GradleBuild) {
-    group = taskgroup
-    setDir "../viewer"
-    setTasks(["debug"])
-    startParameter.projectProperties.put("packageVersion",project.avnavVersion)
-}
-
-task cleanViewer(type: GradleBuild){
-    group = taskgroup
-    setDir "../viewer"
-    setTasks(["clean"])
-}
 // The class must be 'abstract' and extends Gradle's native 'Copy' task
 abstract class CustomAssetCopyTask extends Copy {
 
@@ -235,25 +216,23 @@ abstract class CustomAssetCopyTask extends Copy {
     }
 }
 
-task copyToAssetsViewerDebug(type: CustomAssetCopyTask) {
+task copyToAssetsViewerDebug(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from("$viewerDir/debug")
+    from(addViewer(task, "debug"))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()
         println("copying viewer debug to assets, $ddir")
     }
-    dependsOn(buildViewerDebug)
 }
-task copyToAssetsViewerRelease(type: CustomAssetCopyTask) {
+task copyToAssetsViewerRelease(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from("$viewerDir/release")
+    from(addViewer(task, "release"))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()
         println("copying viewer release to assets, $ddir")
     }
-    dependsOn(buildViewerRelease)
 }
 
 
@@ -326,7 +305,6 @@ androidComponents {
     }
 }
 
-//clean.delete.add "assets/viewer"
-clean.dependsOn cleanViewer
+clean.dependsOn ':viewer:clean'
 
 
