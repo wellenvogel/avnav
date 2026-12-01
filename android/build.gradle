@@ -1,4 +1,5 @@
 import java.text.SimpleDateFormat
+import com.android.build.api.artifact.SingleArtifact
 
 def taskgroup = 'avnav'
 buildscript {
@@ -289,6 +290,13 @@ abstract class GenerateShortcutsTask extends DefaultTask {
 androidComponents {
     def copySoundsP = tasks.named("copySounds")
     onVariants(selector().all()) { variant ->
+        //create a configuration for each variant to expose the APK as an artifact
+        def apkProvider=variant.artifacts.get(SingleArtifact.APK.INSTANCE)
+        configurations.create("${variant.name}Apk") {
+            canBeConsumed = true
+            canBeResolved = true
+            outgoing.artifact(apkProvider)
+        }
         def shortcutsP = tasks.register("generateShortcuts${variant.name.capitalize()}", GenerateShortcutsTask) {
             it.template.set(layout.projectDirectory.file("shortcuts/shortcuts.xml"))
             it.appId.set(variant.applicationId)
