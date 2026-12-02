@@ -1,10 +1,16 @@
-apply plugin: 'java'
+plugins{
+    id 'java'
+    id 'asset-sharing'
+}
 
-
+logger.lifecycle("configuring windows build for ${project.name}")
+def buildDirProvider=layout.buildDirectory
+def version=project.avnavVersion
+def outfile=buildDirProvider.file("avnav-service-${version}.exe")
+project.publishArtifact('windows','installer',outfile)
 task runBuild(type: org.gradle.api.tasks.Exec){
     workingDir = "service"
-    def buildDirProvider=layout.buildDirectory
-    def version=project.avnavVersion
+    outputs.file(outfile)
     doFirst{
         commandLine=['./build-installer.sh',"-DVERSION=${version}"]
         if (! buildDirProvider.get().asFile.isDirectory()) buildDirProvider.get().asFile.mkdirs()

@@ -9,6 +9,7 @@ import org.gradle.api.provider.Provider
 // --- PRODUCER METHODS ---
 
 void publishArtifact(String prefix, String name, Provider<?> artifactProvider) {
+    logger.lifecycle("publishing artifact for ${prefix}_${name} from ${project.name}")
     String configName = "${prefix}_${name}"
     if (configurations.findByName(configName) == null) {
         configurations.consumable(configName) {

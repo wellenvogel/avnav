@@ -141,6 +141,7 @@ build.dependsOn(':android:build')
 
 evaluationDependsOn(':viewer')
 
+
 def VIEWER_TARGET='usr/lib/avnav/viewer'
 def VIEWER_TARGET_ABS="/${VIEWER_TARGET}"
 def addViewer(task,kind){
@@ -430,7 +431,8 @@ task uploadRpm(type: UploadTask){
 task uploadWindowsNet(type: UploadTask){
     group=UPLOAD_GROUP
     def windowsVersion=project.avnavVersion
-    inputFile=file("windows/build/avnav-service-${windowsVersion}.exe")
+    //inputFile=file("windows/build/avnav-service-${windowsVersion}.exe")
+    inputFileP=project.singleFileFrom(':windows', "windows", "installer")
     dependsOn windowsBuild
     baseDir="daily/${project.avnavVersion}"
 }
