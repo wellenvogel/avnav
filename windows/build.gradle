@@ -9,7 +9,7 @@ task runBuild(type: org.gradle.api.tasks.Exec){
     def buildDirProvider=layout.buildDirectory
     def version=project.avnavVersion
     def outfile=buildDirProvider.file("avnav-service-${version}.exe")
-    sharedArtifacts.publishArtifact('windows','installer',outfile)
+    sharedArtifacts.publishArtifact("installer",outfile)
     outputs.file(outfile)
     doFirst{
         commandLine=['./build-installer.sh',"-DVERSION=${version}"]

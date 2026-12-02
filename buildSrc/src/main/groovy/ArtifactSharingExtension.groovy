@@ -16,8 +16,8 @@ abstract class ArtifactSharingExtension {
     }
 
     // --- PRODUCER ---
-    void publishArtifact(String prefix, String name, Provider<?> artifactProvider) {
-        String configName = "${prefix}_${name}"
+    void publishArtifact(String name, Provider<?> artifactProvider) {
+        String configName = "${name}"
         if (project.configurations.findByName(configName) == null) {
             project.configurations.consumable(configName) {
                 outgoing.artifact(artifactProvider)
@@ -26,14 +26,14 @@ abstract class ArtifactSharingExtension {
     }
 
     // --- INTERNAL RESOLVER ---
-    private Provider<ResolvableConfiguration> resolveConfig(String projectPath, String prefix, String name) {
+    private Provider<ResolvableConfiguration> resolveConfig(String projectPath, String name) {
         String safePath = projectPath.replace(':', '_')
-        String scopeName = "${prefix}Scope_${safePath}_${name}"
-        String resolvableName = "${prefix}Files_${safePath}_${name}"
+        String scopeName = "Scope_${safePath}_${name}"
+        String resolvableName = "Files_${safePath}_${name}"
 
         if (project.configurations.findByName(scopeName) == null) {
             Provider<DependencyScopeConfiguration> scope = project.configurations.dependencyScope(scopeName)
-            project.dependencies.add(scope.name, project.dependencies.project(path: projectPath, configuration: "${prefix}_${name}"))
+            project.dependencies.add(scope.name, project.dependencies.project(path: projectPath, configuration: "${name}"))
         }
 
         if (project.configurations.findByName(resolvableName) == null) {
@@ -47,24 +47,24 @@ abstract class ArtifactSharingExtension {
     }
 
     // --- CONSUMERS ---
-    FileCollection from(String projectPath, String prefix, String name, String includePattern = null) {
-        def elementsProvider = resolveConfig(projectPath, prefix, name).flatMap { it.elements }
+    FileCollection from(String projectPath,String name, String includePattern = null) {
+        def elementsProvider = resolveConfig(projectPath, name).flatMap { it.elements }
         FileCollection collection = project.files(elementsProvider)
         return includePattern ? collection.asFileTree.matching { include includePattern } : collection
     }
 
-    Provider<RegularFile> singleFileFrom(String projectPath, String prefix, String name, String includePattern = null) {
-        FileCollection targetFiles = from(projectPath, prefix, name, includePattern)
+    Provider<RegularFile> singleFileFrom(String projectPath, String name, String includePattern = null) {
+        FileCollection targetFiles = from(projectPath, name, includePattern)
         def projectDir = project.layout.projectDirectory
-        return resolveConfig(projectPath, prefix, name).flatMap { resolvable ->
+        return resolveConfig(projectPath, name).flatMap { resolvable ->
             resolvable.elements.map {
                 return projectDir.file(targetFiles.singleFile.absolutePath)
             }
         }
     }
 
-    void intoLegacyTask(String taskName, String propertyName, String projectPath, String prefix, String name, String includePattern = null) {
-        FileCollection targetFiles = from(projectPath, prefix, name, includePattern)
+    void intoLegacyTask(String taskName, String propertyName, String projectPath, String name, String includePattern = null) {
+        FileCollection targetFiles = from(projectPath, name, includePattern)
         project.tasks.named(taskName) { task ->
             task.inputs.files(targetFiles)
             task.doFirst {
