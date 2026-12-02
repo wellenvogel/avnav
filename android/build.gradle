@@ -276,7 +276,7 @@ androidComponents {
     def copySoundsP = tasks.named("copySounds")
     onVariants(selector().all()) { variant ->
         def apkDirProvider = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
-        project.publishArtifact("apk", "${variant.name}", apkDirProvider)
+        sharedArtifacts.publishArtifact("apk", "${variant.name}", apkDirProvider)
         def shortcutsP = tasks.register("generateShortcuts${variant.name.capitalize()}", GenerateShortcutsTask) {
             it.template.set(layout.projectDirectory.file("shortcuts/shortcuts.xml"))
             it.appId.set(variant.applicationId)

@@ -431,10 +431,9 @@ task uploadRpm(type: UploadTask){
 task uploadWindowsNet(type: UploadTask){
     group=UPLOAD_GROUP
     def windowsVersion=project.avnavVersion
-    //inputFile=file("windows/build/avnav-service-${windowsVersion}.exe")
-    inputFileP=project.singleFileFrom(':windows', "windows", "installer")
+    inputFileP=sharedArtifacts.singleFileFrom(':windows', "windows", "installer")
     dependsOn windowsBuild
-    baseDir="daily/${project.avnavVersion}"
+    baseDir="daily/${windowsVersion}"
 }
 
 task uploadRepoDaily(type: UploadSftp){
@@ -473,11 +472,11 @@ task uploadChangeList(type: UploadTask){
 
 
 task uploadAndroidRelease(type: UploadTask){
-    inputFileP=project.singleFileFrom(':android', "apk","release", '*.apk' )
+    inputFileP=sharedArtifacts.singleFileFrom(':android', "apk","release", '*.apk' )
     baseDir="release/${project.avnavVersion}"
 }
 task uploadAndroidBeta(type: UploadTask){
-    inputFileP=project.singleFileFrom(':android', "apk", "beta", '*.apk' )
+    inputFileP=sharedArtifacts.singleFileFrom(':android', "apk", "beta", '*.apk' )
     baseDir="daily/${project.avnavVersion}"
 }
 
