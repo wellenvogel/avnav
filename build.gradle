@@ -15,6 +15,7 @@ buildscript{
 plugins{
     id "com.github.node-gradle.node" version "5.0.0" apply false
     id "com.netflix.nebula.ospackage" version "12.1.0"
+    id 'asset-sharing'
 }
 
 ext {
@@ -135,29 +136,16 @@ task testGit{
     }
 }
 
-['debug','beta','release'].each{ variant ->
-    def localName="${variant}AndroidApk"
-    configurations.create(localName)
-    def dep=dependencies.add(localName, dependencies.project(path: ':android', configuration: "${variant}Apk"))
-    tasks.register("assemble${variant.capitalize()}Android", DefaultTask) {
-        group = 'android'
-        dependsOn(dep)
-    }
-}
-def getAndroidProvider(variant){
-    return configurations.named("${variant}AndroidApk")
-}
 def handleAndroidApk(task,variant){
-    def cfg=getAndroidProvider(variant)
     task.dependsOn(cfg)
     task.doFirst{
-        def apk=fileTree(cfg.get().singleFile).matching { include '*.apk' }.singleFile
+        def apk=consumeArtifact(':android', "apk_${variant}").matching { include '*.apk' }.singleFile
         task.inputFile=apk
         println("uploading ${variant} apk ${apk}")
     }
 }
 clean.dependsOn ':android:clean'
-build.dependsOn(getAndroidProvider('release'))
+build.dependsOn(':android:build')
 
 evaluationDependsOn(':viewer')
 
@@ -182,8 +170,9 @@ def serverVersionFile=new File(project.buildDir,"avnav_server_version.py")
 
 
 task pkgVersion{
+    def version=project.avnavVersion
     doLast() {
-        ospackage.version = project.avnavVersion
+        ospackage.version = version
         println "package version $ospackage.version"
         [guiVersionFile, serverVersionFile].each {
             if (!it.getParentFile().isDirectory()) it.getParentFile().mkdirs()
@@ -196,10 +185,11 @@ task pkgVersion{
 
 def markerFile=new File(project.buildDir,"__avnav_software_archive__")
 task zipMarker{
+    def version=project.avnavVersion
     doLast{
         if (!markerFile.getParentFile().isDirectory()) markerFile.getParentFile().mkdirs();
         markerFile.withWriter{ wr->
-            wr.println(project.avnavVersion)
+            wr.println(version)
         }
     }
 }
@@ -404,7 +394,7 @@ task release{
     dependsOn testGit, releaseRpm, releaseDeb,raspiDeb
     dependsOn windowsBuild, buildZip
     if (buildAndroid){
-        dependsOn assembleReleaseAndroid
+        dependsOn ':android:assembleRelease'
     }
 }
 task beta{
@@ -416,7 +406,7 @@ task beta{
     dependsOn releaseRpm, releaseDeb,raspiDeb
     dependsOn windowsBuild, buildZip
     if (buildAndroid){
-        dependsOn assembleBetaAndroid
+        dependsOn ':android:assembleBeta'
     }
 }
 
@@ -489,11 +479,13 @@ task uploadChangeList(type: UploadTask){
 
 
 task uploadAndroidRelease(type: UploadTask){
-    handleAndroidApk(it,'release')
+    inputFileP=project.consumeArtifact(':android', "apk_release").matching { include '*.apk' }
+    //handleAndroidApk(it,'release')
     baseDir="release/${project.avnavVersion}"
 }
 task uploadAndroidBeta(type: UploadTask){
-    handleAndroidApk(it,'beta')
+    //handleAndroidApk(it,'beta')
+    inputFileP=project.consumeArtifact(':android', "apk_beta").matching { include '*.apk' }
     baseDir="daily/${project.avnavVersion}"
 }
 

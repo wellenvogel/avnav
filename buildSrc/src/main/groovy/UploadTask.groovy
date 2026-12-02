@@ -3,8 +3,10 @@ import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPFile
 import org.apache.commons.net.ftp.FTPReply
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileTree
 import org.gradle.api.file.FileTree
 import org.gradle.api.file.FileVisitDetails
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.*
 
@@ -198,6 +200,12 @@ class UploadTask extends DefaultTask{
     @Internal
     boolean deleteTargetDir=false
 
+    @InputFile
+    final RegularFileProperty inputFileP=null
+    @InputFiles
+    final ConfigurableFileTree inputFilesP=null
+
+
     @Internal
     def getRealBase(){
         def envBase=System.getenv("AVNAV_REPO_BASE");
@@ -205,8 +213,14 @@ class UploadTask extends DefaultTask{
         return (base+"/"+baseDir).replaceAll('[^/]*/+\\.\\./*','').replaceAll('/*$','')
     }
 
+
+
     @TaskAction
     public void exec(){
+        if (inputFile == null && inputFileP != null) inputFile = inputFileP.get().asFile
+        if (inputFile == null) {
+            if (inputFiles == null && inputFilesP != null) inputFiles = inputFilesP.get()
+        }
         assert (inputFile!=null || inputFiles!=null),"missing task parameter inputFile(s)"
         logger.info("uploading to $server")
         def ftp=new FTPClient();

@@ -1,0 +1,20 @@
+
+ext {
+    publishArtifact = { String name, Provider<?> artifactProvider ->
+        String configName = "sharedAsset_${name}"
+        configurations.consumable(configName) {
+            outgoing.artifact(artifactProvider)
+        }
+    }
+
+    consumeArtifact = { String projectPath, String name ->
+        String producerConfig = "sharedAsset_${name}"
+        String consumerConfig = "consumer_${projectPath.replace(':', '_')}_${name}"
+
+        def resolvable = configurations.resolvable(consumerConfig)
+        dependencies {
+            add(resolvable.name, project(path: projectPath, configuration: producerConfig))
+        }
+        return resolvable.get()
+    }
+}

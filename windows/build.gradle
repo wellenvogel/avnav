@@ -3,9 +3,11 @@ apply plugin: 'java'
 
 task runBuild(type: org.gradle.api.tasks.Exec){
     workingDir = "service"
+    def buildDirProvider=layout.buildDirectory
+    def version=project.avnavVersion
     doFirst{
-        commandLine=['./build-installer.sh',"-DVERSION=${project.avnavVersion}"]
-        if (! project.buildDir.isDirectory()) project.buildDir.mkdirs()
+        commandLine=['./build-installer.sh',"-DVERSION=${version}"]
+        if (! buildDirProvider.get().asFile.isDirectory()) buildDirProvider.get().asFile.mkdirs()
     }
 
 }

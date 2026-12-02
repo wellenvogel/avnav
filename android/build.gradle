@@ -1,20 +1,17 @@
 import java.text.SimpleDateFormat
 import com.android.build.api.artifact.SingleArtifact
-
-def taskgroup = 'avnav'
-buildscript {
-    repositories {
-        mavenCentral()
-        maven {
-            url = 'https://maven.google.com/'
-            name = 'Google'
-        }
-
-    }
+/*buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:8.12.3'
     }
+}*/
+plugins {
+    id 'com.android.application' version '8.12.3'
+    id 'asset-sharing'
 }
+
+def taskgroup = 'avnav'
+
 repositories{
     mavenCentral()
     maven { url = "https://jitpack.io" }
@@ -24,7 +21,6 @@ repositories{
     }
 }
 
-apply plugin: 'com.android.application'
 
 dependencies {
     //implementation fileTree(dir: 'libs', include: '*.jar')
@@ -173,6 +169,7 @@ android {
     buildFeatures {
         renderScript = true
         aidl = true
+        buildConfig = true
     }
     androidResources {
         noCompress '.json'
@@ -278,13 +275,8 @@ abstract class GenerateShortcutsTask extends DefaultTask {
 androidComponents {
     def copySoundsP = tasks.named("copySounds")
     onVariants(selector().all()) { variant ->
-        //create a configuration for each variant to expose the APK as an artifact
-        def apkProvider=variant.artifacts.get(SingleArtifact.APK.INSTANCE)
-        configurations.create("${variant.name}Apk") {
-            canBeConsumed = true
-            canBeResolved = true
-            outgoing.artifact(apkProvider)
-        }
+        def apkDirProvider = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
+        project.publishArtifact("apk_${variant.name}", apkDirProvider)
         def shortcutsP = tasks.register("generateShortcuts${variant.name.capitalize()}", GenerateShortcutsTask) {
             it.template.set(layout.projectDirectory.file("shortcuts/shortcuts.xml"))
             it.appId.set(variant.applicationId)
