@@ -215,7 +215,7 @@ abstract class CustomAssetCopyTask extends Copy {
 
 task copyToAssetsViewerDebug(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from(addViewer(task, "debug"))
+    from(sharedArtifacts.from(':viewer', "debug"))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()
@@ -224,7 +224,7 @@ task copyToAssetsViewerDebug(type: CustomAssetCopyTask) { task ->
 }
 task copyToAssetsViewerRelease(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from(addViewer(task, "release"))
+    from(sharedArtifacts.from(':viewer', "release"))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()
@@ -233,7 +233,7 @@ task copyToAssetsViewerRelease(type: CustomAssetCopyTask) { task ->
 }
 task copyToAssetsViewerBeta(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from(addViewerFlex(task))
+    from(project.addViewerFlex(task))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()

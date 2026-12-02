@@ -1,26 +1,62 @@
-import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.ConfigurationContainer
 import org.gradle.api.artifacts.DependencyScopeConfiguration
 import org.gradle.api.artifacts.ResolvableConfiguration
+import org.gradle.api.artifacts.dsl.DependencyHandler
+import org.gradle.api.file.Directory
 import org.gradle.api.file.FileCollection
+import org.gradle.api.file.ProjectLayout
 import org.gradle.api.file.RegularFile
+import org.gradle.api.logging.Logger
+import org.gradle.api.logging.Logging
+import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.TaskContainer
+
 import javax.inject.Inject
 
 abstract class ArtifactSharingExtension {
-    private final Project project
+    private static final Logger logger = Logging.getLogger(ArtifactSharingExtension)
+    private final ConfigurationContainer configurations
+    private final DependencyHandler dependencies
+    private final ProjectLayout layout
+    private final ObjectFactory objects
+    private final TaskContainer tasks
+    private final String projectName
 
     @Inject
-    ArtifactSharingExtension(Project project) {
-        this.project = project
+    ArtifactSharingExtension(
+            String projectName,
+            ConfigurationContainer configurations,
+            DependencyHandler dependencies,
+            ProjectLayout layout,
+            ObjectFactory objects,
+            TaskContainer tasks
+
+    ) {
+        this.configurations = configurations
+        this.dependencies = dependencies
+        this.layout = layout
+        this.objects = objects
+        this.tasks = tasks
+        this.projectName = projectName
     }
 
     // --- PRODUCER ---
-    void publishArtifact(String name, Provider<?> artifactProvider) {
+    void publishArtifact(String name, Provider<?> artifactProvider,Object... builtByTasks) {
+        logger.info("Publishing artifact ${name} for project ${projectName}")
+        if (artifactProvider == null) {
+            throw new IllegalArgumentException("[${projectName}] Cannot publish '${name}': artifactProvider is null")
+        }
         String configName = "${name}"
-        if (project.configurations.findByName(configName) == null) {
-            project.configurations.consumable(configName) {
-                outgoing.artifact(artifactProvider)
+        if (configurations.findByName(configName) == null) {
+            configurations.consumable(configName) {
+                outgoing.artifact(artifactProvider) { artifact ->
+                    if (builtByTasks != null && builtByTasks.length > 0) {
+                        logger.info("Adding builtBy tasks for ${name}: ${builtByTasks}")
+                        artifact.builtBy(builtByTasks)
+                    }
+                }
             }
         }
     }
@@ -31,41 +67,41 @@ abstract class ArtifactSharingExtension {
         String scopeName = "Scope_${safePath}_${name}"
         String resolvableName = "Files_${safePath}_${name}"
 
-        if (project.configurations.findByName(scopeName) == null) {
-            Provider<DependencyScopeConfiguration> scope = project.configurations.dependencyScope(scopeName)
-            project.dependencies.add(scope.name, project.dependencies.project(path: projectPath, configuration: "${name}"))
+        if (configurations.findByName(scopeName) == null) {
+            Provider<DependencyScopeConfiguration> scope = configurations.dependencyScope(scopeName)
+            dependencies.add(scope.name, dependencies.project(path: projectPath, configuration: "${name}"))
         }
 
-        if (project.configurations.findByName(resolvableName) == null) {
-            Configuration scopeConfig = project.configurations.getByName(scopeName)
-            return project.configurations.resolvable(resolvableName) {
+        if (configurations.findByName(resolvableName) == null) {
+            Configuration scopeConfig = configurations.getByName(scopeName)
+            return configurations.resolvable(resolvableName) {
                 extendsFrom(scopeConfig)
             }
         }
 
-        return project.configurations.named(resolvableName, ResolvableConfiguration)
+        return configurations.named(resolvableName, ResolvableConfiguration)
     }
 
     // --- CONSUMERS ---
     FileCollection from(String projectPath,String name, String includePattern = null) {
-        def elementsProvider = resolveConfig(projectPath, name).flatMap { it.elements }
-        FileCollection collection = project.files(elementsProvider)
+        FileCollection collection = objects.fileCollection().from(resolveConfig(projectPath, name))
         return includePattern ? collection.asFileTree.matching { include includePattern } : collection
     }
 
     Provider<RegularFile> singleFileFrom(String projectPath, String name, String includePattern = null) {
         FileCollection targetFiles = from(projectPath, name, includePattern)
-        def projectDir = project.layout.projectDirectory
-        return resolveConfig(projectPath, name).flatMap { resolvable ->
-            resolvable.elements.map {
-                return projectDir.file(targetFiles.singleFile.absolutePath)
+        Directory projectDir = layout.projectDirectory
+        return targetFiles.elements.map { locations ->
+            if (locations.size() != 1) {
+                throw new IllegalStateException("Expected exactly 1 file for '${name}' from '${projectPath}', but found ${locations.size()}: ${locations*.asFile}")
             }
+            return projectDir.file(locations.iterator().next().asFile.absolutePath)
         }
     }
 
     void intoLegacyTask(String taskName, String propertyName, String projectPath, String name, String includePattern = null) {
         FileCollection targetFiles = from(projectPath, name, includePattern)
-        project.tasks.named(taskName) { task ->
+        tasks.named(taskName) { task ->
             task.inputs.files(targetFiles)
             task.doFirst {
                 task."${propertyName}" = targetFiles.singleFile

@@ -1,1 +1,1 @@
-extensions.create('sharedArtifacts', ArtifactSharingExtension, project)
+extensions.create('sharedArtifacts', ArtifactSharingExtension,project.path)

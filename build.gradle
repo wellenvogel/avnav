@@ -145,9 +145,7 @@ evaluationDependsOn(':viewer')
 def VIEWER_TARGET='usr/lib/avnav/viewer'
 def VIEWER_TARGET_ABS="/${VIEWER_TARGET}"
 def addViewer(task,kind){
-    def vt=project(':viewer').tasks.named(kind)
-    task.dependsOn vt
-    return layout.file(vt.map { it.getOutDir() })
+    return sharedArtifacts.from(':viewer', kind)
 }
 def addViewerFlex(task){
     def isDebug=project.hasProperty('viewerDebug')
@@ -155,6 +153,7 @@ def addViewerFlex(task){
     def variant=isDebug?'debug':'release'
     return addViewer(task, variant)
 }
+
 
 clean.dependsOn project(':viewer').tasks.named('clean')
 
@@ -480,36 +479,29 @@ task uploadAndroidBeta(type: UploadTask){
     baseDir="daily/${project.avnavVersion}"
 }
 
+
 task uploadViewer(type: UploadTask){ task ->
     useHashes=true
-    inputFiles=fileTree(dir:addViewer(task,'release'))
-    inputFiles+=fileTree("viewer/demo",{
+    inputFilesP=project.files(sharedArtifacts.from(':viewer', "release"),
+    fileTree("viewer/demo",{
         include "demo-osm/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
+    }),
+    fileTree("viewer/demo",{
         include "demo-eniro/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
+    }),
+    fileTree("viewer/demo",{
         include "demo-bsh/**"
-    })
+    }))
     baseDir="../viewern"
     
 }
 
-task uploadViewerRelease(type: UploadTask){task ->
-    useHashes=true
-    inputFiles=fileTree(dir:addViewer(task,'release'))
-    inputFiles+=fileTree("viewer/demo",{
-        include "demo-osm/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
-        include "demo-eniro/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
-        include "demo-bsh/**"
-    })
-    baseDir="../viewern"
-    
+task uploadViewerRelease(type: DefaultTask){task ->
+    dependsOn(uploadViewer)
+}
+
+task dummyViewer(type: DefaultTask){
+    inputs.files(addViewerFlex(it))
 }
 
 def docTree=fileTree("docs",{
