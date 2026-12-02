@@ -479,13 +479,13 @@ task uploadChangeList(type: UploadTask){
 
 
 task uploadAndroidRelease(type: UploadTask){
-    inputFileP=project.consumeArtifact(':android', "apk_release").matching { include '*.apk' }
+    inputFilesP=project.artifactFrom(':android', "apk","release", '*.apk' )
     //handleAndroidApk(it,'release')
     baseDir="release/${project.avnavVersion}"
 }
 task uploadAndroidBeta(type: UploadTask){
     //handleAndroidApk(it,'beta')
-    inputFileP=project.consumeArtifact(':android', "apk_beta").matching { include '*.apk' }
+    inputFilesP=project.artifactFrom(':android', "apk", "beta", '*.apk' )
     baseDir="daily/${project.avnavVersion}"
 }
 

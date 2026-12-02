@@ -1,20 +1,42 @@
 
-ext {
-    publishArtifact = { String name, Provider<?> artifactProvider ->
-        String configName = "sharedAsset_${name}"
+// --- PRODUCER METHODS ---
+
+// Generic: publish any TaskProvider or Provider<Directory/RegularFile> under "<prefix>_<name>"
+void publishArtifact(String prefix, String name, Provider<?> artifactProvider) {
+    String configName = "${prefix}_${name}"
+    if (configurations.findByName(configName) == null) {
         configurations.consumable(configName) {
             outgoing.artifact(artifactProvider)
         }
     }
-
-    consumeArtifact = { String projectPath, String name ->
-        String producerConfig = "sharedAsset_${name}"
-        String consumerConfig = "consumer_${projectPath.replace(':', '_')}_${name}"
-
-        def resolvable = configurations.resolvable(consumerConfig)
-        dependencies {
-            add(resolvable.name, project(path: projectPath, configuration: producerConfig))
-        }
-        return resolvable.get()
-    }
 }
+
+
+// --- CONSUMER METHOD ---
+
+// Resolves "<prefix>_<name>" from target project, optionally filtering by file pattern
+FileCollection artifactFrom(String projectPath, String prefix, String name,String includePattern = null) {
+    String safePath = projectPath.replace(':', '_')
+    String scopeName = "${prefix}Scope_${safePath}_${name}"
+    String resolvableName = "${prefix}Files_${safePath}_${name}"
+
+    def scope = configurations.findByName(scopeName)
+            ?: configurations.dependencyScope(scopeName).get()
+
+    def resolvable = configurations.findByName(resolvableName)
+            ?: configurations.resolvable(resolvableName) { extendsFrom(scope) }.get()
+
+    dependencies.add(scope.name, dependencies.project(path: projectPath, configuration: "${prefix}_${name}"))
+
+    return includePattern ? resolvable.asFileTree.matching { include includePattern } : resolvable
+}
+Provider<RegularFile> singleFileFrom(String projectPath, String name, String prefix = 'apk', String includePattern = null) {
+    FileCollection files = artifactFrom(projectPath, name, prefix, includePattern)
+    // layout.file(provider { ... }) converts a FileCollection into a lazy Provider<RegularFile>
+    // while retaining the underlying task dependencies from `files`
+    return layout.file(providers.provider { files.singleFile })
+}
+
+ext.artifactFrom = this.&artifactFrom
+ext.publishArtifact = this.&publishArtifact
+ext.singleFileFrom = this.&singleFileFrom
