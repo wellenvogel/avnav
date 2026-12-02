@@ -1,7 +1,13 @@
 
+import org.gradle.api.artifacts.Configuration
+import org.gradle.api.artifacts.DependencyScopeConfiguration
+import org.gradle.api.artifacts.ResolvableConfiguration
+import org.gradle.api.file.FileCollection
+import org.gradle.api.file.RegularFile
+import org.gradle.api.provider.Provider
+
 // --- PRODUCER METHODS ---
 
-// Generic: publish any TaskProvider or Provider<Directory/RegularFile> under "<prefix>_<name>"
 void publishArtifact(String prefix, String name, Provider<?> artifactProvider) {
     String configName = "${prefix}_${name}"
     if (configurations.findByName(configName) == null) {
@@ -11,32 +17,69 @@ void publishArtifact(String prefix, String name, Provider<?> artifactProvider) {
     }
 }
 
+void publishAndroidApks(String prefix = 'apk') {
+    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+        def apkDir = variant.artifacts.get(SingleArtifact.APK.INSTANCE)
+        publishArtifact(prefix, variant.name, apkDir)
+    }
+}
 
-// --- CONSUMER METHOD ---
+// --- INTERNAL LAZY RESOLVER (Consistent order: projectPath, prefix, name) ---
 
-// Resolves "<prefix>_<name>" from target project, optionally filtering by file pattern
-FileCollection artifactFrom(String projectPath, String prefix, String name,String includePattern = null) {
+private Provider<ResolvableConfiguration> resolveArtifactConfig(String projectPath, String prefix, String name) {
     String safePath = projectPath.replace(':', '_')
     String scopeName = "${prefix}Scope_${safePath}_${name}"
     String resolvableName = "${prefix}Files_${safePath}_${name}"
 
-    def scope = configurations.findByName(scopeName)
-            ?: configurations.dependencyScope(scopeName).get()
+    if (configurations.findByName(scopeName) == null) {
+        Provider<DependencyScopeConfiguration> scope = configurations.dependencyScope(scopeName)
+        dependencies.add(scope.name, dependencies.project(path: projectPath, configuration: "${prefix}_${name}"))
+    }
 
-    def resolvable = configurations.findByName(resolvableName)
-            ?: configurations.resolvable(resolvableName) { extendsFrom(scope) }.get()
+    if (configurations.findByName(resolvableName) == null) {
+        Configuration scopeConfig = configurations.getByName(scopeName)
+        return configurations.resolvable(resolvableName) {
+            extendsFrom(scopeConfig)
+        }
+    }
 
-    dependencies.add(scope.name, dependencies.project(path: projectPath, configuration: "${prefix}_${name}"))
-
-    return includePattern ? resolvable.asFileTree.matching { include includePattern } : resolvable
-}
-Provider<RegularFile> singleFileFrom(String projectPath, String name, String prefix = 'apk', String includePattern = null) {
-    FileCollection files = artifactFrom(projectPath, name, prefix, includePattern)
-    // layout.file(provider { ... }) converts a FileCollection into a lazy Provider<RegularFile>
-    // while retaining the underlying task dependencies from `files`
-    return layout.file(providers.provider { files.singleFile })
+    return configurations.named(resolvableName, ResolvableConfiguration)
 }
 
-ext.artifactFrom = this.&artifactFrom
+// --- CONSUMER METHODS (Consistent order: projectPath, prefix, name) ---
+
+// 1. Returns a genuine lazy FileCollection (for Copy, Sync, inputs.files, ConfigurableFileCollection)
+FileCollection artifactFrom(String projectPath, String prefix, String name, String includePattern = null) {
+    def elementsProvider = resolveArtifactConfig(projectPath, prefix, name).flatMap { it.elements }
+    FileCollection collection = files(elementsProvider)
+    return includePattern ? collection.asFileTree.matching { include includePattern } : collection
+}
+
+// 2. Returns a lazy Provider<RegularFile> (for @InputFile / RegularFileProperty inputs)
+Provider<RegularFile> singleFileFrom(String projectPath, String prefix, String name, String includePattern = null) {
+    FileCollection targetFiles = artifactFrom(projectPath, prefix, name, includePattern)
+    def projectDir = layout.projectDirectory
+    return resolveArtifactConfig(projectPath, prefix, name).flatMap { resolvable ->
+        resolvable.elements.map {
+            return projectDir.file(targetFiles.singleFile.absolutePath)
+        }
+    }
+}
+
+// 3. Wires directly into a legacy task lacking @InputFiles annotations
+void consumeIntoLegacyTask(String taskName, String propertyName, String projectPath, String prefix, String name, String includePattern = null) {
+    FileCollection targetFiles = artifactFrom(projectPath, prefix, name, includePattern)
+    tasks.named(taskName) { task ->
+        task.inputs.files(targetFiles)
+        task.doFirst {
+            task."${propertyName}" = targetFiles.singleFile
+        }
+    }
+}
+
+// Expose all methods to applying build.gradle scripts
 ext.publishArtifact = this.&publishArtifact
+ext.publishAndroidApks = this.&publishAndroidApks
+ext.artifactFrom = this.&artifactFrom
 ext.singleFileFrom = this.&singleFileFrom
+ext.consumeIntoLegacyTask = this.&consumeIntoLegacyTask

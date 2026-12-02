@@ -136,14 +136,6 @@ task testGit{
     }
 }
 
-def handleAndroidApk(task,variant){
-    task.dependsOn(cfg)
-    task.doFirst{
-        def apk=consumeArtifact(':android', "apk_${variant}").matching { include '*.apk' }.singleFile
-        task.inputFile=apk
-        println("uploading ${variant} apk ${apk}")
-    }
-}
 clean.dependsOn ':android:clean'
 build.dependsOn(':android:build')
 
@@ -479,13 +471,11 @@ task uploadChangeList(type: UploadTask){
 
 
 task uploadAndroidRelease(type: UploadTask){
-    inputFilesP=project.artifactFrom(':android', "apk","release", '*.apk' )
-    //handleAndroidApk(it,'release')
+    inputFileP=project.singleFileFrom(':android', "apk","release", '*.apk' )
     baseDir="release/${project.avnavVersion}"
 }
 task uploadAndroidBeta(type: UploadTask){
-    //handleAndroidApk(it,'beta')
-    inputFilesP=project.artifactFrom(':android', "apk", "beta", '*.apk' )
+    inputFileP=project.singleFileFrom(':android', "apk", "beta", '*.apk' )
     baseDir="daily/${project.avnavVersion}"
 }
 
