@@ -49,7 +49,8 @@ Convenience command: runs debug build (`npm run debug`), then syntax check.
 ## Typical workflow
 
 1. `npm run compat:targets` (confirm browser/API floor)
-2. `npm run compat:lint` (source API compatibility)
+2. `npm run lint:base` (source API compatibility, typescript and react checks)
+3. `npm run lint:full` (like base but including all warnings)
 3. `npm run compat:check:debug` (built output syntax compatibility)
 4. Optionally run release syntax check:
    - `npm run production`
