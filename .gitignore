@@ -28,7 +28,6 @@ hardware/**/sym-lib-table
 hardware/**/Generic.dcm
 server/log/
 tmp/
-viewer/package-lock.json
 windows/**/*exe
 windows/**/*.save
 windows/**/AvChartConvert.v12.suo

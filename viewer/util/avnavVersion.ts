@@ -20,22 +20,14 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-let modvar;
-export const __init=(module)=> {
-    modvar=module;
-    Icon = module.Icon;
-    ListFrame = module.ListFrame;
-    ListItem = module.ListItem;
-    ListMainSlot = module.ListMainSlot;
-    ListSlot = module.ListSlot;
-    useDialogContext = module.useDialogContext;
-    useStoreState = module.useStoreState;
+
+// @ts-ignore
+import Version from 'virtual:version';
+const avNavVersion = () => {
+    let version = Version;
+    // @ts-ignore
+    if (window.avnavAndroid) version = window.avnavAndroid.getVersion();
+    return version;
 }
-export let Icon;
-export let ListFrame;
-export let ListItem;
-export let ListMainSlot;
-export let ListSlot;
-export let useDialogContext;
-export let useStoreState;
-export {modvar as default};
+
+export default avNavVersion;

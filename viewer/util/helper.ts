@@ -3,10 +3,7 @@
 
  */
 
-// @ts-ignore
 import compare from './compare';
-// @ts-ignore
-import Version from '../version';
 import tinycolor from 'tinycolor2';
 
 
@@ -427,12 +424,6 @@ export const CSSPRIORITIES={
     ADDON: 40,
     SYSTEM: 50,
 }
-export const avNavVersion=()=>{
-    let version=Version;
-    // @ts-ignore
-    if (window.avnavAndroid) version=window.avnavAndroid.getVersion();
-    return version;
-}
 
 export const toBoolean=(obj:any)=>{
     if (obj == undefined) return false;
@@ -470,7 +461,6 @@ Helper.avitem=avitem;
 Helper.setav=setav;
 Helper.isset=isset;
 Helper.urlToString=urlToString;
-Helper.avNavVersion=avNavVersion;
 Helper.toBoolean=toBoolean;
 Helper.getColor=getColor;
 

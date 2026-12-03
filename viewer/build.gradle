@@ -1,18 +1,11 @@
 import java.text.SimpleDateFormat
 import com.github.gradle.node.npm.task.*
-buildscript {
-    repositories {
-        maven {
-            url "https://plugins.gradle.org/m2/"
-        }
-    }
-    dependencies {
-        classpath "com.github.node-gradle:gradle-node-plugin:5.0.0"
-    }
-}
 
-apply plugin: 'com.github.node-gradle.node'
-apply plugin: 'java'
+plugins{
+    id "com.github.node-gradle.node"
+    id 'java'
+    id 'asset-sharing'
+}
 
 node{
     version='20.19.4'
@@ -22,8 +15,8 @@ node{
 
 
 abstract class MyNpm extends NpmTask{
-    @Internal
-    def subDir
+    @Input
+    final Property<String> subDir=project.objects.property(String)
     @InputFiles
     def getInputFiles(){
         logger.debug "getInputFiles called for $name"
@@ -35,17 +28,15 @@ abstract class MyNpm extends NpmTask{
     @OutputFiles
     def getOutputFiles(){
         logger.debug "getOutputFiles called for $name"
-        return project.fileTree(project.projectDir,{
-            include "build/$subDir/**"
+        return project.fileTree(project.file("${project.projectDir}/build/${subDir.get()}"),{
+            include "**/*"
         })
     }
     @OutputDirectory
-    def getOutDir(){
-        return project.file("build/$subDir")
-    }
+    final Provider<Directory> outputDir=project.layout.buildDirectory.dir(subDir)
     public MyNpm(){
         outputs.upToDateWhen{
-            def od=getOutDir()
+            def od=outputDir.get().asFile
             logger.debug "checking $od"
             if (! od.exists()) return false;
             return true
@@ -78,6 +69,7 @@ task release(type: MyNpm){
     subDir="release"
 	args=["run","production"]
 	dependsOn npmInstall
+    sharedArtifacts.publishArtifact("release",outputDir,it)
     environment=['AVNAV_VERSION':computePackageVersion()]
 }
 task debug(type: MyNpm){
@@ -85,4 +77,5 @@ task debug(type: MyNpm){
 	args=["run","debug"]
     environment=['AVNAV_VERSION':computePackageVersion()]
 	dependsOn npmInstall
+    sharedArtifacts.publishArtifact("debug",outputDir,it)
 }

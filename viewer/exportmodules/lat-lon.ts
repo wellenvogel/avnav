@@ -20,10 +20,10 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-let module={};
-export const __init=(mvalue)=> {
-    module = mvalue;
-    Htm=mvalue;
+
+export {default as LatLonSpherical,Dms} from 'geodesy/latlon-spherical';
+import {Dms, default as LatLonSpherical} from 'geodesy/latlon-spherical';
+export default {
+    Dms: Dms,
+    LatLonSpherical:LatLonSpherical
 }
-export let Htm;
-export {module as default};

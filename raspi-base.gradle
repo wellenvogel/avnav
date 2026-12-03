@@ -23,7 +23,7 @@ apply plugin: 'com.netflix.nebula.ospackage-base'
 def versionFileName="raspi.version"
 def BASE='raspberry'
 task build_raspi_base(type:Deb) {
-    group taskgroup
+    group = taskgroup
     assert project.hasProperty('avnavVersion'),"please provide the package version via -PavnavVersion=xxx"
     version=project.avnavVersion
     outputs.upToDateWhen { t->
@@ -58,7 +58,7 @@ task build_raspi_base(type:Deb) {
     user='root'
     into ('/usr/lib/avnav/raspberry') {
         from(BASE){
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
             include 'settime.sh'
             include 'sound.sh'
             include 'startup-check.sh'
@@ -71,11 +71,11 @@ task build_raspi_base(type:Deb) {
             include 'avnav_server.xml'
             include 'ntp.conf'
             include 'avnav.conf'
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
         from('linux'){
             include 'patchServerConfig.py'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
     }
     into('/usr/lib/avnav/raspberry/xui'){
@@ -105,6 +105,3 @@ task build_raspi_base(type:Deb) {
     preInstall file('raspberry/preinstall')
 
 }
-
-
-

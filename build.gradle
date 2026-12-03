@@ -1,22 +1,26 @@
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
-import org.apache.commons.net.ftp.*
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.lib.ObjectId
 import org.gradle.api.*
 import org.redline_rpm.header.*;
 buildscript{
-    repositories{
-        mavenCentral()
-    }
     dependencies{
         classpath localGroovy()
-        classpath 'com.netflix.nebula:gradle-ospackage-plugin:12.1.0'
-        classpath 'commons-net:commons-net:3.3'
         classpath 'org.eclipse.jgit:org.eclipse.jgit:4.6.0.201612231935-r'
         classpath group: 'org.ccil.cowan.tagsoup', name: 'tagsoup', version: '1.2.1'
     }
+}
+plugins{
+    id "com.github.node-gradle.node" version "5.0.0" apply false
+    id "com.netflix.nebula.ospackage" version "12.1.0"
+    id 'asset-sharing'
+}
+
+ext {
+    FILE_PERMISSIONS_0755 = { permissions -> permissions.unix(0755) }
+    FILE_PERMISSIONS_0644 = { permissions -> permissions.unix(0644) }
 }
 
 repositories{
@@ -86,7 +90,7 @@ else{
 def taskgroup="avnav"
 
 task raspiDeb{
-    group taskgroup
+    group=taskgroup
     doFirst(){
         println("###raspi builds###")
     }
@@ -132,38 +136,35 @@ task testGit{
     }
 }
 
-['assembleRelease','assembleDebug','assembleBeta','clean'].each { tt ->
-    tasks.create(name:"${tt}Android",type: GradleBuild) {
-        group taskgroup
-        setDir("android")
-        setTasks([tt])
-    }
-}
-clean.dependsOn cleanAndroid
-build.dependsOn assembleReleaseAndroid
+clean.dependsOn ':android:clean'
+build.dependsOn(':android:build')
 
-["debug","release","clean"].each { tt ->
-    def vt=tasks.create(name: "${tt}Viewer",type: GradleBuild) { GradleBuild b->
-        b.group taskgroup
-        b.setDir("viewer")
-        b.setTasks([tt])
+evaluationDependsOn(':viewer')
 
-    }
-    if (tt == "clean"){
-        clean.dependsOn vt
-    }
-    else{
-        build.dependsOn vt
-    }
+
+def VIEWER_TARGET='usr/lib/avnav/viewer'
+def VIEWER_TARGET_ABS="/${VIEWER_TARGET}"
+def addViewer(task,kind){
+    return sharedArtifacts.from(':viewer', kind)
 }
+def addViewerFlex(task){
+    def isDebug=project.hasProperty('viewerDebug')
+    if (isDebug) logger.lifecycle("###${task.name}: using debug viewer###")
+    def variant=isDebug?'debug':'release'
+    return addViewer(task, variant)
+}
+
+
+clean.dependsOn project(':viewer').tasks.named('clean')
 
 def guiVersionFile=new File(project.buildDir,"avnav_gui_version.py")
 def serverVersionFile=new File(project.buildDir,"avnav_server_version.py")
 
 
 task pkgVersion{
+    def version=project.avnavVersion
     doLast() {
-        ospackage.version = project.avnavVersion
+        ospackage.version = version
         println "package version $ospackage.version"
         [guiVersionFile, serverVersionFile].each {
             if (!it.getParentFile().isDirectory()) it.getParentFile().mkdirs()
@@ -176,30 +177,27 @@ task pkgVersion{
 
 def markerFile=new File(project.buildDir,"__avnav_software_archive__")
 task zipMarker{
+    def version=project.avnavVersion
     doLast{
         if (!markerFile.getParentFile().isDirectory()) markerFile.getParentFile().mkdirs();
         markerFile.withWriter{ wr->
-            wr.println(project.avnavVersion)
+            wr.println(version)
         }
     }
 }
 
 
-task windowsBuild(type: org.gradle.api.tasks.GradleBuild){
-    dir="windows"
-    tasks=["build"]
+task windowsBuild(type: DefaultTask){
+    dependsOn ':windows:build'
 }
 
 def emptyBase=new File(project.buildDir,"empty")
 def baseFiles={
     into ('/usr/lib/avnav') {
-        from('viewer/build/release') {
-            into 'viewer'
-        }
         from('server') {
             include "*.py"
             into "server"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('sounds'){
             into "sounds"
@@ -209,28 +207,28 @@ def baseFiles={
         from('server/handler') {
             include "*.py"
             into "server/handler"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('server/plugins'){
             into 'server/plugins'
             exclude '**/__pycache__/**'
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
         from('chartconvert') {
             include "*.py"
             into 'chartconvert'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('chartconvert/tiler_tools') {
             include "*html"
             include "*csv"
             into 'chartconvert/tiler_tools'
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
         from('chartconvert/tiler_tools') {
             include "*.py"
             into 'chartconvert/tiler_tools'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('libraries') {
             include 'gpxpy*/**'
@@ -242,17 +240,17 @@ def baseFiles={
         }
         from('linux') {
             include "avnav"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('linux') {
             include "plugin.sh"
             include 'patchServerConfig.py'
             include 'avnavservice'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
         from('linux') {
             include "avnav_gui*"
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
             into "gui"
         }
         from(guiVersionFile.getParentFile()){
@@ -296,11 +294,12 @@ def baseCfg= {
 }
 
 
-task buildZip(type: Zip){
+task buildZip(type: Zip){ task ->
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     //archiveName="avnav.zip"
     archiveVersion=project.avnavVersion
-    dependsOn 'releaseViewer',pkgVersion, zipMarker
-    group taskgroup
+    dependsOn pkgVersion, zipMarker
+    group = taskgroup
     includeEmptyDirs=false
     getDelegate().with baseFiles
     eachFile{ d->
@@ -324,15 +323,21 @@ task buildZip(type: Zip){
             include markerFile.getName()
         }
     }
+    into(VIEWER_TARGET) {
+        from(addViewerFlex(task))
+    }
 }
 
 
 
-task releaseRpm(type: Rpm) {
+task releaseRpm(type: Rpm) { task ->
     getDelegate().with baseCfg
-    group taskgroup
+    group = taskgroup
     arch = NOARCH
-    dependsOn 'releaseViewer',pkgVersion
+    into(VIEWER_TARGET_ABS) {
+        from(addViewerFlex(task))
+    }
+    dependsOn pkgVersion
     requires('gcc')
     requires('python3-devel')
     requires('bluez-devel')
@@ -343,10 +348,13 @@ task releaseRpm(type: Rpm) {
     requires('python3-GDAL').or('python3-gdal')
 }
 
-task releaseDeb(type: Deb){
+task releaseDeb(type: Deb){ task ->
     getDelegate().with baseCfg
-    group taskgroup
-    dependsOn 'releaseViewer',pkgVersion
+    group = taskgroup
+    into(VIEWER_TARGET_ABS) {
+        from(addViewerFlex(task))
+    }
+    dependsOn pkgVersion
     requires('bluetooth')
     requires('libbluetooth-dev')
     requires('python3-websocket')
@@ -370,27 +378,27 @@ task changeListHtml(type: MarkdownToHtmlTask){
 }
 
 task release{
-    group taskgroup
-    description "build all avnav release stuff"
+    group = taskgroup
+    description = "build all avnav release stuff"
     doLast {
         println "all release packages have been build"
     }
     dependsOn testGit, releaseRpm, releaseDeb,raspiDeb
     dependsOn windowsBuild, buildZip
     if (buildAndroid){
-        dependsOn assembleReleaseAndroid
+        dependsOn ':android:assembleRelease'
     }
 }
 task beta{
-    group taskgroup
-    description "build all avnav beta stuff"
+    group = taskgroup
+    description = "build all avnav beta stuff"
     doLast {
         println "all beta packages have been build"
     }
     dependsOn releaseRpm, releaseDeb,raspiDeb
     dependsOn windowsBuild, buildZip
     if (buildAndroid){
-        dependsOn assembleBetaAndroid
+        dependsOn ':android:assembleBeta'
     }
 }
 
@@ -422,9 +430,9 @@ task uploadRpm(type: UploadTask){
 task uploadWindowsNet(type: UploadTask){
     group=UPLOAD_GROUP
     def windowsVersion=project.avnavVersion
-    inputFile=file("windows/build/avnav-service-${windowsVersion}.exe")
+    inputFileP=sharedArtifacts.singleFileFrom(':windows', "installer")
     dependsOn windowsBuild
-    baseDir="daily/${project.avnavVersion}"
+    baseDir="daily/${windowsVersion}"
 }
 
 task uploadRepoDaily(type: UploadSftp){
@@ -460,52 +468,40 @@ task uploadChangeList(type: UploadTask){
     dependsOn buildChangeList, changeListHtml
 }
 
-def ks=System.getenv("ANDROID_KEYSTORE")
-def sign="-unsigned"
-if (ks) sign=""
+
+
 task uploadAndroidRelease(type: UploadTask){
-    inputFile=file("android/build/outputs/apk/release/avnav-release$sign-${avnavVersion}.apk")
-    dependsOn assembleReleaseAndroid
+    inputFileP=sharedArtifacts.singleFileFrom(':android', "apkrelease", '*.apk' )
     baseDir="release/${project.avnavVersion}"
 }
 task uploadAndroidBeta(type: UploadTask){
-    inputFile=file("android/build/outputs/apk/beta/avnav-beta-${avnavVersion}.apk")
-    dependsOn assembleBetaAndroid
+    inputFileP=sharedArtifacts.singleFileFrom(':android', "apkbeta", '*.apk' )
     baseDir="daily/${project.avnavVersion}"
 }
 
-task uploadViewer(type: UploadTask){
+
+task uploadViewer(type: UploadTask){ task ->
     useHashes=true
-    inputFiles=fileTree(dir:"viewer/build/release")
-    inputFiles+=fileTree("viewer/demo",{
+    inputFilesP=project.files(sharedArtifacts.from(':viewer', "release"),
+    fileTree("viewer/demo",{
         include "demo-osm/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
+    }),
+    fileTree("viewer/demo",{
         include "demo-eniro/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
+    }),
+    fileTree("viewer/demo",{
         include "demo-bsh/**"
-    })
+    }))
     baseDir="../viewern"
-    //deleteTargetDir=true
-    dependsOn releaseViewer
+    
 }
 
-task uploadViewerRelease(type: UploadTask){
-    useHashes=true
-    inputFiles=fileTree(dir:"viewer/build/release")
-    inputFiles+=fileTree("viewer/demo",{
-        include "demo-osm/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
-        include "demo-eniro/**"
-    })
-    inputFiles+=fileTree("viewer/demo",{
-        include "demo-bsh/**"
-    })
-    baseDir="../viewern"
-    //deleteTargetDir=true
-    dependsOn releaseViewer
+task uploadViewerRelease(type: DefaultTask){task ->
+    dependsOn(uploadViewer)
+}
+
+task dummyViewer(type: DefaultTask){
+    inputs.files(addViewerFlex(it))
 }
 
 def docTree=fileTree("docs",{
@@ -872,7 +868,7 @@ def NDPLUGIN="$project.buildDir/distributions/documentation-${project.avnavVersi
 def NDVIDEOS="$project.buildDir/distributions/docvideos-${project.avnavVersion}.zip"
 class NewDocBuild extends Exec{
     public NewDocBuild(){
-        workingDir "newDoc"
+        workingDir = "newDoc"
     }
     @InputFiles
     def FileTree inputFiles=project.fileTree("newDoc",{
@@ -893,15 +889,15 @@ class NewDocBuild extends Exec{
     }
 }
 task buildNewDoc(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation"
+    group = NDGROUP
+    description = "build new documentation"
     outputFiles=site
     commandLine "./build.sh","-d","-b","-v","$project.avnavVersion","build"
 }
 task buildNewDocRelease(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation with release check"
-    workingDir "newDoc"
+    group = NDGROUP
+    description = "build new documentation with release check"
+    workingDir = "newDoc"
     avnavVersion=project.avnavVersion
     outputFiles=project.fileTree("newDoc/site",{
         include "**/*"
@@ -910,8 +906,8 @@ task buildNewDocRelease(type: NewDocBuild){
 }
 
 task uploadNewDocRelease(type: UploadTask){
-    group NDGROUP
-    description "upload new documentation"
+    group = NDGROUP
+    description = "upload new documentation"
     inputFiles=buildNewDocRelease.outputFiles
     deleteTargetDir=false
     baseDir="../newDoc/${project.avnavVersion}"
@@ -921,8 +917,8 @@ task uploadNewDocRelease(type: UploadTask){
 
 def NDHTACCES="$project.buildDir/distributions/htaccess"
 task uploadNewDocLatest(type: UploadTask){
-    group NDGROUP
-    description "upload the htaccess to set the current version as latest"
+    group = NDGROUP
+    description = "upload the htaccess to set the current version as latest"
     deleteTargetDir=false
     baseDir="../newDoc"
     useHashes=false
@@ -942,8 +938,8 @@ task uploadNewDocLatest(type: UploadTask){
 }
 
 task addNewDocVersion(type: DefaultTask){
-    group NDGROUP
-    description "add new documentation version to list"
+    group = NDGROUP
+    description = "add new documentation version to list"
     def indexFile=file("newDoc/versions.txt")
     inputs.file indexFile
     doLast(){
@@ -958,23 +954,23 @@ task addNewDocVersion(type: DefaultTask){
 }
 
 task buildNewDocPlugin(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation plugin"
+    group = NDGROUP
+    description = "build new documentation plugin"
     outputs.file file(NDPLUGIN)
     commandLine "./buildPlugin.sh","$project.avnavVersion"
 }
 
 task buildNewDocVideos(type: NewDocBuild){
-    group NDGROUP
-    description "build new documentation videos"
-    workingDir "newDoc/videos"
+    group = NDGROUP
+    description = "build new documentation videos"
+    workingDir = "newDoc/videos"
     outputs.file file(NDVIDEOS)
     commandLine "./build.sh","$project.avnavVersion"
 }
 
 task uploadNewDocVideos(type: UploadTask){
-    group NDGROUP
-    description "upload new documentation videos"
+    group = NDGROUP
+    description = "upload new documentation videos"
     inputFile=buildNewDocVideos.outputs.files.singleFile
     deleteTargetDir=false
     baseDir="supplement"
@@ -1001,8 +997,8 @@ task uploadNewDocPlugin(type: UploadTask){
 }
 
 task newDocBrokenLinks(type: DefaultTask){
-    group NDGROUP
-    description "check for broken links in new documentation"
+    group = NDGROUP
+    description = "check for broken links in new documentation"
     def baseDir="newDoc/site"
     def list=fileTree(baseDir,{
                     include "**/*html"
@@ -1082,5 +1078,3 @@ afterEvaluate{
         }
     }
 }
-
-
