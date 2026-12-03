@@ -1,40 +1,41 @@
-import globals from "globals";
-import pluginJs from "@eslint/js";
-import tseslint from "typescript-eslint";
-import pluginCompat from "eslint-plugin-compat";
-import eslintReact from "@eslint-react/eslint-plugin";
-//import { fixupConfigRules } from "@eslint/compat";
+import js from '@eslint/js';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import eslintReact from '@eslint-react/eslint-plugin';
+import reactHooks from 'eslint-plugin-react-hooks';
+import compat from 'eslint-plugin-compat';
+import { defineConfig, globalIgnores } from 'eslint/config';
 
-
-export default [
+export default defineConfig([
+    globalIgnores(['dist', 'build', 'node_modules']),
     {
-        files:
-            ["**/*.{js,mjs,cjs,ts,jsx,tsx}"]
-    },
-    {
-        languageOptions:
-            {
-                parser: tseslint.parser,
-                parserOptions: {
-                    ecmaVersion: "latest",
-                    sourceType: "module",
-                    ecmaFeatures: {jsx: true}
-                },
-                globals: globals.browser
+        files: ['**/*.{ts,tsx}'],
+        extends: [
+            js.configs.recommended,
+            ...tseslint.configs.recommended,
+            eslintReact.configs['recommended-typescript'],
+            reactHooks.configs.flat.recommended,
+            compat.configs['flat/recommended'],
+        ],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            sourceType: 'module',
+            globals: {
+                ...globals.browser,
             },
-        plugins: {
-            compat: pluginCompat,
-            react: eslintReact,
-            "@typescript-eslint": tseslint.plugin
+            parserOptions: {
+                projectService: true,
+                tsconfigRootDir: import.meta.dirname,
+            },
         },
-    },
-    pluginJs.configs.recommended,
-    ...tseslint.configs.recommended,
-    eslintReact.configs["recommended-typescript"],
-    {
+        settings: {
+            // Optional: list APIs you polyfill so ESLint won't flag them
+            //polyfills: ['Promise', 'fetch'],
+        },
         rules:{
             "@typescript-eslint/no-explicit-any":"warn",
             "@typescript-eslint/ban-ts-comment":"warn"
         }
-    }
-];
+    },
+]);
+
