@@ -63,6 +63,10 @@ try {
             name       = "numpy==1.26.4"
             installCmd = "pip"
         }
+        [PSCustomObject]@{
+            name       = "python-dateutil==3.0.0"
+            installCmd = "pip"
+        }
     )
 
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::TLS12
