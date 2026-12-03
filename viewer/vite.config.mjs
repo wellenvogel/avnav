@@ -66,13 +66,6 @@ const handleApiPlugin=(command)=>({
         ];
     },
 
-    // PROD BUILD: Disable tree-shaking on API entry points while keeping it active for `main`
-    transform(code, id) {
-        if (apiEntryPaths.has(normalizePath(id))) {
-            return { code, moduleSideEffects: 'no-treeshake' };
-        }
-    },
-
     moduleParsed(moduleInfo) {
         if (apiEntryPaths.has(normalizePath(moduleInfo.id))) {
             moduleInfo.moduleSideEffects = 'no-treeshake';
@@ -259,7 +252,7 @@ export default defineConfig(({command, mode}) => {
             }
         },
         optimizeDeps: {
-            esbuildOptions: {
+            rolldownOptions: {
                 loader: {
                     ".js": "jsx"
                 }
