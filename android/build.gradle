@@ -53,8 +53,8 @@ dependencies {
 
 }
 
-File srcBase = new File(project.rootDir, "src" + File.separator + "main")
-File assetsDir = new File(project.rootDir, "assets")
+File srcBase = new File(project.projectDir, "src" + File.separator + "main")
+File assetsDir = new File(project.projectDir, "assets")
 if (! project.hasProperty('packageVersion')){
     SimpleDateFormat f=new SimpleDateFormat('yyyyMMdd')
     project.ext.avnavVersion=f.format(new Date())
@@ -315,4 +315,3 @@ androidComponents {
 }
 
 clean.dependsOn ':viewer:clean'
-
