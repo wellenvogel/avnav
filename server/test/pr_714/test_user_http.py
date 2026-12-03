@@ -1,4 +1,4 @@
-"""HTTP regression for #714. Run with PYTHONPATH=server:server/handler python3 -m unittest discover -s server/test -p test_user_http.py -v."""
+"""HTTP regression for #714. Run with PYTHONPATH=server:server/handler python3 -m unittest discover -s server/test/pr_714 -p test_user_http.py -v."""
 import http.client
 import tempfile
 import threading
