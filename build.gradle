@@ -1,10 +1,18 @@
-import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import org.eclipse.jgit.storage.file.FileRepositoryBuilder
-import org.eclipse.jgit.lib.Repository
+import com.netflix.gradle.plugins.rpm.Rpm
+import groovy.json.JsonOutput
 import org.eclipse.jgit.lib.ObjectId
-import org.gradle.api.*
-import org.redline_rpm.header.*;
+import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder
+import org.redline_rpm.header.Flags
+import org.xml.sax.Attributes
+import org.xml.sax.Locator
+import org.xml.sax.SAXException
+import org.xml.sax.XMLReader
+import org.xml.sax.ext.Attributes2Impl
+
+import javax.xml.parsers.ParserConfigurationException
+import java.text.SimpleDateFormat
+
 buildscript{
     dependencies{
         classpath localGroovy()
@@ -14,7 +22,7 @@ buildscript{
 }
 plugins{
     id "com.github.node-gradle.node" version "5.0.0" apply false
-    id "com.netflix.nebula.ospackage" version "12.1.0"
+    id "com.netflix.nebula.ospackage" version "12.2.1"
     id 'asset-sharing'
 }
 
@@ -279,12 +287,7 @@ def baseCfg= {
     os = LINUX // only applied to RPM
     packageGroup='misc'
     packageName='avnav'
-    requires('python3-pip')
-    requires('python3-pyudev')
-    requires('python3-imaging').or('python3-pil')
-    requires('python3-netifaces')
-    requires('python3-legacy-cgi').or('python3','3.13',Flags.LESS)
-    requires('python3-dateutil')
+
     user='root'
     getDelegate().with baseFiles
     postInstall file('linux/postinstall')
@@ -339,13 +342,23 @@ task releaseRpm(type: Rpm) { task ->
     }
     dependsOn pkgVersion
     requires('gcc')
+
+    requires('python3')
+    requires('python3dist(pip)')
+    requires('python3dist(pyudev)')
+    requires('python3dist(pillow)')
+    requires('python3dist(netifaces)')
+    requires('(python3dist(legacy-cgi) if python3 >= 3.13)')
+    requires('python3dist(python-dateutil)')
+
     requires('python3-devel')
-    requires('bluez-devel')
-    requires('python3-websocket-client')
-    requires('python3-pybluez').or('python3-bluez')
-    requires('python3-pydbus')
-    requires('python3-pyserial')
-    requires('python3-GDAL').or('python3-gdal')
+    requires('(bluez-devel or bluez-libs-devel)')
+    requires('python3dist(websocket-client)')
+    requires('(python3-bluez or python3-pybluez)')
+    requires('(python3-dbus-python or python3dist(dbus-python))')
+    requires('python3dist(pygobject)')
+    requires('python3dist(pyserial)')
+    requires('python3dist(gdal)')
 }
 
 task releaseDeb(type: Deb){ task ->
@@ -362,6 +375,12 @@ task releaseDeb(type: Deb){ task ->
     requires('python3-dbus')
     requires('python3-serial')
     requires('python3-gdal')
+    requires('python3-pip')
+    requires('python3-pyudev')
+    requires('python3-imaging').or('python3-pil')
+    requires('python3-netifaces')
+    requires('python3-legacy-cgi').or('python3','3.13',Flags.LESS)
+    requires('python3-dateutil')
 }
 
 task buildChangeList(type: Exec){
@@ -548,8 +567,6 @@ task computeDocHashes(type:DefaultTask){
     }
 }
 
-
-import groovy.util.XmlSlurper
 def findImages(fileTree){
     def result=[]
     fileTree.visit{ FileVisitDetails element ->
@@ -644,8 +661,6 @@ def findHeadings(fileTree,rlang){
     return result
 }
 
-import groovy.json.*
-
 task buildDocMap(type: DefaultTask){
     def enTarget=file("docs/en_docmapdata.json")
     def deTarget=file("docs/de_docmapdata.json")
@@ -672,9 +687,6 @@ task buildDocMap(type: DefaultTask){
 }
 
 //https://stackoverflow.com/questions/31241519/xmlslurper-obtain-the-line-number-of-groovy-util-slurpersupport-nodechild-in-or
-import org.xml.sax.*;
-import org.xml.sax.ext.Attributes2Impl;
-import javax.xml.parsers.*;
 
 class MySlurper extends XmlSlurper{
     Locator locator
