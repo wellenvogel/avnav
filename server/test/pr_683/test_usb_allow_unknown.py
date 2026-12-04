@@ -1,4 +1,11 @@
-"""Regression for #683: PYTHONPATH=server:server/handler python3 -m unittest discover -s server/test -p test_usb_allow_unknown.py -v."""
+"""Regression for https://github.com/wellenvogel/avnav/issues/683.
+
+Run from the repository root on Linux with pyserial and python-dateutil:
+PYTHONPATH=server:server/handler python3 -m unittest discover -s server/test/pr_683 -v
+
+Uses real discovery-handler threads and serial I/O through local pseudo-terminals;
+USB discovery is supplied by the test, so no physical device is required.
+"""
 import os
 import threading
 import time
