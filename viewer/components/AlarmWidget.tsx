@@ -94,8 +94,8 @@ interface ContentProps{
     status:StatusIconType
 }
 const Content = (props:ContentProps) => {
-    if (!props.alarmText) return null;
     const dialogContext=useDialogContext();
+    if (!props.alarmText) return null;
     return <div className={'rowBase'}
                 onClick={(event ) =>{
                     event.stopPropagation();
