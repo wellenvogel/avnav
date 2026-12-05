@@ -2,7 +2,7 @@
   "name": "avnav-viewer",
   "version": "1.0.0",
   "description": "viewer part of avnav",
-  "main": "avnav_viewer.js",
+  "main": "avnav_viewer.jsx",
   "scripts": {
     "watch": "vite build --config vite.config.mjs --mode development-unminified --watch",
     "debug": "vite build --config vite.config.mjs --mode development-unminified",

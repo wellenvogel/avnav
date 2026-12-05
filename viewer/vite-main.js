@@ -1,6 +1,6 @@
 import setMapLibreWorker from "./worker/maplibreWorker";
 import "./style/avnav_viewer_new.less";
-import main from "./avnav_viewer.js";
+import main from "./avnav_viewer.jsx";
 //ensure all necessary files from static and images are bundled
 //their target name handling is done in the build config at targetFileNames
 import.meta.glob(['./static/*json',
