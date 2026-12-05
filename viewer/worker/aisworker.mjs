@@ -31,8 +31,8 @@ self.addEventListener('unhandledrejection', function (event) {
     throw event.reason;
 });
 
-import {handleReceivedAisData} from "./aiscomputations";
-import navobjects from "./navobjects";
+import {handleReceivedAisData} from "../nav/aiscomputations";
+import navobjects from "../nav/navobjects";
 import formatter from '../util/formatter';
 import Requests from "../util/requests";
 import Helper from "../util/helper";

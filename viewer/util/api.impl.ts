@@ -16,8 +16,7 @@ import Toast from '../components/Toast';
 import featureFormatter from "./featureFormatter";
 import LatLonSperical from "geodesy/latlon-spherical";
 import Dms from "geodesy/dms";
-// @ts-ignore
-import AvNavVersion from '../version';
+import AvNavVersion from './avnavVersion';
 import {
     Api as ApiIntf,
     ApiV2 as ApiV2Intf, DialogConfig,
@@ -136,7 +135,7 @@ export class ApiImpl implements ApiIntf {
      * @returns {number}
      */
     getAvNavVersion(): number {
-        let version = AvNavVersion;
+        let version = AvNavVersion();
         if (version.match(/dev-/)) {
             version = version.replace(/dev-/, '').replace(/[-].*/, '');
         }
@@ -200,7 +199,7 @@ export const UserButtonProps: Required<UserButton>= {
     shortText: undefined,
 }
 
-export const modules: Modules={
+const modules: Modules={
     React: React,
     ReactDom: ReactDOM,
     Htm: Htm.bind(React.createElement),

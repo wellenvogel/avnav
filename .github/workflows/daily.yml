@@ -33,7 +33,7 @@ jobs:
           node-version: '16'
 
       #set a date parameter
-      - name: Get current date
+      - name: Get current tag
         id: date
         run: echo "::set-output name=date::$(date +'%Y%m%d')"
       
@@ -75,7 +75,8 @@ jobs:
           ANDROID_KEYSTORE_BETA: ${{ github.workspace}}/keystore.jks
           ANDROID_KEYALIAS: "wellenvogel"
           ANDROID_KEYPASS: ${{ secrets.ANDROID_KEYPASS }}
-        run: ./gradlew upload
+          GH_TOKEN: ${{ github.token }}
+        run: ./gradlew -PpackageVersion=${{ steps.date.outputs.date }} upload
       
       - name: gradle repo upload
         env:  
@@ -83,7 +84,8 @@ jobs:
           AVNAV_REPO_PASSWD: ${{ secrets.AVNAV_REPO_PASSWD }}
           AVNAV_REPO_KEY: ${{ secrets.AVNAV_REPO_KEY }}
           AVNAV_REPO_BASE: ""
-        run: ./gradlew uploadRepoDaily
+          GH_TOKEN: ${{ github.token }}
+        run: ./gradlew -PpackageVersion=${{ steps.date.outputs.date }} uploadRepoDaily
 
 
         

@@ -47,7 +47,7 @@ task build_raspi_network(type:Deb) {
         }
         return true;
     }
-    group taskgroup
+    group = taskgroup
     doFirst{
         CONNECTIONS.each{ String c->
             configurationFile("$NWMCON/$c")
@@ -69,24 +69,24 @@ task build_raspi_network(type:Deb) {
     user='root'
     into ("$TARGET/$NWSUB") {
         from(BASENW){
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
             include 'set-network.py'
             include 'set-firewall.sh' 
         }
         from(BASENW) {
             include CONNECTIONS
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
     }
     into(NWMCFG){
         from(BASENW) {
             include NWMAVNAV
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
     }
     into(POLKIT){
         from(BASENW){
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
             include AVNPOLKIT
         }
     }
@@ -115,6 +115,3 @@ task build_raspi_network(type:Deb) {
     postInstall file("$BASENW/postinstall")
     
 }
-
-
-

@@ -63,7 +63,6 @@ interface ActiveRouteWidgetProps extends IWidgetProps,
     Record<keyof typeof EDITABLE, boolean>{}
 
 const ActiveRouteWidget =(props:ActiveRouteWidgetProps)=>{
-        if (!props.routeName && ! props.isEditing) return null;
         let classes = "activeRouteWidget";
         const approaching=props.isApproaching;
         if (approaching && props.legacy) classes += " approach ";
@@ -81,6 +80,7 @@ const ActiveRouteWidget =(props:ActiveRouteWidgetProps)=>{
         };
         const isServer=routeobjects.isServerName(props.routeName);
         const resizeSequence=useStringsChanged(display,props);
+        if (!props.routeName && ! props.isEditing) return null;
         const small = (props.mode === "horizontal");
         return (
             <WidgetFrame {...props} addClass={classes} caption="RTE" unit={isServer?'server':'local'} resizeSequence={resizeSequence} disconnect={!isServer}>

@@ -115,13 +115,13 @@ const Button = (sprops:ButtonProps) => {
     const [buttonSize]=useStoreState(keys.properties.style.buttonSize);
     const [hover,setHover]=React.useState(false);
     const bref=useRef<HTMLDivElement>(null);
-    const hoverTimer=useTimer((seq:number)=>{
-        hoverTimer.guardedCall(seq,()=>setHover(true));
+    const hoverStopTimer=useTimer((seq:number,timer)=>{
+        timer?.guardedCall(seq,()=>setHover(false));
+    },hoverTime*1000);
+    const hoverTimer=useTimer((seq:number,timer)=>{
+        timer?.guardedCall(seq,()=>setHover(true));
         hoverStopTimer.restart();
     },1000);
-    const hoverStopTimer=useTimer((seq:number)=>{
-        hoverStopTimer.guardedCall(seq,()=>setHover(false));
-    },hoverTime*1000);
     const idxRef=useRef(getIdx());
     const dialogContext=useDialogContext();
     const history = useHistory();
@@ -133,7 +133,7 @@ const Button = (sprops:ButtonProps) => {
             if (!iprops.closeDialogs) bref.current.dispatchEvent(ev);
             else dialogContext.closeDialog().then(()=>bref.current.dispatchEvent(ev));
         }
-    },[sprops.name,sprops.onClick,disabledv])
+    },[sprops.onClick, disabledv, iprops.closeDialogs, dialogContext])
     useKeyEventHandlerPlain(sprops.name, KeyComponents.BUTTON, () => {
         syntheticClick();
     });

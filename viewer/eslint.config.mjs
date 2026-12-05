@@ -1,15 +1,41 @@
-import globals from "globals";
-import pluginJs from "@eslint/js";
-import tseslint from "typescript-eslint";
-import pluginReactConfig from "eslint-plugin-react/configs/recommended.js";
-//import { fixupConfigRules } from "@eslint/compat";
+import js from '@eslint/js';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import eslintReact from '@eslint-react/eslint-plugin';
+import reactHooks from 'eslint-plugin-react-hooks';
+import compat from 'eslint-plugin-compat';
+import { defineConfig, globalIgnores } from 'eslint/config';
 
+export default defineConfig([
+    globalIgnores(['dist', 'build', 'node_modules']),
+    {
+        files: ['**/*.{ts,tsx}'],
+        extends: [
+            js.configs.recommended,
+            ...tseslint.configs.recommended,
+            eslintReact.configs['recommended-typescript'],
+            reactHooks.configs.flat.recommended,
+            compat.configs['flat/recommended'],
+        ],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            sourceType: 'module',
+            globals: {
+                ...globals.browser,
+            },
+            parserOptions: {
+                projectService: true,
+                tsconfigRootDir: import.meta.dirname,
+            },
+        },
+        settings: {
+            // Optional: list APIs you polyfill so ESLint won't flag them
+            //polyfills: ['Promise', 'fetch'],
+        },
+        rules:{
+            "@typescript-eslint/no-explicit-any":"warn",
+            "@typescript-eslint/ban-ts-comment":"warn"
+        }
+    },
+]);
 
-export default [
-  {files: ["**/*.{js,mjs,cjs,ts,jsx,tsx}"]},
-  { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },
-  {languageOptions: { globals: globals.browser }},
-  pluginJs.configs.recommended,
-  ...tseslint.configs.recommended,
-  pluginReactConfig,
-];

@@ -58,6 +58,7 @@ import {addProtocol} from "maplibre-gl";
 import {Protocol} from "pmtiles";
 import {EventTypes} from "./maptypes";
 import keyhandler from "../util/keyhandler.ts";
+import baseLayerUrl from '../static/countries-110m.json?url';
 
 
 const AV_SOURCEIDX='sourceIndex'; //avitem being set at each layer
@@ -912,7 +913,7 @@ class MapHolder extends DrawingPositionConverter {
         };
         const vectorSource = new olVectorSource({
             format: new olGeoJSONFormat(),
-            url: 'countries-110m.json',
+            url: baseLayerUrl,
             wrapX: true
         });
 
