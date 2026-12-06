@@ -7,7 +7,7 @@
     "watch": "vite build --config vite.config.mjs --mode development-unminified --watch",
     "debug": "vite build --config vite.config.mjs --mode development-unminified",
     "production": "tsc --noEmit && vite build --config vite.config.mjs --mode production",
-    "vite:dev": "vite --config vite.config.mjs --open /viewer/avnav_viewer.html",
+    "vite:dev": "vite --config vite.config.mjs --open /viewer/avnav_viewer.html?noCloseDialog=true",
     "vite:preview": "vite preview --config vite.config.mjs",
     "compat:targets": "browserslist",
     "lint:base": "eslint --quiet",
