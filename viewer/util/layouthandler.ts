@@ -511,7 +511,7 @@ export const layoutLoader=new LayoutLoader();
 const FORBIDDEN_LAYOUTSETTINGS=[
     keys.properties.layoutName
 ]
-export type LayoutOptionArray =valueof<LAYOUT_OPTIONS>[]
+export type LayoutOptionArray =valueof<typeof LAYOUT_OPTIONS>[]
 class LayoutHandler{
     private layout: LayoutData;
     private name: string;

@@ -13,9 +13,13 @@ import Helper from "../util/helper";
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {TEditableParameterUI} from "./ParameterDialog";
-import layouthandler from "../util/layouthandler";
 
-const OPTION_COMBINATIONS=[
+interface OptionCombination{
+    display:string,
+    options:LayoutOptionArray,
+    active?:boolean,
+}
+const OPTION_COMBINATIONS:OptionCombination[] = [
     {
         display: 'default',
         options: []
@@ -34,21 +38,51 @@ const OPTION_COMBINATIONS=[
     }
 ];
 
-const DEFAULT_OPTION_COMBINATION_INDEX=0; //this will always be returned from getFilteredOptions as first entry
 
-const getFilteredOptions=(handledOptions:LAYOUT_OPTIONS[])=>{
-    const rt=[];
-    for (const i in OPTION_COMBINATIONS){
-        const required=OPTION_COMBINATIONS[i].options;
+const writeToLayoutHandler=(page:string,panel:string,combinations:OptionCombination[]):void => {
+    if (! combinations) return;
+    for (const combination of combinations) {
+        const panelName = LayoutHandler.getPanelNameForCombination(panel, combination.options)
+        if (!combination.active) {
+            LayoutHandler.removePanel(page, panelName);
+        } else {
+            LayoutHandler.getDirectPanelData(page, panelName, true);
+        }
+    }
+}
+/**
+ * find the index in an option combination list that the layout handler will use
+ * considering the current flag settings
+ * @param currentOptions
+ * @param combinations
+ */
+const findUsedIndex=(
+                     currentOptions:LayoutOptionFlags,combinations:OptionCombination[])=>{
+    if (! combinations) return -1;
+    const candidates=LayoutHandler.buildCandidateOptions(currentOptions);
+    for (const candidate of candidates) {
+        for (let i = 0; i < combinations.length; i++) {
+            if (combinations[i].active && combinationEqual(candidate, combinations[i].options)) return i
+        }
+    }
+    if (!combinations[0].active) return -1;
+    return 0;
+}
+
+
+const getFilteredOptions=(handledOptions:LAYOUT_OPTIONS[],combinations:OptionCombination[])=>{
+    const rt:OptionCombination[]=[];
+    if (! combinations) return rt;
+    for (const combination of combinations) {
         let matches=true;
-        for (const k in required){
-            if (handledOptions.indexOf(required[k])<0){
+        for (const option of combination.options) {
+            if (handledOptions.indexOf(option)<0){
                 matches=false;
                 break;
             }
         }
         if (matches){
-            rt.push(OPTION_COMBINATIONS[i]);
+            rt.push(combination);
         }
     }
     return rt;
@@ -66,72 +100,30 @@ const combinationEqual=(coma:LayoutOptionArray,comb:LayoutOptionArray)=>{
     }
     return true
 }
-
-const indexForCombination=(combination:LayoutOptionArray)=>{
-    for (let i=0;i<OPTION_COMBINATIONS.length;i++){
-        if (combinationEqual(OPTION_COMBINATIONS[i].options,combination)) return i;
-    }
-    return DEFAULT_OPTION_COMBINATION_INDEX;
+interface PanelDisplayProps{
+    combinations:OptionCombination[];
+    currentOtions:LayoutOptionFlags;
+    name:string;
+    onChange:(value:number) => void;
 }
-class PanelListEntry{
-    private pagename: string;
-    private handledOptions: LAYOUT_OPTIONS[];
-    basename: string;
-    foundCombinations: boolean[];
-    constructor(pagename:string,basename:string,handledOptions:LAYOUT_OPTIONS[]){
-        this.pagename=pagename;
-        this.handledOptions=handledOptions;
-        this.basename=basename;
-        //array of the same length like OPTION_COMBINATIONS
-        this.foundCombinations=[];
-    }
-    hasOptionCombination(index:number){
-        if (index < 0 || index >= this.foundCombinations.length) return false;
-        return this.foundCombinations[index];
-    }
-    fillCombinations(){
-        const combinations=getFilteredOptions(this.handledOptions);
-        for (const i in combinations){
-            const definition=combinations[i];
-            const options:LayoutOptionFlags={}
-            for (const def of definition.options){
-                options[def]=true;
-            }
-            const usedCombination=layouthandler.getPanelData(this.pagename,this.basename,options);
-            if (combinationEqual(definition.options,usedCombination.combination||[])) {
-                this.foundCombinations.push(true);
-            }
-            else{
-                this.foundCombinations.push(false);
-            }
-        }
-    }
-
-    writePanelsToLayout(){
-        const combinations=getFilteredOptions(this.handledOptions);
-        for (let i=0;i<this.foundCombinations.length;i++){
-            const definition=combinations[i];
-            const shouldExist=this.foundCombinations[i];
-            const panelName=LayoutHandler.getPanelNameForCombination(this.basename,definition.options)
-            if (! shouldExist){
-                LayoutHandler.removePanel(this.pagename,panelName);
-            }
-            else
-            {
-                LayoutHandler.getDirectPanelData(this.pagename,panelName,true);
-            }
-        }
-    }
+const PanelDisplay=(props:PanelDisplayProps)=>{
+    const usedIndex=findUsedIndex(props.currentOtions,props.combinations);
+    return <div className={"editPanel "+props.name} key={props.name.replace(/  */,'')}>
+        <span className="label">{props.name}</span>
+        <div className="combinationFrame">
+            { props.combinations.map((combination,index)=>{
+                return(
+                    <Checkbox className={Helper.concatsp("combinationSelect",(usedIndex == index)?'selectedItem':undefined)}
+                              onClick={()=>{props.onChange(index)}}
+                              key={combination.display}
+                              label={combination.display}
+                              value={props.combinations[index].active}
+                    />
+                )
+            })}
+        </div>
+    </div>
 }
-const getPanelList=(page:string,panelNames:string[],handledOptions:LAYOUT_OPTIONS[])=>{
-    const rt:Record<string,PanelListEntry>={};
-    panelNames.forEach((pn)=>{
-        const pe=new PanelListEntry(page,pn,handledOptions);
-        pe.fillCombinations();
-        rt[pn]=pe;
-    });
-    return rt;
-};
 
 export interface EditPageDialogProps{
     title?: string,
@@ -165,41 +157,39 @@ const buildHelp=(options:LAYOUT_OPTIONS[])=>{
     return rt;
 
 }
+
+interface PanelDescription{
+    name:string;
+    combinations:OptionCombination[];
+}
+const getPanelList=(page:string,names:string[],handled:LayoutOptionArray)=>{
+    const rt:PanelDescription[]=[];
+    const combinations=getFilteredOptions(handled,OPTION_COMBINATIONS);
+    for (const panel of names){
+        const panelEntry:PanelDescription={
+            name:panel,
+            combinations:cloneDeep(combinations),
+        }
+        for (const combination of panelEntry.combinations) {
+            const active = !!LayoutHandler.getDirectPanelData(page, LayoutHandler.getPanelNameForCombination(panel,combination.options));
+            combination.active = active;
+        }
+        rt.push(panelEntry);
+    }
+    return rt;
+}
+
 const EditPageDialog=(props:EditPageDialogProps)=>{
         const [currentOptions,setCurrentOptions]=useState(LayoutHandler.getOptionValues(props.handledOptions));
         const [panelList,setPanelList]=useState(getPanelList(props.page,props.panelNames,props.handledOptions));
         const [values,setValues]=useState(props.pvalues||{});
-            
-    const getPanelsAsArray=()=>{
-        const rt=[];
-        for (const k in panelList){
-            rt.push(panelList[k]);
-        }
-        return rt;
-    }
+
     const setMode=(option:LAYOUT_OPTIONS)=>{
         setCurrentOptions((old)=>{
             const rt={...old};
             rt[option]=!old[option]
             return rt;
         })
-    }
-    const setCombination=(panel:PanelListEntry,index:number)=>{
-        const nv=cloneDeep(panelList);
-        nv[panel.basename].foundCombinations[index]=!nv[panel.basename].foundCombinations[index];
-        setPanelList(nv);
-    }
-    /*
-    build a list of candidate option combinations
-    that the layout handler would use
-    we add our index in the list of option combinations to each entry
-    to highlight the correct entry we go through the list in each panel
-    and select the first entry that has foundCombination[index] being set
-    we fall back to the default
-     */
-    const currentActiveOptions: { combination: LayoutOptionArray; index: number; }[]=[];
-    for (const opt of layouthandler.buildCandidateOptions(currentOptions)){
-        currentActiveOptions.push({combination:opt,index:indexForCombination(opt)});
     }
     let dataValid=true;
     if (props.parameters) {
@@ -242,29 +232,17 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
                 </div>
                 <div className="panelList">
                     <div className="panelHeadline">Panel Configurations</div>
-                {getPanelsAsArray().map((panel)=>{
-                    let activePanelIndex=DEFAULT_OPTION_COMBINATION_INDEX;
-                    for (const candidate of currentActiveOptions){
-                        if (panel.foundCombinations[candidate.index]){
-                            activePanelIndex=candidate.index;
-                            break;
-                        }
-                    }
-                    return <div className={"editPanel "+panel.basename} key={panel.basename.replace(/  */,'')}>
-                        <span className="label">{panel.basename}</span>
-                        <div className="combinationFrame">
-                        { getFilteredOptions(props.handledOptions).map((combination,index)=>{
-                            return(
-                                <Checkbox className={Helper.concatsp("combinationSelect",(activePanelIndex == index)?'selectedItem':undefined)}
-                                          onClick={()=>{setCombination(panel,index)}}
-                                          key={combination.display}
-                                          label={combination.display}
-                                          value={panel.foundCombinations[index]}
-                                />
-                            )
-                        })}
-                        </div>
-                        </div>
+                {panelList.map((panel,pidx)=>{
+                    return <PanelDisplay
+                        key={panel.name}
+                        combinations={panel.combinations}
+                        currentOtions={currentOptions}
+                        name={panel.name}
+                        onChange={(idx)=>{
+                            const nv=cloneDeep(panelList);
+                            nv[pidx].combinations[idx].active=!nv[pidx].combinations[idx].active;
+                            setPanelList(nv);
+                        }}/>
                 })}
                 </div>
                 <DialogButtons>
@@ -273,7 +251,7 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
                         onClick={()=>{
                         for (const pn in panelList){
                             const panel=panelList[pn];
-                            panel.writePanelsToLayout();
+                            writeToLayoutHandler(props.page,panel.name,panel.combinations);
                         }
                         LayoutHandler.setTemporaryOptionValues(currentOptions);
                         if (props.updateValues) props.updateValues(values);
