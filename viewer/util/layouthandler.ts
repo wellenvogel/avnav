@@ -1134,8 +1134,8 @@ class LayoutHandler{
         const panels=this.getPagePanels(name);
         if (panels?.length > 0){
             for (const panel of panels){
-                const panelData=this.getPanelData(name,panel,this.getAllOptions());
-                if (panelData.list && panelData.list.length > 0) return true;
+                const panelData=this.getDirectPanelData(name,panel);
+                if (panelData && panelData.length > 0) return true;
             }
         }
         return false;
