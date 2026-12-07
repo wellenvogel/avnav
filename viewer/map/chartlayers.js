@@ -704,7 +704,7 @@ class LayerConfigMapLibreVector extends LayerConfigXYZ {
                     replace('%7Brange%7D','{range}');
             return prfx + completeUrl.toString()
         }
-        return prfx + (new URL("/proxy/" + encodeURIComponent(url), window.location.href)).toString()
+        return prfx + buildProxyUrl(completeUrl)
 
     }
 
