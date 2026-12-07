@@ -4,12 +4,11 @@ import keys from './keys';
 import Requests from './requests';
 import base from "../base";
 import {UserButtonProps} from "./api.impl";
-import Helper from "./helper";
-import {PluginPage, UserApp, UserButton, UserButtonBase} from "../api/api.interface";
+import Helper, {buildButtonStyles} from "./helper";
+import {PluginPage, StoreKeys, UserApp, UserButton, UserButtonBase} from "../api/api.interface";
 import {StoreCallback} from "./store";
 import {PAGEIDS, PLUGINPAGES} from "./pageids";
 import {ButtonAddonType, DynamicButtonProps} from "../components/Button.types";
-import {StoreKeys} from '../api/api.interface'
 import {ReactNode} from "react";
 import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
 
@@ -487,21 +486,6 @@ const removeAddon=(name:string)=>{
         })
 };
 const STYLE_NAME='avnav-addon-styles';
-export const buildButtonStyles=(button:UserButtonBase,name?:string,title?:string):string=>{
-    if (! name) name=button.name;
-    const label = (button?.shortText as string)||title;
-    let style="";
-    if (button?.longText){
-        style+=`.button.longText.${name}::after{\ncontent:"${button.longText}";\n}\n`;
-    }
-    if (label){
-        style+=`.button.${name}::after{\ncontent:"${label.substring(0,7)}";\n}\n`;
-    }
-    if (button?.icon){
-        style+=`.button.${name} .icon{\nbackground-image: url("${button.icon}");\n}\n`;
-    }
-    return style;
-}
 const updateAddonCss=()=>{
     let rulesTxt='';
     for (const sadd of serverAddOns){

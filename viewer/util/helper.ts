@@ -4,6 +4,7 @@
  */
 
 import compare from './compare';
+import {UserButtonBase} from "../api/api.interface";
 
 
 /**
@@ -259,4 +260,20 @@ export default Helper;
 
 export function Index<T>(p: T, k: string) {
     return p[k as keyof T];
+}
+
+export const buildButtonStyles = (button: UserButtonBase, name?: string, title?: string): string => {
+    if (!name) name = button.name;
+    const label = (button?.shortText as string) || title;
+    let style = "";
+    if (button?.longText) {
+        style += `.button.longText.${name}::after{\ncontent:"${button.longText}";\n}\n`;
+    }
+    if (label) {
+        style += `.button.${name}::after{\ncontent:"${label.substring(0, 7)}";\n}\n`;
+    }
+    if (button?.icon) {
+        style += `.button.${name} .icon{\nbackground-image: url("${button.icon}");\n}\n`;
+    }
+    return style;
 }

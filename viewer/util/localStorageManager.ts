@@ -1,3 +1,4 @@
+import base from "../base";
 
 export const PREFIX_NAMES={
     LAYOUT:'avnav.layout',
@@ -30,7 +31,10 @@ class LocalStorage{
     private impl: Storage;
     constructor() {
         this.prefix="";
-        this.impl=(typeof(window.localStorage) === 'object')?window.localStorage:undefined;
+        this.impl=undefined;
+        if (base.hasWindow()){
+            this.impl=(typeof(window.localStorage) === 'object')?window.localStorage:undefined;
+        }
     }
     hasPrefix(){
         return (this.prefix && this.prefix !== '');

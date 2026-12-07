@@ -10,6 +10,7 @@ There are 2 server implementations - one at android and the other at server. Any
 
 ## Viewer
 For any new file typescript must be used. Other files will be migrated to typescript step by step.
+For test setup refer to [test-setup.md](viewer/info/test-setup.md).
 
 ## Python
 Currently the code needs to be compatible to Python down to 3.9.

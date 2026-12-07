@@ -144,6 +144,7 @@ export const loadOrUpdateCss = (url?: string | URL, id?: string, priority?: numb
 }
 export const createOrUpdateStyleSheet = (txt: string, id: string, priority?: number) => {
     if (!id) return;
+    if (! base.hasWindow()) return;
     const existing = document.head.querySelector('#' + id);
     if (existing) {
         existing.innerHTML = txt;

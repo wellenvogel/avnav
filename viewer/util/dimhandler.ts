@@ -7,6 +7,7 @@ import ButtonDefs from "../components/ButtonDefs";
 import {DynamicButtonProps} from "../components/Button.types";
 import {getParam} from "./windowHelper";
 import Requests from "./requests";
+import remotechannel, {COMMANDS} from "./remotechannel";
 
 const KEY=keys.gui.global.dimActive;
 const URLPARAM="dimm";
@@ -54,6 +55,9 @@ class DimmHandler{
                 if (data.value) this.activate(true);
                 else this.trigger(true);
             }
+        })
+        remotechannel.subscribe(COMMANDS.any,()=>{
+            this.trigger(true);
         })
 
     }

@@ -8,7 +8,7 @@ import LocalStorage, {STORAGE_NAMES} from './localStorageManager';
 import defaultLayout from '../layout/default.json';
 // @ts-ignore
 import cloneDeep from "clone-deep";
-import {getav} from "./helper";
+import {buildButtonStyles, getav} from "./helper";
 import {PAGEIDS, PageType} from "./pageids";
 import {Item, ItemType, registerItemHandler} from "./itemFunctions";
 import {LayoutData, LayoutOptions} from "../api/api.interface";
@@ -17,7 +17,6 @@ import {SyntheticEvent} from "react";
 import {IHistory} from "./history";
 import {InternalWidgetDefinition} from "./types";
 import ButtonDefs from "../components/ButtonDefs";
-import {buildButtonStyles} from "./Addons";
 import {PropertyValue} from "./keys.types";
 import {valueof} from "../api/tshelper";
 import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
@@ -600,7 +599,6 @@ class LayoutHandler implements ActionHandler{
         return {...this.allowedLayoutProperties};
     }
     canEdit(name:string){
-        if (name === undefined) name=this.name;
         if (! name) return false;
         return name.startsWith(USER_PREFIX);
     }

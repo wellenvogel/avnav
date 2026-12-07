@@ -30,44 +30,50 @@
  * the base for our namespace
  * @type {{}}
  */
+const hasWindow=()=>typeof window !== 'undefined';
 
-const base:Record<string, any>={};
+
 
 const logOn=()=>{
+    if (! hasWindow()) return false;
     // @ts-ignore
     const avnav=window.avnav;
     if (! avnav || ! avnav.debugMode) return false;
     return true;
 }
-base.log=(...param:any[])=>{
-    if (! logOn())return;
-    try{
-        console.log(...param);
-    }catch(e){}
-};
-base.warning=(...param:any[])=>{
-    console.warn(...param);
-}
-base.error=(...param:any[])=>{
-    console.error(...param);
-}
+const base= {
+    log : (...param: any[]) => {
+        if (!logOn()) return;
+        try {
+            console.log(...param);
+        } catch (e) {
+        }
+    },
+    warning: (...param: any[]) => {
+        console.warn(...param);
+    },
+    error:(...param: any[]) => {
+        console.error(...param);
+    },
 
-/**
- * inherit (or better: proto delegation)
- * @param child
- * @param parent
- */
-base.inherits = function (child: typeof Object, parent:typeof Object) {
-    if (parent === undefined) {
-        throw ("parent is undefined for inherit to " + child);
-    }
-    // @ts-ignore
-    child.prototype = Object.create(parent.prototype);
-    // @ts-ignore
-    child.prototype.super_ = parent.prototype;
-    // @ts-ignore
-    child.prototype.base_ = parent;
-};
+    /**
+     * inherit (or better: proto delegation)
+     * @param child
+     * @param parent
+     */
+    inherits: (child: typeof Object, parent: typeof Object)=> {
+        if (parent === undefined) {
+            throw ("parent is undefined for inherit to " + child);
+        }
+        // @ts-ignore
+        child.prototype = Object.create(parent.prototype);
+        // @ts-ignore
+        child.prototype.super_ = parent.prototype;
+        // @ts-ignore
+        child.prototype.base_ = parent;
+    },
+    hasWindow:hasWindow
+}
 
 
 export default   base;
