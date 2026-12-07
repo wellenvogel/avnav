@@ -87,9 +87,13 @@ export interface ActionOptions{
 export interface ActionHandler{
     moveItem:(page:string,panel:string,oldIndex:number,newIndex:number,newPanel:string) => boolean,
     replaceItem:(page:string,panel:string,index:number,item?:LayoutItem,addMode?:ADD_MODES)=>boolean,
-
+    restorePagePanels:(page:string,panels:string[])=>boolean,
+    setTemporaryOptionValues:(values:LayoutOptionFlags)=>void
 }
-class LayoutAction{
+interface ILayoutAction {
+    run(handler:ActionHandler):boolean;
+}
+class LayoutAction implements ILayoutAction {
     private action: ACTIONS;
     private page: string;
     private panel: string;
@@ -117,10 +121,24 @@ class LayoutAction{
         return false;
     }
 }
+class ConfigAction implements ILayoutAction {
+    private page:string;
+    private old:string[]
+    private options: LayoutOptionFlags;
+    constructor(page:string,oldpanels:string[],options:LayoutOptionFlags) {
+        this.page=page;
+        this.old=oldpanels;
+        this.options=options;
+    }
+    run(handler: ActionHandler): boolean {
+        handler.setTemporaryOptionValues(this.options);
+        return handler.restorePagePanels(this.page,this.old);
+    }
+}
 
 class LayoutTransaction{
     pageWithProps: { location: string ,layoutPage?:string};
-    actions: LayoutAction[];
+    actions: ILayoutAction[];
     constructor(pageWithProps:LayoutPage) {
         if (typeof(pageWithProps) === 'string'){
             this.pageWithProps={
@@ -132,7 +150,7 @@ class LayoutTransaction{
         }
         this.actions=[];
     }
-    add(action:LayoutAction){
+    add(action:ILayoutAction){
         this.actions.push(action);
     }
     run(handler:ActionHandler){
@@ -514,7 +532,7 @@ const FORBIDDEN_LAYOUTSETTINGS=[
 export type LayoutOptionArray =valueof<typeof LAYOUT_OPTIONS>[]
 
 export const DASHBOARD_FLAGS:LayoutOptionArray=[LAYOUT_OPTIONS.ANCHOR]
-class LayoutHandler{
+class LayoutHandler implements ActionHandler{
     private layout: LayoutData;
     private name: string;
     private hiddenPanels:Record<string, Record<string,boolean>>;
@@ -903,6 +921,28 @@ class LayoutHandler{
         return panelData;
     }
 
+    restorePagePanels(page:string,panels:string[]):boolean{
+        const existing=this.getPagePanels(page);
+        if (panels){
+            for (const panel of panels){
+                this.getDirectPanelData(page,panel,true);
+            }
+        }
+        if (existing){
+            for (const ep of existing){
+                if (panels && panels.indexOf(ep) >=0 )continue;
+                this.removePanel(page,ep);
+            }
+        }
+        return true;
+    }
+
+    savePanelConfig(page:LayoutPage){
+        const layoutPage=getPagename(page);
+        const existing=this.getPagePanels(layoutPage);
+        this._addAction(new ConfigAction(layoutPage,existing,this.getOptionValues(this.getOptionsAsArray())))
+    }
+
     removePanel(pageWithOptions:LayoutPage,panel:string){
         if (!this.isEditing()) return false;
         const pagename=getPagename(pageWithOptions);
@@ -1148,7 +1188,7 @@ class LayoutHandler{
         if (rt < 1) rt=1;
         return rt;
     }
-    setTemporaryOptionValues(options?:Record<string, any>){
+    setTemporaryOptionValues(options?:LayoutOptionFlags){
         if (! this.isEditing()) return;
         if (!options){
             this.temporaryOptions=this.getOptionValues(this.getOptionsAsArray(),true);
@@ -1194,7 +1234,7 @@ class LayoutHandler{
         if (rt && pageCallback && action.pageWithProps) pageCallback(action.pageWithProps);
         return rt;
     }
-    _addAction(action:LayoutAction){
+    _addAction(action:ILayoutAction){
         if (this.currentTransaction) {
             this.currentTransaction.add(action);
         }

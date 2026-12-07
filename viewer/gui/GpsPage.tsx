@@ -270,7 +270,7 @@ const GpsPage = (props:Partial<PageProps>) => {
                 dialogContext.showDialog(()=><EditPageDialog
                 {...props}
                 title="Edit Page Layout"
-                page={getLayoutPage(pageNumber).layoutPage}
+                page={getLayoutPage(pageNumber)}
                 panelNames={PANEL_LIST}
                 handledOptions={DASHBOARD_FLAGS}
                 pvalues={currentValues}

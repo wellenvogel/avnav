@@ -13,6 +13,7 @@ import Helper from "../util/helper";
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {TEditableParameterUI} from "./ParameterDialog";
+import {shallowEqual} from "shallow-equal";
 
 interface OptionCombination{
     display:string,
@@ -39,8 +40,18 @@ const OPTION_COMBINATIONS:OptionCombination[] = [
 ];
 
 
-const writeToLayoutHandler=(page:string,panel:string,combinations:OptionCombination[]):void => {
-    if (! combinations) return;
+const writeToLayoutHandler=(page:string,panel:string,combinations:OptionCombination[],checkOnly?:boolean):boolean => {
+    if (! combinations) return false;
+    //1.find if we have changes
+    if (checkOnly) {
+        for (const combination of combinations) {
+            const panelName = LayoutHandler.getPanelNameForCombination(panel, combination.options)
+            const data = LayoutHandler.getDirectPanelData(page, panelName);
+            const hasChanges = !!data !== combination.active;
+            if (hasChanges) return true;
+        }
+        return false;
+    }
     for (const combination of combinations) {
         const panelName = LayoutHandler.getPanelNameForCombination(panel, combination.options)
         if (!combination.active) {
@@ -49,6 +60,7 @@ const writeToLayoutHandler=(page:string,panel:string,combinations:OptionCombinat
             LayoutHandler.getDirectPanelData(page, panelName, true);
         }
     }
+    return false;
 }
 /**
  * find the index in an option combination list that the layout handler will use
@@ -127,7 +139,7 @@ const PanelDisplay=(props:PanelDisplayProps)=>{
 
 export interface EditPageDialogProps{
     title?: string,
-    page: string,
+    page: LayoutPage,
     panelNames: string[],
     handledOptions?: LAYOUT_OPTIONS[],
     parameters?: TEditableParameterUI[],
@@ -179,9 +191,20 @@ const getPanelList=(page:string,names:string[],handled:LayoutOptionArray)=>{
     return rt;
 }
 
+const getLayoutPage=(page: LayoutPage):string=>{
+    if (typeof page === 'object'){
+        return page.layoutPage;
+    }
+    if (typeof page === 'string'){
+        return page;
+    }
+    return "unknown";
+}
+
 const EditPageDialog=(props:EditPageDialogProps)=>{
+        const pageName=getLayoutPage(props.page)
         const [currentOptions,setCurrentOptions]=useState(LayoutHandler.getOptionValues(props.handledOptions));
-        const [panelList,setPanelList]=useState(getPanelList(props.page,props.panelNames,props.handledOptions));
+        const [panelList,setPanelList]=useState(getPanelList(pageName,props.panelNames,props.handledOptions));
         const [values,setValues]=useState(props.pvalues||{});
 
     const setMode=(option:LAYOUT_OPTIONS)=>{
@@ -202,7 +225,7 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
     }
         return (
             <DialogFrame className="selectDialog editPageDialog" title={props.title}>
-                <div className="info"><span className="label">Page:</span>{props.page}</div>
+                <div className="info"><span className="label">Page:</span>{pageName}</div>
                 {props.parameters && <EditableParameterListUI
                     values={values}
                     parameters={props.parameters}
@@ -249,12 +272,31 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
                     <DB {...ButtonDefs.DBCancel}/>
                     <DB {...ButtonDefs.DBOk}
                         onClick={()=>{
-                        for (const pn in panelList){
-                            const panel=panelList[pn];
-                            writeToLayoutHandler(props.page,panel.name,panel.combinations);
-                        }
-                        LayoutHandler.setTemporaryOptionValues(currentOptions);
-                        if (props.updateValues) props.updateValues(values);
+                            let hasChanges=false;
+                            for (const pn in panelList){
+                                const panel=panelList[pn];
+                                hasChanges=writeToLayoutHandler(pageName,panel.name,panel.combinations,true);
+                                if (hasChanges)break;
+                            }
+                            if (! hasChanges){
+                                const oldOptions=LayoutHandler.getOptionValues(props.handledOptions);
+                                if (! shallowEqual(oldOptions,currentOptions)){
+                                    hasChanges=true;
+                                }
+                            }
+                            if (hasChanges) {
+                                LayoutHandler.withTransaction(props.page,
+                                    (handler)=>{
+                                        handler.savePanelConfig(props.page);
+                                        for (const pn in panelList){
+                                            const panel=panelList[pn];
+                                            writeToLayoutHandler(pageName,panel.name,panel.combinations);
+                                            LayoutHandler.setTemporaryOptionValues(currentOptions);
+                                        }
+                                        return true;
+                                    })
+                            }
+                            if (props.updateValues) props.updateValues(values);
                     }}
                         disabled={!dataValid}
                     />
