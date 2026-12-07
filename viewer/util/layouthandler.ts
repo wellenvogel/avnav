@@ -512,6 +512,8 @@ const FORBIDDEN_LAYOUTSETTINGS=[
     keys.properties.layoutName
 ]
 export type LayoutOptionArray =valueof<typeof LAYOUT_OPTIONS>[]
+
+export const DASHBOARD_FLAGS:LayoutOptionArray=[LAYOUT_OPTIONS.ANCHOR]
 class LayoutHandler{
     private layout: LayoutData;
     private name: string;
@@ -1125,7 +1127,7 @@ class LayoutHandler{
         if (num > globalStore.getData(keys.properties.dashboardNum) || num < 1) return false;
         if (this.isEditing()) return true;
         const pname=PAGEIDS.GPS+num;
-        const currentDashboardOptions=this.getOptionValues([LAYOUT_OPTIONS.ANCHOR]);
+        const currentDashboardOptions=this.getOptionValues(DASHBOARD_FLAGS);
         const panels=this.getPagePanels(pname);
         if (panels?.length > 0){
             for (const panel of panels){

@@ -19,7 +19,7 @@ import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';
 // @ts-ignore
 import {EditableStringParameterUI} from '../components/EditableParameterUI';
 import EditPageDialog, { RawButtonDef as EditPageButton} from '../components/EditPageDialog';
-import LayoutHandler, {LAYOUT_OPTIONS, LayoutPage} from '../util/layouthandler';
+import LayoutHandler, {DASHBOARD_FLAGS, LayoutPage} from '../util/layouthandler';
 import {DynamicTitleIcons} from "../components/TitleIcons";
 import {showDialog} from "../components/OverlayDialog";
 import {AisInfoWithFunctions} from "../components/AisInfoDisplay";
@@ -74,7 +74,7 @@ const getPanelList=(panel:string,pageNum:number):[
     LayoutPage,PanelData
 ]=>{
     const page=getLayoutPage(pageNum);
-    const rt=LayoutHandler.getPanelData(page,panel,LayoutHandler.getOptionValues([LAYOUT_OPTIONS.ANCHOR]));
+    const rt=LayoutHandler.getPanelData(page,panel,LayoutHandler.getOptionValues(DASHBOARD_FLAGS));
     return [page,rt];
 
 };
@@ -272,7 +272,7 @@ const GpsPage = (props:Partial<PageProps>) => {
                 title="Edit Page Layout"
                 page={getLayoutPage(pageNumber).layoutPage}
                 panelNames={PANEL_LIST}
-                handledOptions={[LAYOUT_OPTIONS.ANCHOR]}
+                handledOptions={DASHBOARD_FLAGS}
                 pvalues={currentValues}
                 updateValues={(nv:Record<string, any>)=>{
                     const newOptions:Record<string, any> = {
