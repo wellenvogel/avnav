@@ -2,7 +2,7 @@
  * Created by andreas on 02.05.14.
  */
 
-import {useStoreState} from '../hoc/Dynamic';
+import {useStore, useStoreState} from '../hoc/Dynamic';
 import ItemList, {ItemListProps} from '../components/ItemList';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
@@ -206,6 +206,7 @@ const GpsPage = (props:Partial<PageProps>) => {
     const history=useHistory();
     useStoreState(keys.gui.global.reloadSequence);
     useStoreState(keys.properties.dashboardNum);
+    useStore({},{storeKeys: layouthandler.getStoreKeys()})
     const [,setHideSequence]=useState(0);
     const [sequence]=useStoreState(keys.gui.global.layoutSequence);
     const currentButtons=useRef<ButtonDef[]>(null);

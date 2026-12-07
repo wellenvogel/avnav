@@ -767,13 +767,6 @@ class LayoutHandler{
         return pageData;
     }
 
-    getAllOptions(){
-        const rt:Record<string, boolean> = {};
-        for (const k of Object.values(LAYOUT_OPTIONS)){
-            rt[k]=true;
-        }
-        return rt;
-    }
     getOptionsAsArray(){
         return Object.values(LAYOUT_OPTIONS);
     }
@@ -845,7 +838,8 @@ class LayoutHandler{
     getPanelData(
         pageWithOptions:LayoutPage,
         basename:string,
-        options:LayoutOptionFlags): {name:string|PageType,list?:InternalWidgetDefinition[],combination?:LayoutOptionArray} {
+        options:LayoutOptionFlags
+        ): {name:string|PageType,list?:InternalWidgetDefinition[],combination?:LayoutOptionArray} {
         const page=getPagename(pageWithOptions);
         const pageData=this.getPageData(page);
         if (!pageData) return {name:basename};
@@ -859,7 +853,7 @@ class LayoutHandler{
                 }
             }
         }
-        return {name:basename,list:this.getDirectPanelData(page,basename)};
+        return {name:basename,list:this.getDirectPanelData(page,basename),combination:[]};
     }
 
 
@@ -1130,12 +1124,13 @@ class LayoutHandler{
     hasDashboard(num:number){
         if (num > globalStore.getData(keys.properties.dashboardNum) || num < 1) return false;
         if (this.isEditing()) return true;
-        const name=PAGEIDS.GPS+num;
-        const panels=this.getPagePanels(name);
+        const pname=PAGEIDS.GPS+num;
+        const currentDashboardOptions=this.getOptionValues([LAYOUT_OPTIONS.ANCHOR]);
+        const panels=this.getPagePanels(pname);
         if (panels?.length > 0){
             for (const panel of panels){
-                const panelData=this.getPanelData(name,panel,this.getAllOptions());
-                if (panelData.list && panelData.list.length > 0) return true;
+                const panelData=this.getPanelData(pname,panel,currentDashboardOptions);
+                if (panelData?.list?.length > 0) return true;
             }
         }
         return false;

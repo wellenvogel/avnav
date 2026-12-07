@@ -53,11 +53,13 @@ export default ()=>{
         },
         AnchorWatchButton(),
     ];
+    const layoutStoreKeys=layouthandler.getStoreKeys();
     for (let idx=1;idx<=num;idx++){
         btProps.push({
             ...pageButtons[idx-1],
             overflow:true,
             storeKeys: {
+                ...layoutStoreKeys,
                 pageNum: keys.gui.gpspage.pageNumber,
                 editing: keys.gui.global.layoutEditing,
                 sequence: keys.gui.global.layoutSequence
