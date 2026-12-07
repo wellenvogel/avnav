@@ -25,7 +25,7 @@
 
 // @ts-ignore
 import {Action, createItemActions, FileDialog, ItemActions} from "./FileDialog";
-import Helper, {avitem, concatsp, setav, valueof} from "../util/helper";
+import Helper, {avitem, concatsp, setav} from "../util/helper";
 import React, {ReactElement, ReactNode, useCallback, useEffect, useRef, useState} from "react";
 // @ts-ignore
 import {DEFAULT_OVERLAY_CHARTENTRY} from "./EditOverlaysDialog";
@@ -36,7 +36,7 @@ import {EditDialogWithSave, getTemplate} from "./EditDialog";
 import Requests from "../util/requests";
 import ItemList from "./ItemList";
 import UploadHandler from "./UploadHandler";
-import Button, {ButtonEvent, ButtonEventHandler, ButtonLongText, buttonVisibleAndDisabled} from "./Button";
+import Button, {ButtonLongText, buttonVisibleAndDisabled} from "./Button";
 import keys from "../util/keys";
 import {getItemIconProperties, Item, ItemType, listItems} from "../util/itemFunctions";
 import {CustomSyntheticEvent, useStateRef, useTimer} from "../util/UiHelper";
@@ -45,6 +45,8 @@ import {Icon,iconClasses} from "./Icons";
 import {IDialogContext, useDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
 import {useHistory} from "./HistoryProvider";
+import {valueof} from "../api/tshelper";
+import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
 interface SortProps{
     time?:number,
@@ -251,7 +253,7 @@ export const DownloadItemList = (
             itemList={displayList}
             selectedKey={vselectedName}
             scrollSelected={scrollSelected}
-            onItemClick={async (ev) => {
+            onItemClick={async (ev:any) => {
                 const item = avitem(ev);
                 if (scrollSelected) {
                     setVselectedName(item.name);

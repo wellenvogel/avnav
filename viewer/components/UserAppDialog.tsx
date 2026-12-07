@@ -15,7 +15,7 @@ import {checkName, ItemNameDialog} from "./ItemNameDialog";
 import {createItemActions} from "./FileDialog";
 import {IDialogContext, useDialogContext} from "./DialogContext";
 import {Item} from "../util/itemFunctions";
-import {Value} from "../util/EditableParameter";
+import {Value} from "../util/EditableParameter.types";
 import {
     EditableBooleanParameterUI,
     EditableCustomDialogUI,
@@ -31,12 +31,13 @@ import {WidgetParameterValue} from "../api/api.interface";
 import base from "../base";
 import {useHistory} from "./HistoryProvider";
 import {ListItem, ListMainSlot, ListSlot} from "./ListItems";
-import Button, {ButtonEventHandler} from "./Button";
+import Button from "./Button";
 import {iconClasses} from './Icons';
 import ItemList from "./ItemList";
 import {IHistory} from "../util/history";
 import {getPageTitle} from "./pagetitles";
 import {CustomSyntheticEvent} from "../util/UiHelper";
+import {ButtonEventHandler} from "./Button.types";
 
 export interface InternalAddonDisplayProps extends InternalAddonProps{
     buttonKey?:string

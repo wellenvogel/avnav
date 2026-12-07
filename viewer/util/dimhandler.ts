@@ -1,16 +1,33 @@
 import globalStore from './globalstore';
 import keys from './keys';
 import splitsupport from "./splitsupport";
-import Helper from "./helper";
 import base from "../base";
 import RequestHandler from "./requests";
-import {getServerCommand} from "./UiHelper";
 import ButtonDefs from "../components/ButtonDefs";
-import {DynamicButtonProps} from "../components/Button";
+import {DynamicButtonProps} from "../components/Button.types";
+import {getParam} from "./windowHelper";
+import Requests from "./requests";
 
 const KEY=keys.gui.global.dimActive;
 const URLPARAM="dimm";
 type ActionFunction=(p:string|number)=>(void|Promise<void>)
+const getServerCommand=(name:string)=>{
+    return Requests.getJson({
+        request:'api',
+        type:'command',
+        command:'list'
+    })
+        .then((data:any)=> {
+            if (!data.data) return;
+            for (let i=0;i<data.data.length;i++){
+                if (data.data[i].name === name){
+                    return data.data[i];
+                }
+            }
+        })
+        .catch(()=>base.log("unable to query server command "+name));
+}
+
 class DimmHandler{
     // @ts-ignore
     private timer: number;
@@ -41,7 +58,7 @@ class DimmHandler{
 
     }
     init(){
-        const mode=Helper.getParam(URLPARAM);
+        const mode=getParam(URLPARAM);
         if (mode){
             if (mode.match(/^server:/)){
                 const command=mode.replace(/^server:/,'');

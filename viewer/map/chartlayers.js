@@ -27,7 +27,6 @@ import {Tile as olTileLayer} from 'ol/layer';
 import {Source as olSource} from 'ol/source';
 import MapLibreLayer from "./maplibre/MapLibreLayer";
 import {Point as olPoint} from 'ol/geom';
-import {injectBaseUrl} from "../util/itemFunctions";
 import globalStore from '../util/globalstore.ts';
 import keys from "../util/keys";
 import {listenOnce,unlistenByKey} from 'ol/events';
@@ -48,6 +47,7 @@ import {PMTiles} from 'pmtiles';
 import {unByKey} from "ol/Observable.js";
 import {buildProxyUrl, fetchWithTimeout} from "../util/requests";
 import {load as yamlLoad} from 'js-yaml';
+import {injectBaseUrl} from "../util/windowHelper";
 
 
 export const PMTILESPROTO='pmtiles';
@@ -414,7 +414,7 @@ class LayerConfigXYZ extends LayerConfig{
             }
             if (!layerOptions.replaceInUrl) {
                 let tileUrl = z + '/' + x + '/' + y + ".png";
-                return Helper.endsWith(layerOptions.layerUrl,"/")?(layerOptions.layerUrl+tileUrl):(layerOptions.layerUrl + '/' + tileUrl);
+                return layerOptions.layerUrl?.endsWith("/")?(layerOptions.layerUrl+tileUrl):(layerOptions.layerUrl + '/' + tileUrl);
             }
             else {
                 return layerOptions.layerUrl.replace("{x}", x).replace("{y}", y).replace("{z}", z);
@@ -596,7 +596,7 @@ class LayerConfigEncrypt extends LayerConfigXYZ{
             if (this.encryptFunction){
                 tileUrl=this.encryptFunction(tileUrl);
             }
-            return Helper.endsWith(layerOptions.layerUrl,"/")?(layerOptions.layerUrl+tileUrl):(layerOptions.layerUrl + '/' + tileUrl)
+            return layerOptions.layerUrl?.endsWith("/")?(layerOptions.layerUrl+tileUrl):(layerOptions.layerUrl + '/' + tileUrl)
         }
         if (this.userCallbackData.createTileUrlFunction){
             return this.userCallbackData.createTileUrlFunction(options,f,this.userContext);

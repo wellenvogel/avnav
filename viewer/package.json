@@ -19,7 +19,8 @@
     "test": "npm run test:local && npm run test:browser",
     "test:local": "vitest run --config vitest.local.config.mjs",
     "test:browser": "vitest run --config vitest.browser.config.mjs",
-    "test:watch": "vitest --config vitest.local.config.mjs --watch"
+    "test:watch": "vitest --config vitest.local.config.mjs --watch",
+    "analyze:globals": "node scripts/import-tree-globals.mjs util/layouthandler.ts"
   },
   "repository": {
     "type": "git",

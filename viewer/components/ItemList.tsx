@@ -13,7 +13,7 @@
 import React, {useEffect, useRef} from 'react';
 import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame} from "../hoc/Sortable";
 import Helper, {getav} from "../util/helper";
-import {ButtonEvent, ButtonEventHandler} from "./Button";
+import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
 export type KeyFunction=(p:Record<string, any>)=>string
 

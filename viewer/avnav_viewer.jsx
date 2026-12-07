@@ -44,10 +44,10 @@ import LeaveHandler from './util/leavehandler';
 import isIosSafari from '@braintree/browser-detection/is-ios-safari';
 import LocalStorage, {PREFIX_NAMES} from './util/localStorageManager';
 import {createRoot} from "react-dom/client";
-import {loadJs, loadOrUpdateCss} from "./util/helper";
 import pluginmanager from "./util/pluginmanager";
 import {layoutLoader} from "./util/layouthandler";
 import {showParameterDialog} from "./components/ParameterDialog";
+import {getParam, loadJs, loadOrUpdateCss} from "./util/windowHelper";
 
 if (! window.avnav){
     window.avnav={};
@@ -55,11 +55,7 @@ if (! window.avnav){
 window.avnavLegacy=Api;
 
 
-function getParam(key)
-{
-    const sp=new URLSearchParams(window.location.search);
-    return sp.get(key);
-}
+
 const DEFAULT_NAVURL='/api';
 
 const fetchCapabilities=()=>{

@@ -9,7 +9,7 @@ import keys from '../util/keys';
 import LayoutHandler from '../util/layouthandler';
 import {getav} from "../util/helper";
 import {IHistory} from "../util/history";
-import {ButtonEvent} from "./Button";
+import {ButtonEvent} from "./Button.types";
 import ButtonDefs from "./ButtonDefs";
 
 

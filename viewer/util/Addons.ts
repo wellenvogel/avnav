@@ -4,13 +4,14 @@ import keys from './keys';
 import Requests from './requests';
 import base from "../base";
 import {UserButtonProps} from "./api.impl";
-import Helper, {createOrUpdateStyleSheet, CSSPRIORITIES} from "./helper";
+import Helper from "./helper";
 import {PluginPage, UserApp, UserButton, UserButtonBase} from "../api/api.interface";
 import {StoreCallback} from "./store";
 import {PAGEIDS, PLUGINPAGES} from "./pageids";
-import {ButtonAddonType, DynamicButtonProps} from "../components/Button";
+import {ButtonAddonType, DynamicButtonProps} from "../components/Button.types";
 import {StoreKeys} from '../api/api.interface'
 import {ReactNode} from "react";
+import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
 
 export interface AddonProps extends UserApp {
     [index:string]:UserButton|string|boolean|StoreKeys|PluginPage|PluginPage[]|ReactNode|URL;

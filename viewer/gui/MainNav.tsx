@@ -28,8 +28,6 @@ import {DialogFrame, showDialog} from '../components/OverlayDialog';
 import {useHistory} from "../components/HistoryProvider";
 import {
     ButtonDef,
-    ButtonEvent,
-    ButtonEventHandler,
     ButtonRow,
     isButtonVisible,
     propsToDefs
@@ -68,6 +66,7 @@ import {useStoreState} from "../hoc/Dynamic";
 import {iconClasses} from '../components/Icons';
 import buttonDefs from "../components/ButtonDefs";
 import {getPageTitle} from "../components/pagetitles";
+import {ButtonEvent, ButtonEventHandler} from "../components/Button.types";
 
 class Page extends CopyAware{
     name:string;

@@ -28,10 +28,11 @@ import {scrollInContainer} from "../util/UiHelper";
 import cloneDeep from "clone-deep";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import AisPageButtons from "./AisPageButtons";
-import {ButtonDef, ButtonEvent, updateButtons} from "../components/Button";
+import {ButtonDef,  updateButtons} from "../components/Button";
 import { AisProxyItem } from '../nav/aistypes';
 import {StoreKeys} from "../api/api.interface";
 import {getPageTitle} from "../components/pagetitles";
+import {ButtonEvent} from "../components/Button.types";
 
 const aisInfos=[
     [ 'cpa', 'tcpa', 'bcpa', 'age'],

@@ -1,48 +1,25 @@
-import React, {SyntheticEvent, useCallback, useRef} from 'react';
+import React, {useCallback, useRef} from 'react';
 import {useKeyEventHandlerPlain, useTimer} from '../util/UiHelper';
-import {DynamicProps, dynamicWrapper, Options,UpdateFunction, useStore, useStoreState} from "../hoc/Dynamic";
+import {dynamicWrapper, UpdateFunction, useStore, useStoreState} from "../hoc/Dynamic";
 import Helper, {setav} from "../util/helper";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import {CopyAware} from "../util/CopyAware";
 import {useHistory} from "./HistoryProvider";
 import base from "../base";
-import {ButtonDescription} from "./ButtonList";
 import {Icon} from "./Icons";
 import keys, {ButtonFontSizeFactor} from "../util/keys";
 import {KeyComponents} from "../util/keyhandler";
-import {ButtonBase, StoreKeys} from "../api/api.interface";
+import {StoreKeys} from "../api/api.interface";
+import {
+    ButtonAddonType,
+    ButtonDescription, ButtonEvent,
+    ButtonEventHandler,
+    ButtonProps,
+    DynamicButtonProps
+} from "./Button.types";
 
 
-export interface ButtonEventBase extends SyntheticEvent ,Record<string, any>{}
-export interface ButtonEvent extends ButtonEventBase {
-    avnav?:{
-        dialogContext: IDialogContext;
-    }
-}
-export type ButtonEventHandler=((ev:ButtonEvent)=>void)|((ev:ButtonEvent) => Promise<void>);
-export enum ButtonAddonType{
-    NONE='none',
-    USER_HANDLER='handler',
-    CONFIG='config',
-    CONFIG_NEW_WINDOW='newWindow'
-}
-export interface ButtonProps extends ButtonBase,Options {
-        onClick?: ButtonEventHandler;
-        className?: string;
-        toggle?: boolean|(()=>boolean);
-        icon?: string|URL;
-        overflow?:boolean;
-        editDisable?:boolean;
-        editOnly?:boolean;
-        children?:React.ReactNode;
-        localOnly?:boolean;
-        closeDialogs?: boolean;
-        isAddon?: ButtonAddonType;
-        dataChanged?:(data:ButtonDescription) => void;
-        noHover?:boolean;
-        setFontSize?:boolean;
-}
-export interface DynamicButtonProps extends ButtonProps,DynamicProps {}
+
 export class ButtonDef extends CopyAware implements DynamicButtonProps{
     constructor(props:DynamicButtonProps) {
         super();

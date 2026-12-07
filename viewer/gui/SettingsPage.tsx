@@ -4,7 +4,7 @@
 
 import ItemList from '../components/ItemList';
 import globalStore from '../util/globalstore';
-import keys, {KeyHelper, PropertyType} from '../util/keys';
+import keys, {KeyHelper} from '../util/keys';
 import React, {SyntheticEvent, useRef, useState} from 'react';
 import {PageBaseProps, PageFrame, PageLeft} from '../components/Page';
 import Toast from '../components/Toast';
@@ -23,7 +23,7 @@ import {
     SaveSettingsDialog,
     LoadSettingsDialog, EditSettingsCategory, SettingSectionKeys
 } from "../components/Settings";
-import {ButtonDef, ButtonEventHandler, updateButtons} from "../components/Button";
+import {ButtonDef, updateButtons} from "../components/Button";
 import {PAGEIDS} from "../util/pageids";
 import layouthandler from "../util/layouthandler";
 import {useStoreState} from "../hoc/Dynamic";
@@ -37,6 +37,8 @@ import propertyhandler from "../util/propertyhandler";
 import globalstore from "../util/globalstore";
 import {ConfirmDialog} from "../components/BasicDialogs";
 import ButtonDefs from "../components/ButtonDefs";
+import {ButtonEventHandler} from "../components/Button.types";
+import {PropertyType} from "../util/keys.types";
 
 const sectionConditions:Record<string, ()=>boolean> = {};
 sectionConditions.Remote=()=>globalStore.getData(keys.gui.capabilities.remoteChannel) && window.WebSocket !== undefined;

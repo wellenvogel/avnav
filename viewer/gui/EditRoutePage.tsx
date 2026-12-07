@@ -19,7 +19,7 @@ import {
     showDialog,
     showPromiseDialog
 } from '../components/OverlayDialog';
-import Helper, {avitem, getav, valueof} from '../util/helper';
+import Helper, {avitem, getav} from '../util/helper';
 import {useStateRef} from '../util/UiHelper';
 // @ts-ignore
 import mapholder, {LOCK_MODES} from '../map/mapholder';
@@ -59,6 +59,7 @@ import ButtonDefs from "../components/ButtonDefs";
 import {ActionDialog} from "../components/ActionDialog";
 import {Point, WayPoint} from "../nav/navobjects";
 import {IHistory} from "../util/history";
+import {valueof} from "../api/tshelper";
 
 const RouteHandler = NavHandler.getRoutingHandler();
 const PAGENAME = "editroutepage";

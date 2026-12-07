@@ -4,16 +4,20 @@
 
 import Toast from '../components/Toast';
 import globalStore from './globalstore';
-import keys, {KeyHelper, Property, PropertyType, PropertyValue} from './keys';
+import keys, {KeyHelper, Property} from './keys';
 import base from '../base';
 import LayoutHandler, {layoutLoader} from './layouthandler';
 import Requests from "./requests";
 import LocalStorage, {PREFIX_NAMES, STORAGE_NAMES} from './localStorageManager';
 import splitsupport from "./splitsupport";
 import {StoreDataType} from "./store";
-import Helper, {createOrUpdateStyleSheet, CSSPRIORITIES, numericEnumValues} from "./helper";
+import Helper from "./helper";
 import localStorageManager from "./localStorageManager";
 import tinycolor from 'tinycolor2';
+import {numericEnumValues} from "../api/tshelper";
+import {PropertyType, PropertyValue} from "./keys.types";
+import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
+import {Item, ItemType, registerItemHandler} from "./itemFunctions";
 
 export interface SavedSettingsData{
     settingsVersion:number|string;
@@ -34,6 +38,7 @@ type UserData=Record<string,any>;
  *                     only for compatibility, if a description is set, this one wins...
  * @constructor
  */
+const SETTINGS_TYPE:ItemType='settings';
 class PropertyHandler {
     private propertyDescriptions: Record<string, Property>;
     private propertyPrefix: string;
@@ -69,6 +74,33 @@ class PropertyHandler {
             this.resetToSaved();
             this.incrementSequence();
         });
+        registerItemHandler({
+            fetchItem: async (name: string)=> {
+                return Requests.getHtmlOrText({
+                    type:SETTINGS_TYPE,
+                    command:'download',
+                    name:name
+                }) as unknown as Promise<Item>
+            },
+            getType(): ItemType {
+                return SETTINGS_TYPE;
+            },
+            info: async (name: string)=> {
+                const res= await Requests.getJson({
+                    type:SETTINGS_TYPE,
+                    command:'info',
+                    name:name
+                })
+                if (res?.item){
+                    res.item.type=SETTINGS_TYPE;
+                    return res.item;
+                }
+            },
+            listItems: async ()=> {
+                return this.listSettings()
+            }
+
+        })
     }
     writeStyles(){
         let styles=":root{\n";
@@ -585,9 +617,8 @@ class PropertyHandler {
             return Promise.resolve([]);
         }
         return Requests.getJson({
-            request:'api',
             command: 'list',
-            type: 'settings'
+            type: SETTINGS_TYPE
         }).then((json)=>{
             return json.items;
         });
@@ -629,6 +660,5 @@ class PropertyHandler {
 }
 
 export default new PropertyHandler();
-
 
 

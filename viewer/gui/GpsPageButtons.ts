@@ -21,7 +21,7 @@
  #
  */
 import GeneralButtons from "./GeneralButtons";
-import {DynamicButtonProps, propsToDefs} from "../components/Button";
+import {propsToDefs} from "../components/Button";
 import layouthandler from "../util/layouthandler";
 // @ts-ignore
 import AnchorWatchButton from '../components/AnchorWatchDialog';
@@ -30,6 +30,7 @@ import Dimmer from '../util/dimhandler';
 import keys from "../util/keys";
 import ButtonDefs from "../components/ButtonDefs";
 import globalstore from "../util/globalstore";
+import {DynamicButtonProps} from "../components/Button.types";
 
 export const pageButtons:Partial<DynamicButtonProps>&{name:string}[] = [
     ButtonDefs.Gps1,

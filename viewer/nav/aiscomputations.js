@@ -5,6 +5,7 @@ import NavCompute from "./navcompute";
 import aisformatter from "./aisformatter";
 import Helper from "../util/helper";
 import Navcompute from "./navcompute";
+import {degrees, radians} from "./navHelper";
 
 /**
  *###############################################################################
@@ -359,9 +360,9 @@ const computeCourseVectors = (aisItem, boatCog, boatSog, options) => {
         )
     } else{
         let target_rot_sgn=Math.sign(aisItem.received.turn||0);
-        let turn_radius=target_sog/Helper.radians(target_rot)*60; // m, SOG=[m/s]
+        let turn_radius=target_sog/radians(target_rot)*60; // m, SOG=[m/s]
         let turn_center=Navcompute.computeTarget(cvstart,target_cog+target_rot_sgn*90,turn_radius);
-        let turn_angle=Helper.degrees(target_sog*options.courseVectorTime/turn_radius);
+        let turn_angle=degrees(target_sog*options.courseVectorTime/turn_radius);
         aisItem.courseVector=new CourseVector();
         aisItem.courseVector.type=CourseVector.T_ARC;
         aisItem.courseVector.start=cvstart;

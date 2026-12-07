@@ -1,6 +1,6 @@
 import Requests from './requests';
 import globalStore from './globalstore';
-import keys, {DEFAULT_LAYOUT_NAME, KeyHelper, PropertyValue} from './keys';
+import keys, {DEFAULT_LAYOUT_NAME, KeyHelper} from './keys';
 import KeyHandler from './keyhandler';
 import base from '../base';
 import LocalStorage, {STORAGE_NAMES} from './localStorageManager';
@@ -8,16 +8,19 @@ import LocalStorage, {STORAGE_NAMES} from './localStorageManager';
 import defaultLayout from '../layout/default.json';
 // @ts-ignore
 import cloneDeep from "clone-deep";
-import Helper, {createOrUpdateStyleSheet, CSSPRIORITIES, getav, valueof} from "./helper";
+import {getav} from "./helper";
 import {PAGEIDS, PageType} from "./pageids";
-import {Item} from "./itemFunctions";
+import {Item, ItemType, registerItemHandler} from "./itemFunctions";
 import {LayoutData, LayoutOptions} from "../api/api.interface";
-import {DynamicButtonProps} from "../components/Button";
+import {DynamicButtonProps} from "../components/Button.types";
 import {SyntheticEvent} from "react";
 import {IHistory} from "./history";
 import {InternalWidgetDefinition} from "./types";
 import ButtonDefs from "../components/ButtonDefs";
 import {buildButtonStyles} from "./Addons";
+import {PropertyValue} from "./keys.types";
+import {valueof} from "../api/tshelper";
+import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
 
 export enum ACTIONS {
     ACTION_MOVE = 1,
@@ -174,6 +177,7 @@ export class LayoutAndName{
     }
 }
 const USER_PREFIX="user.";
+const LAYOUT_TYPE:ItemType='layout';
 class LayoutLoader{
     private storeLocally: boolean;
     private temporaryLayouts: Record<string, LayoutData>;
@@ -188,11 +192,34 @@ class LayoutLoader{
         },keys.gui.capabilities.uploadLayout);
         this.pluginLayouts={};
         this.prefixes={};
+        registerItemHandler({
+            fetchItem: async (name: string): Promise<Item>=> {
+                return this.loadLayout(name,true)
+            },
+            getType:(): ItemType=> {
+                return LAYOUT_TYPE;
+            },
+            info: async (name: string)=>{
+                const rt= await Requests.getJson({
+                    type: LAYOUT_TYPE,
+                    name:name,
+                    command:'info'
+                });
+                if (rt){
+                    if (rt.item) {
+                        rt.item.type = 'layout';
+                        return rt.item;
+                    }
+                }
+                return;
+            },
+            listItems: async ()=> this.listLayouts()
+        })
     }
 
     async init(){
         await Requests.getJson({
-            type:'layout',
+            type:LAYOUT_TYPE,
             command:'prefixes'
         }).then((json)=>{
             this.prefixes=json.data
@@ -291,8 +318,7 @@ class LayoutLoader{
             }
             else {
                 layoutJson = await Requests.getJson({
-                    request: 'api',
-                    type: 'layout',
+                    type: LAYOUT_TYPE,
                     command: 'download',
                     noattach: true,
                     name: name
@@ -368,9 +394,8 @@ class LayoutLoader{
             return Promise.resolve({status: 'OK'});
         }
         return Requests.postPlain({
-            request:'api',
             command: 'upload',
-            type: 'layout',
+            type: LAYOUT_TYPE,
             name: name,
             overwrite: !!opt_overwrite,
             completeName:!!opt_completeName,
@@ -406,8 +431,7 @@ class LayoutLoader{
             return rt;
         }
         const layouts=await Requests.getJson({
-            request:'api',
-            type:'layout',
+            type:LAYOUT_TYPE,
             command:'list'
         }).then((json) => {
             const list = [];
@@ -450,9 +474,8 @@ class LayoutLoader{
                 return Promise.resolve(true);
         }
         return Requests.getJson({
-            request:'api',
             command: 'delete',
-            type: 'layout',
+            type: LAYOUT_TYPE,
             name: name
         })
     }
@@ -476,7 +499,7 @@ class LayoutLoader{
         }
         return Requests.getJson({
             command:'rename',
-            type:'layout',
+            type:LAYOUT_TYPE,
             name: name,
             newName: newName
         })
@@ -579,7 +602,7 @@ class LayoutHandler implements ActionHandler{
     canEdit(name:string){
         if (name === undefined) name=this.name;
         if (! name) return false;
-        return Helper.startsWith(name,USER_PREFIX);
+        return name.startsWith(USER_PREFIX);
     }
     saveCurrent(){
         this.savedLayout=new LayoutAndName(this.name, cloneDeep(this.layout));

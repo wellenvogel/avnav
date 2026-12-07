@@ -10,7 +10,6 @@ import Requests from '../util/requests';
 import keys from '../util/keys';
 import PropertyHandler from '../util/propertyhandler';
 import LocalStorage, {STORAGE_NAMES} from '../util/localStorageManager';
-import Helper from "../util/helper";
 import base from "../base";
 
 import {loadSettings, LoadSettingsDialog, SelectLayoutDialog} from "../components/Settings";
@@ -22,12 +21,13 @@ import ButtonDefs from "../components/ButtonDefs";
 import {IDialogContext} from "../components/DialogContext";
 import {IHistory} from "../util/history";
 import {getPageTitle} from "../components/pagetitles";
+import {getParam} from "../util/windowHelper";
 
 const loadSettingsOrLayouts=async (dialogContext:IDialogContext,history:IHistory) => {
     const gotoNav=()=>{
         history.replace(PAGEIDS.NAV,{initial:true});
     }
-    const prefSettings = Helper.getParam("defaultSettings");
+    const prefSettings = getParam("defaultSettings");
     const settings = await PropertyHandler.listSettings();
     let selectLayout=true;
     let hasLoaded=false;

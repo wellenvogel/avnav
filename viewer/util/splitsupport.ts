@@ -28,7 +28,7 @@ import globalStore from "./globalstore";
 import keys from "./keys";
 import LeaveHandler from "./leavehandler";
 import localStorageManager,{UNPREFIXED_NAMES} from "./localStorageManager";
-import {DynamicButtonProps} from "../components/Button";
+import {DynamicButtonProps} from "../components/Button.types";
 import ButtonDefs from "../components/ButtonDefs";
 
 export type SplitSupportCallback=(data:any,topic:string)=>void;

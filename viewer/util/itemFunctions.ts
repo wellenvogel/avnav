@@ -24,83 +24,105 @@
  */
 // @ts-ignore
 import Requests from "./requests";
-import {layoutLoader} from "./layouthandler";
-import PropertyHandler from "./propertyhandler";
-// @ts-ignore
-import NavHandler from "../nav/navdata";
-import {SelectListEntry} from "./EditableParameter";
-import Helper, {urlToString} from "./helper";
+import {SelectListEntry} from "./EditableParameter.types";
+import Helper from "./helper";
 import base from "../base";
 // @ts-ignore
 import iconClasses from '../style/icons.less';
+import {injectBaseUrl} from "./windowHelper";
 
-const RouteHandler=NavHandler.getRoutingHandler();
 export type ItemType='chart'|'track'|'route'|'layout'|'settings'|'overlay'|'images'|'user'|'plugins';
 export interface Item extends Record<string, any> {
     type:ItemType;
     name:string;
 }
-export const listItems = async (type:ItemType) => {
-    let items;
-    if (type === 'route') {
-        items = await RouteHandler.listRoutes();
-    } else if (type === 'layout') {
-        items = await layoutLoader.listLayouts()
-    } else if (type === 'settings') {
-        items = await PropertyHandler.listSettings();
-    } else {
-        items = (await Requests.getJson({
-            type: type,
-            command: 'list'
-        })).items || [];
-        items.forEach((item:Item) => {
-            if (!item) return;
-            item.server = true;
-        })
-    }
-    if (items){
-        for (const i in items){
-            if (!items[i]) items[i]={};
-            items[i].type=type;
+export type ItemInfoType =Item;
+export interface ItemHandler{
+    getType:()=>ItemType;
+    listItems:()=>Promise<Item[]>;
+    fetchItem:(name:string)=>Promise<Item>;
+    info:(name:string)=>Promise<ItemInfoType>;
+}
+const itemHandler:Partial<Record<ItemType,ItemHandler>> = {
+}
+
+const getDefaultHandler=(type:ItemType):ItemHandler=>{
+    return  {
+        getType: () => undefined,
+        listItems: async (): Promise<Item[]>=> {
+            const items = (await Requests.getJson({
+                type: type,
+                command: 'list'
+            })).items || [];
+            items.forEach((item:Item) => {
+                if (!item) return;
+                item.server = true;
+            })
+            return items;
+        },
+        fetchItem: async (name: string): Promise<Item> =>{
+            const data = (await Requests.getHtmlOrText({
+                type: type,
+                command: 'download',
+                name:name
+            }));
+            return data as any as Item;
+        },
+        info: async (name: string): Promise<ItemInfoType> =>{
+            const res = await Requests.getJson({
+                type: type,
+                command: 'info',
+                name: name
+            })
+            const rt=res.item;
+            if (rt) rt.type=type;
+            return rt;
         }
     }
-    return items;
+}
+
+export const registerItemHandler=(handler:ItemHandler)=>{
+    itemHandler[handler.getType()]=handler;
+}
+
+const findItemHandler=(type:ItemType)=>{
+    const handler=itemHandler[type];
+    if (handler) return handler;
+    return getDefaultHandler(type);
+}
+export const listItems = async (type:ItemType) => {
+    const items=await findItemHandler(type).listItems();
+    if (! items) return [];
+    const rt:Item[]=[];
+    if (items){
+        for (const i in items){
+            if (!items[i]) continue;
+            items[i].type=type;
+            rt.push(items[i]);
+        }
+    }
+    return rt;
 }
 export const fetchItem = async (item:Item) => {
-    if (!item) throw new Error("no item def in fetch");
+    if (item?.type) throw new Error("no item def in fetch");
     if (item.type === 'chart') throw new Error("fetch not supported for charts")
-    let data;
-    const type = item.type;
-    if (type === 'route') {
-        data = await RouteHandler.fetchRoute(item.name,  true);
-    } else if (type === 'layout') {
-        data = await layoutLoader.loadLayout(item.name,true);
-    } else {
-        data = (await Requests.getHtmlOrText({
-            type: type,
-            command: 'download',
-            name:item.name
-        }));
-    }
+    const data= await findItemHandler(item.type).fetchItem(item.name);
+    data.type=item.type;
     return data;
 }
 export const fetchItemInfo = async (item:Item) => {
-    if (!item) return;
-    let rt;
+    if (!item?.type || ! item?.name) return;
     try {
-        if (item.type === 'route') {
-            rt= await RouteHandler.getInfo(item.name);
+        const rt = await findItemHandler(item.type).fetchItem(item.name);
+        if (rt) {
+            rt.type = item.type;
+            rt.name = item.name;
         }
-        const res = await Requests.getJson({
-            type: item.type,
-            command: 'info',
-            name: item.name
-        })
-        rt=res.item;
-        if (rt) rt.type=item.type;
         return rt;
-    } catch (e) {
+    }catch (e){
+        base.log("unable to fetch item info",item,e);
     }
+
 }
 export const itemListToSelectList = (itemList:Item[], opt_selected?:string,opt_filter?:(item:Item)=>boolean) => {
     const rt:SelectListEntry[] = [];
@@ -120,17 +142,6 @@ export const itemListToSelectList = (itemList:Item[], opt_selected?:string,opt_f
         rt.push(sitem);
     });
     return rt;
-}
-export const injectBaseUrl=(url:string|URL,baseUrlIn?:URL|string):string=>{
-    if (! url) return;
-    try {
-        const baseUrl = baseUrlIn ? (new URL(baseUrlIn, window.location.href)) : window.location.href;
-        return urlToString(url, baseUrl);
-    }catch (e){
-        base.log(`error converting url ${url}, base ${baseUrlIn}: ${e}`);
-    }
-    return url as string;
-
 }
 export const getUrlWithBase=(item:Record<string, any>,element='url')=>{
     if (!item) return;

@@ -24,6 +24,7 @@ import {Drawing, LineStyle, MapHolder} from "./maptypes";
 import { LatLon } from '../api/geo';
 import {AisProxyItem} from '../nav/aistypes';
 import {Coordinate} from "ol/coordinate.js";
+import { radians } from "../nav/navHelper";
 
 const DEFAULT_COLOR="#f7c204";
 
@@ -555,7 +556,7 @@ class AisLayer{
             style.rotateWithView = false;
         } else {
             const target_hdg = (this.displayOptions.useHeading && item.heading != null ? item.heading : item.course) || 0;
-            style.rotation = Helper.radians(target_hdg);
+            style.rotation = radians(target_hdg);
             style.rotateWithView = true;
         }
         return [style, symbol, scale]

@@ -21,10 +21,11 @@
  #
  */
 
-import {DynamicButtonProps, propsToDefs} from "../components/Button";
+import { propsToDefs} from "../components/Button";
 import mob from '../components/Mob';
 import keys from "../util/keys";
 import ButtonDefs from "../components/ButtonDefs";
+import {DynamicButtonProps} from "../components/Button.types";
 
 export default propsToDefs([
     mob.mobDefinition()

@@ -29,7 +29,7 @@ import PropTypes from "prop-types";
 import keys from "../util/keys";
 import formatter from "../util/formatter";
 import {EditableFloatParameterUI} from "./EditableParameterUI";
-import {DEPTH_UNITS, unitToFactor} from "../nav/navcompute";
+import {DEPTH_UNITS, unitToFactor} from "../nav/navHelper";
 import {concatsp} from "../util/helper";
 
 const DepthDisplayFlex=(props)=>{

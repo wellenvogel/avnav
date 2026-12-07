@@ -26,7 +26,7 @@ import Toast from "../components/Toast";
 import globalstore from "./globalstore";
 import keys from "./keys";
 import {ApiV2} from "./api.impl";
-import {CSSPRIORITIES, getav, Index, loadJs, loadOrUpdateCss, urlToString} from "./helper";
+import {getav, Index} from "./helper";
 // @ts-ignore
 import widgetFactory from "../components/WidgetFactory";
 import {listItems} from "./itemFunctions";
@@ -61,6 +61,7 @@ import RouteEdit from "../nav/routeeditor";
 import mapholder from "../map/mapholder";
 import {PAGEIDS} from "./pageids";
 import {IHistory} from "./history";
+import {CSSPRIORITIES, loadJs, loadOrUpdateCss, urlToString} from "./windowHelper";
 
 
 

@@ -21,20 +21,8 @@
 */
 
 import Helper from "./helper";
+import {Condition, Conditions, ListEntry, Properties, SelectListEntry, Value, Values} from './EditableParameter.types'
 
-export type Properties =Record<string,any>;
-export type Value =string|number|boolean|Record<string,string>;
-export type Values =Record<string, Value>;
-export type Condition=Value|((value:Value,values:Values)=>boolean);
-export type Conditions =Record<string,Condition>;
-export interface SelectListEntry extends Record<string, any>{
-    value:any,
-    label?:string,
-    l?:string,
-    displayName?:string,
-    selected?:boolean,
-}
-export type ListEntry=Value| SelectListEntry;
 export const assignableProperties:Properties={
     name: undefined,
     default: undefined,

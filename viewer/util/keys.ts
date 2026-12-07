@@ -5,9 +5,8 @@
 
 
 import AisFormatter from "../nav/aisformatter";
-import {EditableParameterTypes, ListEntry} from "./EditableParameter";
-// @ts-ignore
-import assign from "object-assign";
+import {ListEntry} from "./EditableParameter.types";
+import {PropertyType, PropertyValue} from "./keys.types";
 
 export const DEFAULT_LAYOUT_NAME = "system.default";
 
@@ -16,19 +15,7 @@ const V=888; //keys that can be used as value display
 
 const valueKeys:string[]=[]; // a list of keys that can be used to display values in widgets
 
-export enum PropertyType {
-    CHECKBOX = EditableParameterTypes.BOOLEAN,
-    RANGE=EditableParameterTypes.FLOAT,
-    LIST=EditableParameterTypes.SELECT,
-    COLOR=EditableParameterTypes.COLOR,
-    LAYOUT=EditableParameterTypes.PROP_BASE+1,
-    SELECT= EditableParameterTypes.SELECT,
-    INTERNAL= EditableParameterTypes.PROP_BASE,
-    MULTICHECKBOX=EditableParameterTypes.PROP_BASE+2, //unused?
-    STRING= EditableParameterTypes.STRING,
-    DELETED= EditableParameterTypes.PROP_BASE+10
-}
-export type PropertyValue= string|number|boolean
+
 /**
  * data holder for property description
  * @param defaultv
@@ -114,7 +101,7 @@ const keyDescriptions:Record<string,KeyType>={}; //will be filled on first modul
 export class KeyNode{
     __path: string;
     constructor(original:any,path:string){
-        assign(this,original);
+        Object.assign(this,original);
         this.__path=path;
     }
     getKeys(){

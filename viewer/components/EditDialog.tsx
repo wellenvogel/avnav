@@ -213,10 +213,10 @@ export const EditDialogWithSave=(props:EditDialogWithSaveProps)=>{
 
 }
 export const EditDialogWithSaveAndDownload=(props:Omit<EditDialogWithSaveProps,'data'>)=>{
-    const [data,setData]=useState('');
+    const [data,setData]=useState<string>('');
     useEffect(() => {
         fetchItem({type:props.type as ItemType,name:props.fileName})
-            .then((itemData)=>setData(itemData))
+            .then((itemData)=>setData(itemData as unknown as string))
             .catch((e)=>Toast(e));
     }, [props.fileName,props.type]);
     return <EditDialogWithSave {...props} data={data}/>

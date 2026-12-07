@@ -22,7 +22,8 @@
 
 import {Point, WayPoint} from "../nav/navobjects";
 import {IDialogContext} from "../components/DialogContext";
-import {valueof} from "../util/helper";
+
+import {valueof} from "../api/tshelper";
 
 export type FiConditionFunction=(fi:FeatureInfo)=>boolean;
 export interface IFeatureAction{

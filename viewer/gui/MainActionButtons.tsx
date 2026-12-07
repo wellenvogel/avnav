@@ -20,11 +20,11 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import {ButtonEvent, DynamicButtonProps} from "../components/Button";
+import {ButtonEvent, DynamicButtonProps} from "../components/Button.types";
 import keys from "../util/keys";
 import globalstore from "../util/globalstore";
 import RemoteChannelDialog, {RemoteDialog} from "../components/RemoteChannelDialog";
-import Helper, {getav} from "../util/helper";
+import {getav} from "../util/helper";
 import FullScreen from "../util/Fullscreen";
 import leavehandler from "../util/leavehandler";
 import React from "react";
@@ -37,6 +37,7 @@ import {showDialog, showPromiseDialog} from "../components/OverlayDialog";
 import {AlertDialog, ConfirmDialog} from "../components/BasicDialogs";
 import Requests from "../util/requests";
 import Toast from "../components/Toast";
+import {reloadPage} from "../util/windowHelper";
 
 export const actionButtons=(): DynamicButtonProps[] => [
     {
@@ -73,7 +74,7 @@ export const actionButtons=(): DynamicButtonProps[] => [
         },
         onClick: () => {
             leavehandler.stop();
-            Helper.reloadPage();
+            reloadPage();
         }
     },
     {

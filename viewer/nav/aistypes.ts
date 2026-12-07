@@ -23,7 +23,8 @@
  * ###############################################################################
  */
 
-import { LatLon } from "../api/geo";
+import {LatLon} from "../api/geo";
+
 /**
  * Represents the Closest Point of Approach (CPA) data between two vessels
  */
@@ -285,7 +286,6 @@ export interface AisComputationOptions {
   navUrl?: string;
   markAll: boolean;
 }
-export const NM=1852;
 
 /**
  * AIS proxy item - a view interface combining AISItem and Cpa data

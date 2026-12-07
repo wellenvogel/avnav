@@ -14,5 +14,6 @@
     "sourceMap": true,
     "skipLibCheck": true,
   },
+  "exclude": ["tests"],
   //"include": ["map/maplibre/*","util/*.ts","components/*tsx"]
 }

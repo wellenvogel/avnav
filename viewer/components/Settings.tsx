@@ -21,12 +21,12 @@
  #
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import keys, {KeyHelper, Property, PropertyType, PropertyValue} from "../util/keys";
+import keys, {KeyHelper, Property} from "../util/keys";
 import DimHandler from '../util/dimhandler';
 import propertyhandler, {SavedSettingsData} from '../util/propertyhandler';
 import Toast from "./Toast";
-import Button, {ButtonEvent} from "./Button";
-import {EditableStringParameterBase, Properties, SelectListEntry, Value, Values} from "../util/EditableParameter";
+import Button from "./Button";
+import {EditableStringParameterBase} from "../util/EditableParameter";
 import {
     default as EditableParameterUIFactory,
     EditableParameterListUI,
@@ -60,6 +60,9 @@ import {DownloadItemSelectDialog} from "./DownloadItemList";
 import {Item} from "../util/itemFunctions";
 import {LayoutData} from "../api/api.interface";
 import ButtonDefs from "./ButtonDefs";
+import {PropertyType, PropertyValue} from "../util/keys.types";
+import {Properties, SelectListEntry, Value, Values} from "../util/EditableParameter.types";
+import {ButtonEvent} from "./Button.types";
 
 export interface SettingsDefinition extends Omit<Property,'isSplit'>{
     name:string;
@@ -699,7 +702,7 @@ export const loadSettings = async (props:LoadSettingsProps) => {
     if (props.scope){
         replacements={prefix:props.scope};
     }
-    const verified=await propertyhandler.verifySettingsData(settings, false, false,replacements);
+    const verified=await propertyhandler.verifySettingsData(settings as unknown as SavedSettingsData, false, false,replacements);
     if (verified.warnings && verified.warnings.length) {
         if (!props.dialogContext) {
             throw new Error("Warnings: " + verified.warnings.join(", "));

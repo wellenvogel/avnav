@@ -36,8 +36,8 @@ import Htm from "htm";
 import * as OpenLayers from 'ol/index';
 import {PageType, PluginPageType} from "../util/pageids";
 import {KeyMappings} from "../util/keyhandler";
-import {PropertyValue} from "../util/keys";
-import { DynamicButtonProps} from "../components/Button";
+import {PropertyValue} from "../util/keys.types";
+import { DynamicButtonProps} from "../components/Button.types";
 
 
 export type FormatterFunction=(value:any,...args: any[])=>string;

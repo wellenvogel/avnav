@@ -4,7 +4,7 @@ import {DialogKeyComponents} from '../util/keyhandler';
 import {concatsp, setav} from "../util/helper";
 import {Options, useStore} from "../hoc/Dynamic";
 import {IDialogContext, useDialogContext} from "./DialogContext";
-import {ButtonEvent, ButtonEventHandler} from "./Button";
+import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 import {Icon} from "./Icons";
 import {ButtonBase} from "../api/api.interface";
 import {useHistory} from "./HistoryProvider";

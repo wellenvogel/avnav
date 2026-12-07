@@ -5,7 +5,6 @@
 import Button, {
     ButtonDef,
     ButtonLongText, buttonVisibleAndDisabled,
-    DynamicButtonProps,
     updateButtons
 } from '../components/Button';
 import ItemList from '../components/ItemList';
@@ -30,6 +29,7 @@ import {ListItem, ListMainSlot, ListSlot} from "../components/ListItems";
 import buttonDefs from "../components/ButtonDefs";
 import {useDialogContext} from "../components/DialogContext";
 import {getPageTitle} from "../components/pagetitles";
+import {DynamicButtonProps} from "../components/Button.types";
 
 interface CreateButtonProps extends DynamicButtonProps{
     text?:  string,

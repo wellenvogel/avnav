@@ -24,15 +24,13 @@ import EditWidgetDialog from '../components/EditWidgetDialog';
 import LayoutHandler from '../util/layouthandler';
 // @ts-ignore
 import EulaDialog from './EulaDialog';
-// @ts-ignore
-import EditOverlaysDialog from './EditOverlaysDialog';
 import Helper, {concatsp, getav} from "../util/helper";
 import LocalStorage, {STORAGE_NAMES} from '../util/localStorageManager';
 import {DynamicTitleIcons} from "./TitleIcons";
 import ButtonList from "./ButtonList";
 import base from "../base";
 import {PageType} from "../util/pageids";
-import Button, {ButtonDef, DynamicButtonProps} from "./Button";
+import Button, {ButtonDef} from "./Button";
 import {ChartEntry, MapEvent, MapEventCallback, SHOW_MODE} from "../map/maptypes";
 import {useDialogContext} from "./exports";
 import {IDialogContext} from "./DialogContext";
@@ -41,6 +39,7 @@ import {InternalWidgetDefinition} from "../util/types";
 import {ChartSelectDialog} from "./ChartsSelectDialog";
 import ButtonDefs from "./ButtonDefs";
 import {useTimer} from "../util/UiHelper";
+import {DynamicButtonProps} from "./Button.types";
 
 const INFO_TYPES={
     eula:STORAGE_NAMES.EULAS,

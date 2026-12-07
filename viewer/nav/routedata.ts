@@ -15,7 +15,9 @@ import Requests from '../util/requests';
 import base from '../base';
 import LocalStorage, {STORAGE_NAMES} from '../util/localStorageManager';
 import LatLon from 'geodesy/latlon-spherical';
-import {valueof} from "../util/helper";
+
+import {valueof} from "../api/tshelper";
+import {Item, ItemInfoType, registerItemHandler} from "../util/itemFunctions";
 
 
 const activeRoute=new RoutEdit(RoutEdit.MODES.ACTIVE);
@@ -226,6 +228,12 @@ class  RouteData {
         }, editingRoute.getStoreKeys());
         this.lastLegSequence = globalStore.getData(keys.nav.gps.updateleg);
         this.currentRoutePage = undefined; //only if there is a page that handles a route we will query
+        registerItemHandler({
+            fetchItem: async (name: string)=>this.fetchRoute(name,true),
+            info: async (name: string)=>this.getInfo(name) as Promise<ItemInfoType>,
+            listItems: async ()=>this.listRoutes() as Promise<Item[]>,
+            getType:()=>'route'
+        })
     }
 
     /*---------------------------------------------------------
@@ -1121,4 +1129,3 @@ class  RouteData {
 }
 
 export default RouteData;
-
