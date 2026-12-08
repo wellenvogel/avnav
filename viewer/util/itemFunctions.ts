@@ -58,6 +58,7 @@ const getDefaultHandler=(type:ItemType):ItemHandler=>{
             })).items || [];
             items.forEach((item:ItemBaseInfoType) => {
                 if (!item) return;
+                item.type=type;
                 item.server = true;
             })
             return items;
@@ -106,7 +107,7 @@ export const listItems = async (type:ItemType) => {
     return rt;
 }
 export const fetchItem = async (item:ItemBaseInfoType) => {
-    if (item?.type) throw new Error("no item def in fetch");
+    if (!item?.type) throw new Error("no item def in fetch");
     if (item.type === 'chart') throw new Error("fetch not supported for charts")
     const data= await findItemHandler(item.type).fetchItem(item.name);
     return data;
@@ -114,7 +115,8 @@ export const fetchItem = async (item:ItemBaseInfoType) => {
 export const fetchItemInfo = async (item:ItemBaseInfoType) => {
     if (!item?.type || ! item?.name) return;
     try {
-        const rt = await findItemHandler(item.type).fetchItem(item.name);
+        const rt = await findItemHandler(item.type).info(item.name);
+        if (rt) rt.type=item.type;
         return rt;
     }catch (e){
         base.log("unable to fetch item info",item,e);
@@ -209,4 +211,3 @@ export const getItemIconProperties=(item:Record<string, any>)=>{
         className: Helper.concatsp('icon',iconClass),
     }
 }
-
