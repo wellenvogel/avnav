@@ -216,7 +216,7 @@ export const EditDialogWithSaveAndDownload=(props:Omit<EditDialogWithSaveProps,'
     const [data,setData]=useState<string>('');
     useEffect(() => {
         fetchItem({type:props.type as ItemType,name:props.fileName})
-            .then((itemData)=>setData(itemData as unknown as string))
+            .then((itemData)=>setData(itemData))
             .catch((e)=>Toast(e));
     }, [props.fileName,props.type]);
     return <EditDialogWithSave {...props} data={data}/>

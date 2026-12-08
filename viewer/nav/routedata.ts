@@ -17,7 +17,7 @@ import LocalStorage, {STORAGE_NAMES} from '../util/localStorageManager';
 import LatLon from 'geodesy/latlon-spherical';
 
 import {valueof} from "../api/tshelper";
-import {Item, ItemInfoType, registerItemHandler} from "../util/itemFunctions";
+import {ItemBaseInfoType, ItemInfoType, registerItemHandler} from "../util/itemFunctions";
 
 
 const activeRoute=new RoutEdit(RoutEdit.MODES.ACTIVE);
@@ -231,7 +231,7 @@ class  RouteData {
         registerItemHandler({
             fetchItem: async (name: string)=>this.fetchRoute(name,true),
             info: async (name: string)=>this.getInfo(name) as Promise<ItemInfoType>,
-            listItems: async ()=>this.listRoutes() as Promise<Item[]>,
+            listItems: async ()=>this.listRoutes() as Promise<ItemBaseInfoType[]>,
             getType:()=>'route'
         })
     }

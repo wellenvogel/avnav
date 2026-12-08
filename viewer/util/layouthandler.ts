@@ -10,7 +10,7 @@ import defaultLayout from '../layout/default.json';
 import cloneDeep from "clone-deep";
 import {buildButtonStyles, getav} from "./helper";
 import {PAGEIDS, PageType} from "./pageids";
-import {Item, ItemType, registerItemHandler} from "./itemFunctions";
+import {Item, ItemBaseInfoType, ItemType, registerItemHandler} from "./itemFunctions";
 import {LayoutData, LayoutOptions} from "../api/api.interface";
 import {DynamicButtonProps} from "../components/Button.types";
 import {SyntheticEvent} from "react";
@@ -193,7 +193,9 @@ class LayoutLoader{
         this.prefixes={};
         registerItemHandler({
             fetchItem: async (name: string): Promise<Item>=> {
-                return this.loadLayout(name,true)
+                const layout=this.loadLayout(name)
+                if (! layout) return;
+                return JSON.stringify(layout,undefined, 2)
             },
             getType:(): ItemType=> {
                 return LAYOUT_TYPE;
@@ -284,17 +286,13 @@ class LayoutLoader{
     /**
      * loads a layout but still does not activate it
      * @param name
-     * @param opt_raw
      */
-    async loadLayout(name:string,opt_raw?:boolean) {
+    async loadLayout(name:string) {
         if (this.storeLocally) {
             if (!this.temporaryLayouts[name]) {
                 return Promise.reject("layout " + name + " not found");
             } else {
                 const layout = this.temporaryLayouts[name];
-                if (opt_raw){
-                    return Promise.resolve(JSON.stringify(layout,undefined, 2));
-                }
                 return Promise.resolve(layout);
             }
         }
@@ -329,9 +327,6 @@ class LayoutLoader{
             const error = this.checkLayout(layoutJson);
             if (error !== undefined) {
                 throw new Error("layout error: " + error);
-            }
-            if (opt_raw) {
-                return JSON.stringify(layoutJson, undefined, 2);
             }
             return layoutJson;
         }catch (error)
@@ -411,12 +406,12 @@ class LayoutLoader{
         return;
     }
 
-    async listLayouts():Promise<Item[]> {
+    async listLayouts():Promise<ItemBaseInfoType[]> {
         const activeLayout = globalStore.getData(keys.properties.layoutName);
         if (this.storeLocally) {
             const rt = [];
             for (const k in this.temporaryLayouts) {
-                const item:Item = {
+                const item:ItemBaseInfoType = {
                     name: k,
                     type: 'layout',
                     server: false,

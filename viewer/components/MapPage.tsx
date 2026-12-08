@@ -7,7 +7,7 @@
 import Dynamic, {useStore, useStoreState} from '../hoc/Dynamic';
 // @ts-ignore
 import Visible from '../hoc/Visible';
-import ItemList, {Item} from './ItemList';
+import ItemList, {ItemListEntry} from './ItemList';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
 import React, {ReactElement, ReactNode, SyntheticEvent, useCallback, useEffect, useRef, useState} from 'react';
@@ -40,6 +40,7 @@ import {ChartSelectDialog} from "./ChartsSelectDialog";
 import ButtonDefs from "./ButtonDefs";
 import {useTimer} from "../util/UiHelper";
 import {DynamicButtonProps} from "./Button.types";
+import {ItemBaseInfoType} from "../util/itemFunctions";
 
 const INFO_TYPES={
     eula:STORAGE_NAMES.EULAS,
@@ -232,10 +233,6 @@ const MapPage =(iprops:MapPageProps)=>{
         if (globalStore.getData(keys.gui.global.layoutEditing)) return;
         if (sprops.mapEventCallback) return sprops.mapEventCallback(evdata);
     },[sprops.mapEventCallback]);
-    const timer=useTimer((sequence )=>{
-        alignWidgets();
-        timer.startTimer(sequence);
-    },1000,true,true)
     const alignWidgets=()=>{
         if (!bottomRef.current) {
             maxBottomHeightRef.current=0;
@@ -269,6 +266,10 @@ const MapPage =(iprops:MapPageProps)=>{
             }
         }
     }
+    useTimer((sequence ,handler)=>{
+        alignWidgets();
+        handler.startTimer(sequence);
+    },1000,true,true)
     const computeMapBorders=useCallback(()=>{
         maxBottomHeightRef.current=0;
         const borders= {
@@ -313,7 +314,7 @@ const MapPage =(iprops:MapPageProps)=>{
             setLoadingError(error);
             Toast(error)}
         );
-    },[]);
+    },[computeMapBorders]);
     //we rely on map events being only triggered by load map when a promise resolves (i.e. async to this code)
     //this way the order of our effects does not really matter (although the subscribe effect will run AFTER the next one that triggers loadMap) -
     //see https://www.zipy.ai/blog/useeffect-hook-guide#:~:text=React%20determines%20the%20order%20of,they%20appear%20in%20the%20code.
@@ -338,7 +339,7 @@ const MapPage =(iprops:MapPageProps)=>{
             }
         }
         showMap(chartEntry);
-    }, [sprops.sequence]);
+    }, [dialogContext, showMap, sprops.sequence]);
     useEffect(() => {
         mapholder.updateSize();
     }, [sprops.mapFloat,hasAddon]);
@@ -440,12 +441,12 @@ const MapPage =(iprops:MapPageProps)=>{
 
 export const selectChartDialog=(
     dialogCtx:IDialogContext,
-    callback?:(chart:Item)=>void,
+    callback?:(chart:ItemListEntry)=>void,
     infoText?:ReactNode
     )=>{
     const current=mapholder.getCurrentChartEntry()||{};
     dialogCtx.showDialog(()=><ChartSelectDialog
-        resolveFunction={(chartEntry:Item)=>{
+        resolveFunction={(chartEntry:ItemBaseInfoType)=>{
             if (! chartEntry) {
                 return;
             }

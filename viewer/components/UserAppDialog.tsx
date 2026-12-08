@@ -14,7 +14,7 @@ import {checkName, ItemNameDialog} from "./ItemNameDialog";
 // @ts-ignore
 import {createItemActions} from "./FileDialog";
 import {IDialogContext, useDialogContext} from "./DialogContext";
-import {Item} from "../util/itemFunctions";
+import {ItemBaseInfoType} from "../util/itemFunctions";
 import {Value} from "../util/EditableParameter.types";
 import {
     EditableBooleanParameterUI,
@@ -59,9 +59,9 @@ const SelectHtmlDialog=({allowUpload,resolveFunction,current}:SelectHtmlDialogPr
             command:'list'
         })
             .then((data) => {
-                const nuserFiles:Item[] = [];
+                const nuserFiles:ItemBaseInfoType[] = [];
                 if (data.items) {
-                    data.items.forEach((el:Item) => {
+                    data.items.forEach((el:ItemBaseInfoType) => {
                         if (Helper.getExt(el.name) === 'html') {
                             el.label = el.name;
                             el.value = el.url;
@@ -172,7 +172,7 @@ const TranslateUrlDialog=({resolveFunction,current}:TranslateUrlDialogProps)=>{
                     type:'user'
                 });
                 if (data.items) {
-                    data.items.forEach((el:Item) => {
+                    data.items.forEach((el:ItemBaseInfoType) => {
                         if (Helper.getExt(el.name) === 'html') {
                             if (el.url === current) {
                                 dialogContext.closeDialog();
@@ -181,7 +181,7 @@ const TranslateUrlDialog=({resolveFunction,current}:TranslateUrlDialogProps)=>{
                         }
                     });
                 }
-            } catch (error) { /* empty */ }
+            } catch (_error) { /* empty */ }
             dialogContext.closeDialog();
         })();
     }, []);

@@ -55,9 +55,8 @@ import {createItemActions} from './FileDialog';
 import {checkName, ItemNameDialog} from './ItemNameDialog';
 import Formatter from "../util/formatter";
 import LocalStorageManager, {PREFIX_NAMES} from "../util/localStorageManager";
-import {fetchItem, listItems} from "../util/itemFunctions";
+import {fetchItem, ItemBaseInfoType, listItems} from "../util/itemFunctions";
 import {DownloadItemSelectDialog} from "./DownloadItemList";
-import {Item} from "../util/itemFunctions";
 import {LayoutData} from "../api/api.interface";
 import ButtonDefs from "./ButtonDefs";
 import {PropertyType, PropertyValue} from "../util/keys.types";
@@ -595,7 +594,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
     const oldName = actions.nameToBaseName(lastName).replace(/-*[0-9]*$/, '');
     const suffix = Formatter.formatDateTime(new Date()).replace(/[: /]/g, '').replace(/--/g, '');
     let proposedName = oldName + "-" + suffix;
-    const [settingsList,setSettingsList]=useState<Item[]>();
+    const [settingsList,setSettingsList]=useState<ItemBaseInfoType[]>();
     const checkFunction = (newName:string,allowOverwrite?:boolean) => {
         const rs=checkName(newName,undefined,undefined,true,true);
         if (rs && rs.error) return rs;
@@ -610,7 +609,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
     }
     useEffect(()=>{
         listItems('settings')
-            .then((settings:Item[])=>setSettingsList(settings))
+            .then((settings:ItemBaseInfoType[])=>setSettingsList(settings))
             .catch(()=>{})
     },[])
     return <ItemNameDialog
@@ -758,7 +757,7 @@ export const LoadSettingsDialog=(props:LoadSettingsDialogProps) => {
         type={'settings'}
         title={props.title||'Select settings to activate'}
         resolveFunction={
-        async (item:Item)=>{
+        async (item:ItemBaseInfoType)=>{
             try{
                 await loadSettings({name:item.name,scope:item.scope,dialogContext:dialogContext,alwaysDialog:true});
             }catch (e){

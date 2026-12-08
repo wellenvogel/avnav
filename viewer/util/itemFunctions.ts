@@ -22,7 +22,7 @@
  #
  ###############################################################################
  */
-// @ts-ignore
+
 import Requests from "./requests";
 import {SelectListEntry} from "./EditableParameter.types";
 import Helper from "./helper";
@@ -32,14 +32,16 @@ import iconClasses from '../style/icons.less';
 import {injectBaseUrl} from "./windowHelper";
 
 export type ItemType='chart'|'track'|'route'|'layout'|'settings'|'overlay'|'images'|'user'|'plugins';
-export interface Item extends Record<string, any> {
+export interface ItemBaseInfoType extends Record<string, any> {
     type:ItemType;
     name:string;
+    server?:boolean;
 }
-export type ItemInfoType =Item;
+export type ItemInfoType = ItemBaseInfoType
+export type Item=string
 export interface ItemHandler{
     getType:()=>ItemType;
-    listItems:()=>Promise<Item[]>;
+    listItems:()=>Promise<ItemBaseInfoType[]>;
     fetchItem:(name:string)=>Promise<Item>;
     info:(name:string)=>Promise<ItemInfoType>;
 }
@@ -49,12 +51,12 @@ const itemHandler:Partial<Record<ItemType,ItemHandler>> = {
 const getDefaultHandler=(type:ItemType):ItemHandler=>{
     return  {
         getType: () => undefined,
-        listItems: async (): Promise<Item[]>=> {
+        listItems: async ()=> {
             const items = (await Requests.getJson({
                 type: type,
                 command: 'list'
             })).items || [];
-            items.forEach((item:Item) => {
+            items.forEach((item:ItemBaseInfoType) => {
                 if (!item) return;
                 item.server = true;
             })
@@ -66,7 +68,7 @@ const getDefaultHandler=(type:ItemType):ItemHandler=>{
                 command: 'download',
                 name:name
             }));
-            return data as any as Item;
+            return data ;
         },
         info: async (name: string): Promise<ItemInfoType> =>{
             const res = await Requests.getJson({
@@ -93,7 +95,7 @@ const findItemHandler=(type:ItemType)=>{
 export const listItems = async (type:ItemType) => {
     const items=await findItemHandler(type).listItems();
     if (! items) return [];
-    const rt:Item[]=[];
+    const rt:ItemBaseInfoType[]=[];
     if (items){
         for (const i in items){
             if (!items[i]) continue;
@@ -103,28 +105,23 @@ export const listItems = async (type:ItemType) => {
     }
     return rt;
 }
-export const fetchItem = async (item:Item) => {
+export const fetchItem = async (item:ItemBaseInfoType) => {
     if (item?.type) throw new Error("no item def in fetch");
     if (item.type === 'chart') throw new Error("fetch not supported for charts")
     const data= await findItemHandler(item.type).fetchItem(item.name);
-    data.type=item.type;
     return data;
 }
-export const fetchItemInfo = async (item:Item) => {
+export const fetchItemInfo = async (item:ItemBaseInfoType) => {
     if (!item?.type || ! item?.name) return;
     try {
         const rt = await findItemHandler(item.type).fetchItem(item.name);
-        if (rt) {
-            rt.type = item.type;
-            rt.name = item.name;
-        }
         return rt;
     }catch (e){
         base.log("unable to fetch item info",item,e);
     }
 
 }
-export const itemListToSelectList = (itemList:Item[], opt_selected?:string,opt_filter?:(item:Item)=>boolean) => {
+export const itemListToSelectList = (itemList:ItemBaseInfoType[], opt_selected?:string,opt_filter?:(item:ItemBaseInfoType)=>boolean) => {
     const rt:SelectListEntry[] = [];
     if (!itemList) return rt;
     itemList.forEach(item => {

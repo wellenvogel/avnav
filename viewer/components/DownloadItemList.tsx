@@ -26,7 +26,7 @@
 // @ts-ignore
 import {Action, createItemActions, FileDialog, ItemActions} from "./FileDialog";
 import Helper, {avitem, concatsp, setav} from "../util/helper";
-import React, {ReactElement, ReactNode, useCallback, useEffect, useRef, useState} from "react";
+import React, {ReactElement, ReactNode, useCallback, useEffect, useMemo, useRef, useState} from "react";
 // @ts-ignore
 import {DEFAULT_OVERLAY_CHARTENTRY} from "./EditOverlaysDialog";
 import Toast from "./Toast";
@@ -38,7 +38,7 @@ import ItemList from "./ItemList";
 import UploadHandler from "./UploadHandler";
 import Button, {ButtonLongText, buttonVisibleAndDisabled} from "./Button";
 import keys from "../util/keys";
-import {getItemIconProperties, Item, ItemType, listItems} from "../util/itemFunctions";
+import {getItemIconProperties, Item, ItemBaseInfoType, ItemType, listItems} from "../util/itemFunctions";
 import {CustomSyntheticEvent, useStateRef, useTimer} from "../util/UiHelper";
 import {ListItem, ListMainSlot, ListSlot} from "./ListItems";
 import {Icon,iconClasses} from "./Icons";
@@ -66,13 +66,13 @@ export const DownloadItemInfoMode={
     ALL:2
 }
 
-interface DownloadItemProps extends Item{
+interface DownloadItemProps extends ItemBaseInfoType{
     infoMode:valueof<typeof DownloadItemInfoMode>;
     itemActions:ItemActions;
     className?:string;
     selected?:boolean;
     onClick?:(ev:Event)=>void;
-    itemInfoFunction?:(item:Item)=>ReactElement;
+    itemInfoFunction?:(item:ItemBaseInfoType)=>ReactElement;
 }
 
 const DownloadItem = (props:DownloadItemProps) => {
@@ -123,7 +123,7 @@ export type DownloadItemListProps = {
     selectedName?:string;
     immediateSelect?:boolean; //if set and selectedName is set - immediately call the selectCallback if found
     scrollSelected?:number;  //if != 0 scroll selected item, repeat scroll on change
-    itemInfoFunction?:(item?:Item)=>ReactElement
+    itemInfoFunction?:(item?:ItemBaseInfoType)=>ReactElement
     className?:string
     triggerCreateSequence?:number; //whenever set to != 0 or changed to !=0 a create dialog is triggered
 }
@@ -157,24 +157,24 @@ export const DownloadItemList = (
             }
             initialSelectedNameRef.current=undefined;
         }
-    }, [type])
-    const timer=useTimer((seq)=>{
+    }, [dialogContext, history, selectCallback, type])
+    useTimer((seq,handler)=>{
        readItems().then(() => {
-           timer.startTimer(seq);
+           handler.startTimer(seq);
         }, () => {})
     },autoreload,!!autoreload);
     useEffect(() => {
         readItems().then(() => {
         }, (err) => Toast(err));
-    }, [type,autoreload])
-    if (!itemActions) itemActions = createItemActions(type);
-    const item=useCallback((props:Item)=>{
+    }, [type, autoreload, readItems])
+    const usedItemActions=useMemo(()=>itemActions || createItemActions(type),[type, itemActions]);
+    const item=useCallback((props:ItemBaseInfoType)=>{
         return <DownloadItem {...props} infoMode={infoMode}
-                             itemActions={itemActions} itemInfoFunction={itemInfoFunction}/>
-    },[itemActions,infoMode,itemInfoFunction]);
-    const createAction=itemActions.getCreateAction().copy({
-        checkName:(name:string,_itemList:Item[],accessor:(item:Item)=>string)=>{
-            const rs=itemActions.show({name:name,type:type});
+                             itemActions={usedItemActions} itemInfoFunction={itemInfoFunction}/>
+    },[usedItemActions,infoMode,itemInfoFunction]);
+    const createAction=usedItemActions.getCreateAction().copy({
+        checkName:(name:string,_itemList:Item[],accessor:(item:ItemBaseInfoType)=>string)=>{
+            const rs=usedItemActions.show({name:name,type:type});
             if (rs !== true){
                 if (typeof(rs) === 'string'){
                     return {
@@ -218,10 +218,10 @@ export const DownloadItemList = (
             }
         }
     })
-    const uploadAction = itemActions.getUploadAction();
+    const uploadAction = usedItemActions.getUploadAction();
     const displayList=[];
     (items||[]).forEach((item) => {
-        if (itemActions.show(item) === true){
+        if (usedItemActions.show(item) === true){
             displayList.push(item);
         }
     });
@@ -246,7 +246,7 @@ export const DownloadItemList = (
     }, [triggerCreateSequence]);
     return <React.Fragment>
         <ItemList
-            keyFunction={(item:Item)=>item.name}
+            keyFunction={(item:ItemBaseInfoType)=>item.name}
             className={Helper.concatsp('DownloadItemList',className)}
             itemClass={item}
             scrollable={true}
@@ -311,7 +311,7 @@ export interface DownloadItemSelectDialogProps{
     title?:ReactNode,
     selectedName?:string,
     immediateSelect?:boolean,
-    resolveFunction:((item:Item)=>void)|((item:Item)=>Promise<void>)
+    resolveFunction:((item:ItemBaseInfoType)=>void)|((item:ItemBaseInfoType)=>Promise<void>)
 }
 
 export const DownloadItemSelectDialog = (props:DownloadItemSelectDialogProps)=> {

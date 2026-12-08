@@ -2,7 +2,7 @@
  * Created by andreas on 02.05.14.
  */
 
-import ItemList, {Item} from '../components/ItemList';
+import ItemList, {ItemListEntry} from '../components/ItemList';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
 import React from 'react';
@@ -46,8 +46,8 @@ const AddressPage = (props: PageProps) => {
         },
     ];
 
-    const timer = useTimer(
-        (seq: number) => {
+    useTimer(
+        (seq: number,handler) => {
             Requests.getJson({
                 request: 'api',
                 type: 'config',
@@ -65,10 +65,10 @@ const AddressPage = (props: PageProps) => {
                         });
                     }
                     setAddresses(list);
-                    timer.startTimer(seq);
+                    handler.startTimer(seq);
                 },
                 () => {
-                    timer.startTimer(seq)
+                    handler.startTimer(seq)
                 }
             )
         },
@@ -76,7 +76,7 @@ const AddressPage = (props: PageProps) => {
         true,
         true
     )
-    const itemList: Item[] = [];
+    const itemList: ItemListEntry[] = [];
     for (const addr of addresses) {
         itemList.push({name: addr, value: addr});
     }

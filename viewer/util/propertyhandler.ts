@@ -17,7 +17,7 @@ import tinycolor from 'tinycolor2';
 import {numericEnumValues} from "../api/tshelper";
 import {PropertyType, PropertyValue} from "./keys.types";
 import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
-import {Item, ItemType, registerItemHandler} from "./itemFunctions";
+import {ItemType, registerItemHandler} from "./itemFunctions";
 
 export interface SavedSettingsData{
     settingsVersion:number|string;
@@ -80,7 +80,7 @@ class PropertyHandler {
                     type:SETTINGS_TYPE,
                     command:'download',
                     name:name
-                }) as unknown as Promise<Item>
+                })
             },
             getType(): ItemType {
                 return SETTINGS_TYPE;
