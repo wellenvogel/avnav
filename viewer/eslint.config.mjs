@@ -38,5 +38,11 @@ export default defineConfig([
             'react-hooks/refs':'warn'
         }
     },
+    {
+        files: ['tests/**/*.{ts,tsx}'],
+        rules: {
+            'no-unused-vars': 'off',
+            '@typescript-eslint/no-unused-vars': 'off',
+        },
+    },
 ]);
-

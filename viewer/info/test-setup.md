@@ -43,6 +43,8 @@ Tests can use `@/` to import from the viewer root; this alias is configured
 only for tests. Application sources must use relative imports. The main
 TypeScript configuration excludes `tests`; type-check them separately with
 `npx tsc --noEmit -p tests/tsconfig.json`.
+The test configuration permits implicit `any` and unused locals and parameters;
+ESLint also permits unused variables in tests. Application settings are unchanged.
 
 ## Import tree and global usage hints
 
