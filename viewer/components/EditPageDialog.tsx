@@ -40,24 +40,24 @@ const OPTION_COMBINATIONS:OptionCombination[] = [
 ];
 
 
-const writeToLayoutHandler=(page:string,panel:string,combinations:OptionCombination[],checkOnly?:boolean):boolean => {
+const writeToLayoutHandler=(handler:typeof LayoutHandler,page:string,panel:string,combinations:OptionCombination[],checkOnly?:boolean):boolean => {
     if (! combinations) return false;
     //1.find if we have changes
     if (checkOnly) {
         for (const combination of combinations) {
-            const panelName = LayoutHandler.getPanelNameForCombination(panel, combination.options)
-            const data = LayoutHandler.getDirectPanelData(page, panelName);
+            const panelName = handler.getPanelNameForCombination(panel, combination.options)
+            const data = handler.getDirectPanelData(page, panelName);
             const hasChanges = !!data !== combination.active;
             if (hasChanges) return true;
         }
         return false;
     }
     for (const combination of combinations) {
-        const panelName = LayoutHandler.getPanelNameForCombination(panel, combination.options)
+        const panelName = handler.getPanelNameForCombination(panel, combination.options)
         if (!combination.active) {
-            LayoutHandler.removePanel(page, panelName);
+            handler.removePanel(page, panelName);
         } else {
-            LayoutHandler.getDirectPanelData(page, panelName, true);
+            handler.getDirectPanelData(page, panelName, true);
         }
     }
     return false;
@@ -275,7 +275,7 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
                             let hasChanges=false;
                             for (const pn in panelList){
                                 const panel=panelList[pn];
-                                hasChanges=writeToLayoutHandler(pageName,panel.name,panel.combinations,true);
+                                hasChanges=writeToLayoutHandler(LayoutHandler, pageName,panel.name,panel.combinations,true);
                                 if (hasChanges)break;
                             }
                             if (! hasChanges){
@@ -285,13 +285,12 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
                                 }
                             }
                             if (hasChanges) {
-                                LayoutHandler.withTransaction(props.page,
+                                LayoutHandler.withConfigTransaction(props.page,
                                     (handler)=>{
-                                        handler.savePanelConfig(props.page);
                                         for (const pn in panelList){
                                             const panel=panelList[pn];
-                                            writeToLayoutHandler(pageName,panel.name,panel.combinations);
-                                            LayoutHandler.setTemporaryOptionValues(currentOptions);
+                                            writeToLayoutHandler(handler,pageName,panel.name,panel.combinations);
+                                            handler.setTemporaryOptionValues(currentOptions);
                                         }
                                         return true;
                                     })

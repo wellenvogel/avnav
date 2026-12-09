@@ -1271,6 +1271,13 @@ class LayoutHandler implements ActionHandler{
         return rt;
     }
 
+    withConfigTransaction(pageWithOptions:LayoutPage, callback:(handler:LayoutHandler)=>boolean){
+        this.withTransaction(pageWithOptions,(handler)=>{
+            handler.savePanelConfig(pageWithOptions);
+            return callback(handler);
+        })
+    }
+
     revertButtonDef():DynamicButtonProps{
         const rt:DynamicButtonProps={
             ...ButtonDefs.RevertLayout,

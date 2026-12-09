@@ -299,7 +299,68 @@ describe("LayoutHandler", () => {
             expect(layoutHandler.revertAction(pageCallback)).toBe(false);
             expect(pageCallback).toHaveBeenCalledTimes(2);
         });
-        test.todo("add a panel for small and revert this")
-        test.todo("remove a panel for small_anchor and revert this")
+        test("adds a small panel and reverts the panel configuration and options", () => {
+            layoutHandler.startEditing("user.test");
+            layoutHandler.setTemporaryOptionValues({small: false, anchor: false});
+            const pageCallback = vi.fn();
+            const originalPanels = layoutHandler.getPagePanels("page1");
+
+            expect(layoutHandler.getDirectPanelData("page1", "side_small")).toBeUndefined();
+            layoutHandler.withConfigTransaction("page1", (handler) => {
+                handler.getDirectPanelData("page1", "side_small", true);
+                handler.setTemporaryOptionValues({small: true});
+                return true;
+            });
+
+            expect(layoutHandler.getPagePanels("page1")).toEqual([...originalPanels, "side_small"]);
+            expect(layoutHandler.getPanelData("page1", "side", {small: true})).toEqual({
+                name: "side_small", combination: [LAYOUT_OPTIONS.SMALL], list: []
+            });
+            expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: true, anchor: false});
+            expect(layoutHandler.hasRevertableActions()).toBe(true);
+            expect(layoutHandler.revertAction(pageCallback)).toBe(true);
+            expect(layoutHandler.getPagePanels("page1")).toEqual(originalPanels);
+            expect(layoutHandler.getDirectPanelData("page1", "side_small")).toBeUndefined();
+            expect(layoutHandler.getPanelData("page1", "side", {small: true})).toEqual({
+                name: "side", combination: [], list: [{name: "side"}]
+            });
+            expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: false, anchor: false});
+            expect(layoutHandler.hasRevertableActions()).toBe(false);
+            expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: "page1"});
+        });
+
+        test("removes a small_anchor panel and restores its contents and options on revert", () => {
+            layoutHandler.startEditing("user.test");
+            layoutHandler.setTemporaryOptionValues({small: true, anchor: true});
+            const pageCallback = vi.fn();
+            const originalPanels = layoutHandler.getPagePanels("page1");
+
+            layoutHandler.withConfigTransaction("page1", (handler) => {
+                expect(handler.removePanel("page1", "main_small_anchor")).toBe(true);
+                handler.setTemporaryOptionValues({small: false, anchor: false});
+                return true;
+            });
+
+            expect(layoutHandler.getPagePanels("page1")).toEqual(
+                originalPanels.filter((panel) => panel !== "main_small_anchor")
+            );
+            expect(layoutHandler.getDirectPanelData("page1", "main_small_anchor")).toBeUndefined();
+            expect(layoutHandler.getPanelData("page1", "main", {small: true, anchor: true})).toEqual({
+                name: "main_anchor", combination: [LAYOUT_OPTIONS.ANCHOR], list: [{name: "anchor"}]
+            });
+            expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: false, anchor: false});
+            expect(layoutHandler.hasRevertableActions()).toBe(true);
+
+            expect(layoutHandler.revertAction(pageCallback)).toBe(true);
+            expect(layoutHandler.getPagePanels("page1")).toEqual(originalPanels);
+            expect(layoutHandler.getPanelData("page1", "main", {small: true, anchor: true})).toEqual({
+                name: "main_small_anchor",
+                combination: [LAYOUT_OPTIONS.SMALL, LAYOUT_OPTIONS.ANCHOR],
+                list: [{name: "small+anchor"}]
+            });
+            expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: true, anchor: true});
+            expect(layoutHandler.hasRevertableActions()).toBe(false);
+            expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: "page1"});
+        });
     })
 });
