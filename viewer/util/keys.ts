@@ -641,8 +641,9 @@ export const KeyHelper = {
      * return all the keys as an array of strings
      * the input can be any type that can be used in store functions
      * @param keyObject
+     * @param expandKeyNode if false just return the keyNode path
      */
-    flattenedKeys:(keyObject:any):string[]=>{
+    flattenedKeys:(keyObject:any,expandKeyNode:boolean=true):string[]=>{
         if (typeof keyObject === 'string') return [keyObject]; //fast path
         let rt:string[]=[];
         if (keyObject instanceof Array) {
@@ -652,7 +653,7 @@ export const KeyHelper = {
             return rt
         }
         if (typeof(keyObject) === 'object'){
-            if ('__path' in keyObject){
+            if ('__path' in keyObject && ! expandKeyNode){
                 //KeyNode
                 rt.push(KeyHelper.keyNodeToString(keyObject))
                 return rt;

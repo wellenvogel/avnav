@@ -1,5 +1,7 @@
 import {beforeAll, beforeEach, describe, expect, test, vi} from "vitest";
 import layoutHandler, {ADD_MODES,LAYOUT_OPTIONS} from "@/util/layouthandler";
+import globalstore from "@/util/globalstore";
+import keys from "@/util/keys";
 
 
 const createLayout = () => ({
@@ -169,6 +171,7 @@ describe("LayoutHandler", () => {
     describe("edit functions", () => {
         beforeEach(() => {
             layoutHandler.setLayoutAndName(createLayout(), "user.test", true);
+            globalstore["clear"](true)
         });
 
         test("allows editing only for user layout names", () => {
@@ -232,20 +235,24 @@ describe("LayoutHandler", () => {
         });
 
         test("treats identical source and target move as a no-op", () => {
-            expect(layoutHandler.moveItem("page1", "main", 0, 0)).toBe(true);
+            expect(layoutHandler.withTransaction('page1',()=>{
+                return layoutHandler.moveItem("page1", "main", 0, 0)
+            })).toBe(false);
             expect(layoutHandler.getDirectPanelData("page1", "main")?.map((item) => item.name)).toEqual(["base", "second"]);
         });
         test("delete an item from a panel and revert this", () => {
             layoutHandler.startEditing("user.test");
             const pageCallback = vi.fn();
-
+            const storeCallback= vi.fn();
+            globalstore.register(storeCallback,keys.gui.global.layoutReverts);
             expect(layoutHandler.withTransaction("page1", (handler) =>
                 handler.replaceItem("page1", "main", 0, undefined)
             )).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([{name: "second"}]);
             expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([{name: "side"}]);
             expect(layoutHandler.hasRevertableActions()).toBe(true);
-
+            expect(storeCallback).toHaveBeenCalledExactlyOnceWith([keys.gui.global.layoutReverts])
+            expect(globalstore.getData(keys.gui.global.layoutReverts)).toEqual(1);
             expect(layoutHandler.revertAction(pageCallback)).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([
                 {name: "base"}, {name: "second"}
@@ -254,6 +261,8 @@ describe("LayoutHandler", () => {
             expect(layoutHandler.hasRevertableActions()).toBe(false);
             expect(pageCallback).toHaveBeenCalledTimes(1);
             expect(pageCallback).toHaveBeenCalledWith({location: "page1"});
+            expect(storeCallback).toHaveBeenCalledTimes(2)
+            expect(globalstore.getData(keys.gui.global.layoutReverts)).toEqual(0)
         });
 
         test("add an item, move it to another panel at the end and revert the steps one by one", () => {
@@ -306,7 +315,7 @@ describe("LayoutHandler", () => {
             const originalPanels = layoutHandler.getPagePanels("page1");
 
             expect(layoutHandler.getDirectPanelData("page1", "side_small")).toBeUndefined();
-            layoutHandler.withConfigTransaction("page1", (handler) => {
+            layoutHandler.withTransaction("page1", (handler) => {
                 handler.getDirectPanelData("page1", "side_small", true);
                 handler.setTemporaryOptionValues({small: true});
                 return true;
@@ -335,7 +344,7 @@ describe("LayoutHandler", () => {
             const pageCallback = vi.fn();
             const originalPanels = layoutHandler.getPagePanels("page1");
 
-            layoutHandler.withConfigTransaction("page1", (handler) => {
+            layoutHandler.withTransaction("page1", (handler) => {
                 expect(handler.removePanel("page1", "main_small_anchor")).toBe(true);
                 handler.setTemporaryOptionValues({small: false, anchor: false});
                 return true;
@@ -367,16 +376,14 @@ describe("LayoutHandler", () => {
             const PAGE="page1"
             layoutHandler.setTemporaryOptionValues({small: true, anchor: true});
             const pageCallback = vi.fn();
-            const originalOptions={buttons:{}}
+            const originalOptions=layoutHandler.getLayoutOptions()
             const updatedOptions={buttons:{
                 button1:{
                     name:'button1'
                 }
                 }}
-            layoutHandler.updateLayoutOtions(originalOptions)
-            expect(layoutHandler.getLayoutOptions()).toEqual(originalOptions);
-            layoutHandler.withConfigTransaction(PAGE,(handler)=>{
-                handler.updateLayoutOtions({...originalOptions,...updatedOptions});
+            layoutHandler.withTransaction(PAGE,(handler)=>{
+                handler.updateLayoutOptions({...originalOptions,...updatedOptions});
                 return true;
             })
             expect(layoutHandler.getLayoutOptions()).toEqual({...originalOptions,...updatedOptions});
@@ -385,6 +392,61 @@ describe("LayoutHandler", () => {
             expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: PAGE});
             expect(layoutHandler.getLayoutOptions()).toEqual(originalOptions);
         })
+
+        test("updates CSS in a transaction and restores the original stylesheet on revert", () => {
+            const originalCss = ".test-widget { color: red; }";
+            const updatedCss = ".test-widget { color: blue; }";
+            layoutHandler.setLayoutAndName({...createLayout(), css: originalCss}, "user.test", true);
+            layoutHandler.startEditing("user.test");
+            const pageCallback = vi.fn();
+
+            expect(layoutHandler.getCss()).toBe(originalCss);
+            expect(document.querySelector("#layoutStyle")?.textContent).toBe(originalCss);
+            expect(layoutHandler.withTransaction("page1", (handler) => handler.updateCss(updatedCss))).toBe(true);
+            expect(layoutHandler.getCss()).toBe(updatedCss);
+            expect(document.querySelector("#layoutStyle")?.textContent).toBe(updatedCss);
+            expect(layoutHandler.hasRevertableActions()).toBe(true);
+            expect(globalstore.getData(keys.gui.global.layoutReverts)).toBe(1);
+
+            expect(layoutHandler.revertAction(pageCallback)).toBe(true);
+            expect(layoutHandler.getCss()).toBe(originalCss);
+            expect(document.querySelector("#layoutStyle")?.textContent).toBe(originalCss);
+            expect(layoutHandler.hasRevertableActions()).toBe(false);
+            expect(globalstore.getData(keys.gui.global.layoutReverts)).toBe(0);
+            expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: "page1"});
+        });
+
+        test("updates layout properties in a transaction and restores them on revert", () => {
+            const originalProperties = {
+                [keys.properties.dashboardNum]: 3,
+                [keys.properties.baseFontSize]: 14,
+                [keys.properties.layers.ais]: true
+            };
+            const updatedProperties = {
+                [keys.properties.dashboardNum]: 5,
+                [keys.properties.widgetFontSize]: 18,
+                [keys.properties.layers.ais]: false
+            };
+            layoutHandler.setLayoutAndName({...createLayout(), properties: originalProperties}, "user.test", true);
+            layoutHandler.startEditing("user.test");
+            const pageCallback = vi.fn();
+
+            expect(layoutHandler.getLayoutProperties()).toEqual(originalProperties);
+            expect(Object.keys(layoutHandler.getAllowedLayoutProperties())).not.toContain(keys.properties.layoutName);
+            expect(layoutHandler.withTransaction("page1", (handler) => {
+                handler.updateLayoutProperties(updatedProperties);
+                return true;
+            })).toBe(true);
+            expect(layoutHandler.getLayoutProperties()).toEqual(updatedProperties);
+            expect(layoutHandler.hasRevertableActions()).toBe(true);
+            expect(globalstore.getData(keys.gui.global.layoutReverts)).toBe(1);
+
+            expect(layoutHandler.revertAction(pageCallback)).toBe(true);
+            expect(layoutHandler.getLayoutProperties()).toEqual(originalProperties);
+            expect(layoutHandler.hasRevertableActions()).toBe(false);
+            expect(globalstore.getData(keys.gui.global.layoutReverts)).toBe(0);
+            expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: "page1"});
+        });
 
     })
 });

@@ -79,6 +79,19 @@ describe('keys', () => {
             const res=KeyHelper.flattenedKeys(storeKeys);
             expect(res).toEqual(['properties.baseFontSize','properties.alarmVolume']);
         })
+        test("flattenedKeys keyNode expand",()=>{
+            const storeKeys=keys.properties;
+            const res=KeyHelper.flattenedKeys(storeKeys);
+            expect(res).toContain('properties.baseFontSize');
+            expect(res).toContain('properties.alarmVolume');
+            expect(res).toContain('properties.layers.ais')
+        })
+        test("flattenedKeys keyNode noexpand",()=>{
+            const storeKeys=keys.properties;
+            const res=KeyHelper.flattenedKeys(storeKeys,false);
+            expect(res).toEqual(['properties']);
+
+        })
         test("flattenedKeys array",()=>{
             const storeKeys=[keys.properties.baseFontSize,keys.properties.alarmVolume];
             const res=KeyHelper.flattenedKeys(storeKeys);

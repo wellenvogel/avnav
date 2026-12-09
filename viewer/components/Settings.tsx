@@ -63,6 +63,7 @@ import {PropertyType, PropertyValue} from "../util/keys.types";
 import {Properties, SelectListEntry, Value, Values} from "../util/EditableParameter.types";
 import {ButtonEvent} from "./Button.types";
 import {importSettings, uploadSettingsData, verifySettingsData } from "../util/settingshelper";
+import {useHistory} from "./HistoryProvider";
 
 export interface SettingsDefinition extends Omit<Property,'isSplit'>{
     name:string;
@@ -348,6 +349,7 @@ export const EditSettingsCategory=(props:EditSettingsCategoryProps)=>{
     const layoutValues=useStateObject(initialLayoutValues);
     const layoutEditing=LayoutHandler.isEditing();
     const dialogContext=useDialogContext();
+    const history=useHistory();
     const setValue=useCallback((name:string,value:PropertyValue,forLayout:boolean)=>{
         if (forLayout){
             if (value === undefined) layoutValues.deleteValue(name);
@@ -420,7 +422,10 @@ export const EditSettingsCategory=(props:EditSettingsCategoryProps)=>{
                 DBOk(()=>{
                     if (layoutEditing){
                         if (layoutValues.isChanged()){
-                            LayoutHandler.updateLayoutProperties(layoutValues.getState(true));
+                            LayoutHandler.withTransaction(history.currentLocation(),()=> {
+                                LayoutHandler.updateLayoutProperties(layoutValues.getState(true));
+                                return true;
+                            })
                         }
                     }
                     else{

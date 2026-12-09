@@ -152,7 +152,10 @@ const SettingsPage = (props:Partial<PageBaseProps>) => {
                         />)
                     if (!ok) return;
                     if (layoutEditing) {
-                        layouthandler.updateLayoutProperties({})
+                        layouthandler.withTransaction(history.currentLocation(),()=>{
+                            layouthandler.updateLayoutProperties({})
+                            return true
+                        })
                     }
                     else{
                         const layout=layouthandler.getName();

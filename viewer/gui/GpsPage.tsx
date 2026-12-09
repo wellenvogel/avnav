@@ -280,7 +280,7 @@ const GpsPage = (props:Partial<PageProps>) => {
                         buttons:{}
                     }
                     newOptions.buttons[pageButton.name] = nv;
-                    layouthandler.updateLayoutOtions(newOptions);
+                    return layouthandler.updateLayoutOptions(newOptions);
                 }}
                 parameters={editPageparameters}
                 />)

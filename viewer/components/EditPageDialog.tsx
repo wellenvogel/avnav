@@ -144,7 +144,7 @@ export interface EditPageDialogProps{
     handledOptions?: LAYOUT_OPTIONS[],
     parameters?: TEditableParameterUI[],
     pvalues?:Record<string, any>,
-    updateValues?:(values:Record<string, any>) => void,
+    updateValues?:(values:Record<string, any>) => boolean,
 };
 
 const buildHelp=(options:LAYOUT_OPTIONS[])=>{
@@ -272,30 +272,23 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
                     <DB {...ButtonDefs.DBCancel}/>
                     <DB {...ButtonDefs.DBOk}
                         onClick={()=>{
-                            let hasChanges=false;
-                            for (const pn in panelList){
-                                const panel=panelList[pn];
-                                hasChanges=writeToLayoutHandler(LayoutHandler, pageName,panel.name,panel.combinations,true);
-                                if (hasChanges)break;
-                            }
-                            if (! hasChanges){
-                                const oldOptions=LayoutHandler.getOptionValues(props.handledOptions);
-                                if (! shallowEqual(oldOptions,currentOptions)){
-                                    hasChanges=true;
-                                }
-                            }
-                            if (hasChanges) {
-                                LayoutHandler.withConfigTransaction(props.page,
+                            LayoutHandler.withTransaction(props.page,
                                     (handler)=>{
+                                        let hasChanges=false;
                                         for (const pn in panelList){
                                             const panel=panelList[pn];
-                                            writeToLayoutHandler(handler,pageName,panel.name,panel.combinations);
-                                            handler.setTemporaryOptionValues(currentOptions);
+                                            hasChanges ||= writeToLayoutHandler(handler,pageName,panel.name,panel.combinations);
                                         }
-                                        return true;
+                                        if (props.updateValues) hasChanges ||=props.updateValues(values);
+                                        if (! hasChanges){
+                                            const oldOptions=LayoutHandler.getOptionValues(props.handledOptions);
+                                            if (! shallowEqual(oldOptions,currentOptions)){
+                                                hasChanges=true;
+                                                handler.setTemporaryOptionValues(currentOptions);
+                                            }
+                                        }
+                                        return hasChanges;
                                     })
-                            }
-                            if (props.updateValues) props.updateValues(values);
                     }}
                         disabled={!dataValid}
                     />

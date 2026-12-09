@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test, vi} from "vitest";
 import Store, {type UpdateCallback} from "@/util/store";
+import keys from "@/util/keys";
 
 describe("Store", () => {
     let store: Store;
@@ -62,6 +63,13 @@ describe("Store", () => {
             store.storeData("heading", 180);
             expect(callback).toHaveBeenCalledOnce();
         });
+        test("register a prefix callback",()=>{
+            const callback=vi.fn();
+            expect(store.register(callback,keys.properties)).toBe(callback);
+            store.storeData(keys.properties.alarmVolume,100)
+            store.storeData(keys.nav.gps.lat,1000);
+            expect(callback).toHaveBeenCalledExactlyOnceWith([keys.properties.alarmVolume]);
+        })
 
     });
 

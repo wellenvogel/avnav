@@ -20,6 +20,7 @@ import ButtonDefs from "../components/ButtonDefs";
 import {PropertyValue} from "./keys.types";
 import {valueof} from "../api/tshelper";
 import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
+import {shallowEqual} from "shallow-equal";
 
 export enum ACTIONS {
     ACTION_MOVE = 1,
@@ -645,25 +646,34 @@ class LayoutHandler{
     }
     updateCss(css:string){
         if (! this.layout) return;
+        const changes=(css != this.layout.css)
         this.layout.css=css;
         this._setLayout(this.layout);
+        return changes;
     }
     getLayoutOptions():LayoutOptions{
         if (! this.layout) return;
         return cloneDeep(this.layout.options);
     }
-    updateLayoutOtions(options:LayoutOptions):boolean{
+    updateLayoutOptions(options:LayoutOptions):boolean{
         if (! this.layout) return;
         if (! options) return;
         if (! this.layout.options) this.layout.options={};
         const buttons=options?.buttons;
+        let isChanged=false;
         if (buttons && typeof buttons == 'object'){
-            if (! this.layout.options.buttons) this.layout.options.buttons={};
+            const newButtons= cloneDeep(this.layout.options?.buttons||{});
             for (const k in buttons){
-                this.layout.options.buttons[k] = {... this.layout.options.buttons[k],...buttons[k]};
+                const value={... newButtons[k],...buttons[k]};
+                isChanged=!shallowEqual(value,newButtons[k])
+                newButtons[k] = value
+            }
+            if (isChanged) {
+                this.layout.options.buttons = newButtons
+                this._setLayout(this.layout);
             }
         }
-        this._setLayout(this.layout);
+        return isChanged;
     }
     hasLoaded(layoutName:string){
         if (this.name !== layoutName)return false;
@@ -868,10 +878,12 @@ class LayoutHandler{
             if ((! opt_add) || (! this.isEditing())) return ;
             panelData=[];
             pageData[panel]=panelData;
+            this.incrementSequence()
         }
         if (this._isHiddenPanel(page,panel)){
             if (!opt_add) return;
             this._setHiddenPanel(page,panel,false);
+            this.incrementSequence()
         }
         for (let i=0;i<panelParts.sub.length;i++){
             const item=panelData[panelParts.sub[i]];
@@ -1004,7 +1016,7 @@ class LayoutHandler{
         newIndex:number,
         opt_newPanel?:string){
         base.log("moveItem",pageWithOptions,panel,oldIndex,newIndex,opt_newPanel);
-        if (oldIndex == newIndex && (opt_newPanel === undefined || panel === opt_newPanel)) return true;
+        if (oldIndex == newIndex && (opt_newPanel === undefined || panel === opt_newPanel)) return false;
         if (! this.isEditing()) return false;
         const page=getPagename(pageWithOptions);
         const panelData=this.getDirectPanelData(page,panel);
@@ -1015,29 +1027,6 @@ class LayoutHandler{
         if (opt_newPanel !== undefined && opt_newPanel !== panel){
             newPanelData=this.getDirectPanelData(page,opt_newPanel);
             if (! newPanelData) return false;
-        }
-        //for the fallback we have to recompute panel and indices if the insertion or removal
-        //affects the indices - only if the panels have sub-indices
-        let revertSourcePanel=opt_newPanel||panel;
-        const revertSourceParts=this.splitPanelName(revertSourcePanel);
-        let revertTargetPanel=panel;
-        const revertTargetParts=this.splitPanelName(revertTargetPanel);
-        if (revertTargetParts.panel === revertSourceParts.panel &&
-            revertTargetParts.sub.length !== revertSourceParts.sub.length) {
-            if (revertTargetParts.sub.length > revertSourceParts.sub.length){
-                //in this case the target could be inserted before the original source
-                //so for reverting the source index increases
-                const idx=revertSourceParts.sub.length;
-                if (newIndex <= revertTargetParts.sub[idx]) revertTargetParts.sub[idx]++;
-            }
-            else{
-                //in this case the source panel could be moved to lower if the source
-                //was located before the source panel
-                const idx=revertTargetParts.sub.length;
-                if (oldIndex < revertSourceParts.sub[idx]) revertSourceParts.sub[idx]--;
-            }
-            revertTargetPanel=this.subPanelName(revertTargetParts.panel,revertTargetParts.sub);
-            revertSourcePanel=this.subPanelName(revertSourceParts.panel, revertSourceParts.sub);
         }
         const item=panelData[oldIndex];
         panelData.splice(oldIndex,1);
@@ -1137,16 +1126,6 @@ class LayoutHandler{
         const saveData=this.getDataForSave()
         let rt=false;
         rt=callback(this);
-        if (rt){
-            saveData.page=( typeof pageWithOptions ==='string')?{location:pageWithOptions}:pageWithOptions;
-            this.saveData(saveData);
-        }
-        return rt;
-    }
-
-    withConfigTransaction(pageWithOptions:LayoutPage, callback:(handler:LayoutHandler)=>boolean){
-        const saveData=this.getDataForSave()
-        const rt=callback(this);
         if (rt){
             saveData.page=( typeof pageWithOptions ==='string')?{location:pageWithOptions}:pageWithOptions;
             this.saveData(saveData);

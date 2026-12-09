@@ -123,7 +123,7 @@ class Store {
      * @param ikeys list of keys, can be an object with the values being the keys or a keyNode - registering a prefix
      */
     register(callback:StoreCallback,...ikeys:StoreKeyType[]) {
-        const keys=KeyHelper.flattenedKeys(ikeys)
+        const keys=KeyHelper.flattenedKeys(ikeys,false)
         if (!callback) return;
         if (keys.length < 1) return;
         const idx = this.findCallback(callback);
