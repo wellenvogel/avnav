@@ -4,6 +4,7 @@ import AvnavChartSource from '../map/avnavchartsource';
 import {layerFactory} from '../map/chartlayers';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
+import {encodeUrlForPath} from '../util/requests';
 
 // Run with test/webpack.chart-proxy.js, then open the generated HTML file
 // through a local HTTP server. Requests are intercepted; no chart service is used.
@@ -34,13 +35,13 @@ window.runChartProxyTests = async () => {
                     {parseXmlNode: AvnavChartSource.prototype.parseXmlNode}, options.xml)[0]
                 : options;
             await layer.prepare({...parsed, style: remote}, {});
-            const expected = expectedProxy ? location.origin + '/proxy/' + encodeURIComponent(remote) : remote;
+            const expected = expectedProxy ? location.origin + '/proxy/' + encodeUrlForPath(remote) : remote;
             if (fetched.length !== 1 || fetched[0] !== expected) {
                 throw new Error(`${name}: expected ${expected}, got ${fetched}`);
             }
-            const tile = 'https://charts.example/0/0/0.pbf';
+            const tile = 'https://charts.example/0/0/0.pbf?api_key=test&scale=1';
             const translated = layer._translateUrl(tile, true);
-            const expectedTile = expectedProxy ? location.origin + '/proxy/' + encodeURIComponent(tile) : tile;
+            const expectedTile = expectedProxy ? location.origin + '/proxy/' + encodeUrlForPath(tile) : tile;
             if (translated !== expectedTile) throw new Error(`${name}: incorrect tile URL ${translated}`);
             const local = location.origin + '/local/0/0/0.pbf';
             if (layer._translateUrl(local, true) !== local) throw new Error(`${name}: proxied local URL`);

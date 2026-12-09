@@ -1,5 +1,6 @@
 import '../avnav_viewer';
 import {layerFactory} from '../map/chartlayers';
+import {encodeUrlForPath} from '../util/requests';
 
 window.runSpriteTests = async () => {
     const results = [];
@@ -27,7 +28,7 @@ window.runSpriteTests = async () => {
                 if (style.glyphs !== 'https://charts.example/seamap/fonts/{fontstack}/{range}.pbf') throw new Error('glyph placeholders changed');
                 const url = 'https://charts.example/seamap/sprites/base@2x.png';
                 const translated = options.maplibre.transformRequest(url, 'SpriteImage').url;
-                const wanted = useproxy ? location.origin + '/proxy/' + encodeURIComponent(url) : url;
+                const wanted = useproxy ? location.origin + '/proxy/' + encodeUrlForPath(url) : url;
                 if (translated !== wanted) throw new Error('incorrect proxy translation');
                 results.push({name: `${name}, proxy ${useproxy}`, pass: true});
             } catch (e) {
