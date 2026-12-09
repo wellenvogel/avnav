@@ -48,7 +48,7 @@ const clearTimer=()=>{
 const Toast=(html:string|any,time?:number,opt_callback?:()=>void)=>{
     clearTimer();
     if (! time){
-        time=parseInt(globalStore.getData(keys.properties.toastTimeout||15))*1000;
+        time=parseInt(globalStore.getData(keys.properties.toastTimeout,15))*1000;
     }
     globalStore.storeMultiple({
         html:html+"",

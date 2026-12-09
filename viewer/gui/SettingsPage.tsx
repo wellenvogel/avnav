@@ -72,7 +72,7 @@ const SectionList=(props:SectionListProps)=>{
     if (!defaultValues.current) {
         defaultValues.current = {};
         flattenedKeys.current.forEach((key:string) => {
-            const description = KeyHelper.getKeyDescriptions()[key];
+            const description = KeyHelper.getPropertyDescriptions()[key];
             if (description) {
                 defaultValues.current[key] = description.defaultv;
             }
@@ -179,7 +179,7 @@ const SettingsPage = (props:Partial<PageBaseProps>) => {
                         return new LayoutAndName(name,layout);
                     }
                     for (const key in masterValues) {
-                        const description = KeyHelper.getKeyDescriptions()[key];
+                        const description = KeyHelper.getPropertyDescriptions()[key];
                         if (description.type === PropertyType.LAYOUT) {
                             promises.push(loadLayout(masterValues[key] as string));
                         }

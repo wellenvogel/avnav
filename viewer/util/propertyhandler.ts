@@ -45,7 +45,7 @@ class PropertyHandler {
     private vprefixKeys: string[];
     constructor() {
         this.propertyPrefix=KeyHelper.keyNodeToString(keys.properties)+".";
-        this.propertyDescriptions = KeyHelper.getKeyDescriptions(true);
+        this.propertyDescriptions = KeyHelper.getPropertyDescriptions();
         this.getProperties=this.getProperties.bind(this);
         this.saveUserData=this.saveUserData.bind(this);
         this.getColor=this.getColor.bind(this);
@@ -379,7 +379,7 @@ class PropertyHandler {
             }
             const prefix = "properties.";
             const rt:Record<string,PropertyValue> = {};
-            const descriptions = KeyHelper.getKeyDescriptions(true);
+            const descriptions = KeyHelper.getPropertyDescriptions();
             const promises=[];
             for (const dk in data.properties) {
                 const key = prefix + dk;
@@ -537,7 +537,7 @@ class PropertyHandler {
     }
 
     exportSettings(current?:Record<string,PropertyValue>):SavedSettingsData{
-        const descriptions = KeyHelper.getKeyDescriptions(true);
+        const descriptions = KeyHelper.getPropertyDescriptions();
         const values:Record<string, PropertyValue> = {};
         if (! current) {
             const keys = Object.keys(descriptions);
@@ -577,7 +577,7 @@ class PropertyHandler {
             return Promise.reject("missing or invalid properties");
         }
         const newValues = propertyData.properties;
-        const descriptions = KeyHelper.getKeyDescriptions(true);
+        const descriptions = KeyHelper.getPropertyDescriptions();
         const values = globalStore.getMultiple(Object.keys(descriptions));
         let newLayout: string;
         for (const dk in descriptions) {

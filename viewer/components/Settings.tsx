@@ -250,7 +250,7 @@ export const EditSettingsItems=(props:EditSettingsItemsProps)=>{
         if (settingsConditions && settingsConditions[key] !== undefined) {
             if (!settingsConditions[key](values)) continue;
         }
-        const description = KeyHelper.getKeyDescriptions()[key];
+        const description = KeyHelper.getPropertyDescriptions()[key];
         let className = "listEntry border";
         if (propertyhandler.isPrefixProperty(key)) {
             className += " prefix";
@@ -382,7 +382,7 @@ export const EditSettingsCategory=(props:EditSettingsCategoryProps)=>{
                             else{
                                 const defaultValues:Record<string, PropertyValue> = {};
                                 keys.forEach((key) => {
-                                    const description = KeyHelper.getKeyDescriptions()[key];
+                                    const description = KeyHelper.getPropertyDescriptions()[key];
                                     if (description) {
                                         defaultValues[key] = description.defaultv;
                                     }
@@ -491,7 +491,7 @@ export const newNameForLayoutEdit=async (currentName:string)=>{
 
 export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
     const layoutKey=keys.properties.layoutName;
-    const description=KeyHelper.getKeyDescriptions(true)[layoutKey];
+    const description=KeyHelper.getPropertyDescriptions()[layoutKey];
     const layoutParameter = itemUiFromPlain({...description,name:layoutKey});
     const currentName=LayoutHandler.getName();
     const currentValues=useStateObject({[layoutKey]:currentName});

@@ -9,7 +9,7 @@ import Formatter from '../util/formatter';
 import NavCompute from './navcompute';
 import Toast from '../components/Toast';
 import globalStore from '../util/globalstore';
-import keys from '../util/keys';
+import keys, {KeyHelper} from '../util/keys';
 import RoutEdit from './routeeditor';
 import Requests from '../util/requests';
 import base from '../base';
@@ -820,7 +820,7 @@ class  RouteData {
         const configKeys = ['useRhumbLine', 'nextWpMode', 'nextWpTime'];
         configKeys.forEach((k) => {
             if (serverData[k] !== undefined) {
-                globalStore.storeData(keys.nav.routeHandler[k], serverData[k]);
+                globalStore.storeData(KeyHelper.keyNodeToString(keys.nav.routeHandler,k), serverData[k]);
                 delete serverData[k];
             }
         })

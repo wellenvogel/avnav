@@ -81,6 +81,9 @@ export interface FeatureInfoType{
 export type FeatureInfoKeys = (keyof FeatureInfoType)[];
 export type FeatureFormatterFunction=(data:object,extended:boolean)=>FeatureInfoType;
 
+export type NestedStringObject = {
+    [key: string]: string | NestedStringObject;
+};
 export type StoreKeys=Record<string, string>;
 
 

@@ -267,7 +267,7 @@ class LayoutLoader{
                     return new LayoutAndName(storedLayout.name, storedLayout.data);
                 }
             }
-            const description = KeyHelper.getKeyDescriptions()[keys.properties.layoutName];
+            const description = KeyHelper.getPropertyDescriptions()[keys.properties.layoutName];
             if (description && description.defaultv) {
                 if (layoutName != description.defaultv) {
                     globalStore.storeData(keys.properties.layoutName, description.defaultv);

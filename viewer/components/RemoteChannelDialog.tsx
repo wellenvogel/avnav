@@ -25,7 +25,7 @@ const RemoteChannelDialogImpl=(props:RemoteChannelDialogProps)=> {
     const [channel,setChannel]=useState(props.channel);
     const [read,setRead]=useState(props.read);
     const [write,setWrite]=useState(props.write);
-    const selectList:SelectListEntry[]=KeyHelper.getKeyDescriptions(true)[keys.properties.remoteChannelName].values.map((x:string)=>{return {label:x,value:x}})
+    const selectList:SelectListEntry[]=KeyHelper.getPropertyDescriptions()[keys.properties.remoteChannelName].values.map((x:string)=>{return {label:x,value:x}})
     return <DialogFrame className="RemoteChannelDialog" title={"RemoteChannel"}>
         <InputSelect dialogRow={true}
                value={channel}

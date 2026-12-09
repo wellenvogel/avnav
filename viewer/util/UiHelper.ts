@@ -4,8 +4,7 @@ import KeyHandler from './keyhandler';
 // @ts-ignore
 import cloneDeep from "clone-deep";
 import globalstore from "./globalstore";
-import {StoreKeys} from "../api/api.interface";
-import {DataChangedFunction} from "./store";
+import {DataChangedFunction, StoreCallback, StoreKeyType} from "./store";
 import tinycolor from "tinycolor2";
 
 export type TimerCallback=(sequence:number,timer:Timer|null)=>void
@@ -286,18 +285,18 @@ export const useStateObject=(
     }
 }
 
-export const useStoreHelper=(callback:DataChangedFunction,storeKeys:StoreKeys,callImmediate?:boolean,beforeRender?:boolean)=>{
-    const setter=useRef<DataChangedFunction>();
+export const useStoreHelper=(callback:DataChangedFunction,storeKeys:StoreKeyType,callImmediate?:boolean,beforeRender?:boolean)=>{
+    const setter=useRef<StoreCallback>();
     if (beforeRender){
-        useState(()=>setter.current=globalstore.register(callback,storeKeys) as DataChangedFunction);
+        if (!setter.current) setter.current=globalstore.register(callback,storeKeys);
     }
     useEffect(() => {
         if (! beforeRender){
-            setter.current=globalstore.register(callback,storeKeys) as DataChangedFunction;
+            setter.current=globalstore.register(callback,storeKeys);
         }
         return ()=>{globalstore.deregister(setter.current)};
 
-    }, [callback]);
+    }, [beforeRender, callback, storeKeys]);
     if (callImmediate) callback([]);
 }
 
