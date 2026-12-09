@@ -362,5 +362,29 @@ describe("LayoutHandler", () => {
             expect(layoutHandler.hasRevertableActions()).toBe(false);
             expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: "page1"});
         });
+        test("set some options with config transaction and revert them",()=>{
+            layoutHandler.startEditing("user.test");
+            const PAGE="page1"
+            layoutHandler.setTemporaryOptionValues({small: true, anchor: true});
+            const pageCallback = vi.fn();
+            const originalOptions={buttons:{}}
+            const updatedOptions={buttons:{
+                button1:{
+                    name:'button1'
+                }
+                }}
+            layoutHandler.updateLayoutOtions(originalOptions)
+            expect(layoutHandler.getLayoutOptions()).toEqual(originalOptions);
+            layoutHandler.withConfigTransaction(PAGE,(handler)=>{
+                handler.updateLayoutOtions({...originalOptions,...updatedOptions});
+                return true;
+            })
+            expect(layoutHandler.getLayoutOptions()).toEqual({...originalOptions,...updatedOptions});
+            expect(layoutHandler.hasRevertableActions()).toBe(true);
+            expect(layoutHandler.revertAction(pageCallback)).toBe(true);
+            expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: PAGE});
+            expect(layoutHandler.getLayoutOptions()).toEqual(originalOptions);
+        })
+
     })
 });

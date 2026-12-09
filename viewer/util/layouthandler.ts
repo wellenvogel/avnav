@@ -78,94 +78,6 @@ class PluginLayout{
     }
 }
 export type LayoutItem=Record<string, any>;
-export interface ActionOptions{
-    addMode?: ADD_MODES;
-    oldIndex?:number;
-    index?:number;
-    newIndex?:number;
-    newPanel?:string
-    item?:LayoutItem
-}
-export interface ActionHandler{
-    moveItem:(page:string,panel:string,oldIndex:number,newIndex:number,newPanel:string) => boolean,
-    replaceItem:(page:string,panel:string,index:number,item?:LayoutItem,addMode?:ADD_MODES)=>boolean,
-    restorePagePanels:(page:string,panels:string[])=>boolean,
-    setTemporaryOptionValues:(values:LayoutOptionFlags)=>void
-}
-interface ILayoutAction {
-    run(handler:ActionHandler):boolean;
-}
-class LayoutAction implements ILayoutAction {
-    private action: ACTIONS;
-    private page: string;
-    private panel: string;
-    private options: ActionOptions;
-    pageWithProps: LayoutPage;
-    constructor(action:ACTIONS,page:string,panel:string,options:ActionOptions) {
-        this.action=action;
-        this.page=page;
-        this.panel=panel;
-        this.options=options;
-    }
-    run(handler:ActionHandler):boolean{
-        if (this.action === ACTIONS.ACTION_MOVE){
-            return handler.moveItem(this.page,this.panel,this.options.oldIndex,this.options.newIndex,this.options.newPanel)
-        }
-        if (this.action === ACTIONS.ACTION_REPLACE){
-            return handler.replaceItem(this.page,this.panel,this.options.index,this.options.item)
-        }
-        if (this.action === ACTIONS.ACTION_DELETE){
-            return handler.replaceItem(this.page,this.panel,this.options.index)
-        }
-        if (this.action === ACTIONS.ACTION_ADD){
-            return handler.replaceItem(this.page,this.panel,this.options.index,this.options.item,this.options.addMode)
-        }
-        return false;
-    }
-}
-class ConfigAction implements ILayoutAction {
-    private page:string;
-    private old:string[]
-    private options: LayoutOptionFlags;
-    constructor(page:string,oldpanels:string[],options:LayoutOptionFlags) {
-        this.page=page;
-        this.old=oldpanels;
-        this.options=options;
-    }
-    run(handler: ActionHandler): boolean {
-        handler.setTemporaryOptionValues(this.options);
-        return handler.restorePagePanels(this.page,this.old);
-    }
-}
-
-class LayoutTransaction{
-    pageWithProps: { location: string ,layoutPage?:string};
-    actions: ILayoutAction[];
-    constructor(pageWithProps:LayoutPage) {
-        if (typeof(pageWithProps) === 'string'){
-            this.pageWithProps={
-                location: pageWithProps
-            }
-        }
-        else {
-            this.pageWithProps = pageWithProps;
-        }
-        this.actions=[];
-    }
-    add(action:ILayoutAction){
-        this.actions.push(action);
-    }
-    run(handler:ActionHandler){
-        let rt=false;
-        this.actions.forEach((action)=>{
-            if (action.run(handler)) rt=true;
-        })
-        return rt;
-    }
-    hasActions(){
-        return this.actions.length > 0;
-    }
-}
 
 export class LayoutAndName{
     name: string;
@@ -549,14 +461,21 @@ const FORBIDDEN_LAYOUTSETTINGS=[
 export type LayoutOptionArray =valueof<typeof LAYOUT_OPTIONS>[]
 
 export const DASHBOARD_FLAGS:LayoutOptionArray=[LAYOUT_OPTIONS.ANCHOR]
-class LayoutHandler implements ActionHandler{
+type HiddenPanelsType=Record<string, Record<string,boolean>>;
+interface SavedData{
+    layout:LayoutData,
+    name:string,
+    hiddenPanels:HiddenPanelsType,
+    options:LayoutOptionFlags,
+    page?:PageWithOptions
+}
+class LayoutHandler{
     private layout: LayoutData;
     private name: string;
-    private hiddenPanels:Record<string, Record<string,boolean>>;
+    private hiddenPanels:HiddenPanelsType;
     private temporaryOptions: LayoutOptionFlags;
-    private actions: LayoutTransaction[];
-    private currentTransaction: LayoutTransaction;
     private savedLayout: LayoutAndName;
+    private savedList:SavedData[]=[]
     storeProviderId: number;
     private allowedLayoutProperties: Record<string,boolean>;
     private editing: boolean;
@@ -566,8 +485,6 @@ class LayoutHandler implements ActionHandler{
         this._setEditing(false);
         this.hiddenPanels={}; //panels we removed during editing
         this.temporaryOptions={}; //options being set during edit
-        this.actions=[];
-        this.currentTransaction=undefined;
         this.savedLayout=undefined;
         this.storeProviderId = globalStore.registerProvider(
             (key) => {
@@ -634,7 +551,8 @@ class LayoutHandler implements ActionHandler{
     }
     _setEditing(on:boolean){
         this.editing=on;
-        this.resetActions();
+        this.savedList=[];
+        globalStore.storeData(keys.gui.global.layoutReverts,0);
         globalStore.storeData(keys.gui.global.layoutEditing,on);
     }
     _optionsToCss(layout:LayoutData){
@@ -661,6 +579,32 @@ class LayoutHandler implements ActionHandler{
         if (opt_activate){
             this.activateLayout()
         }
+    }
+    saveData(data:SavedData){
+        if (! this.isEditing()) return false;
+        this.savedList.push(data);
+        globalStore.storeData(keys.gui.global.layoutReverts,this.savedList.length);
+        return true;
+    }
+    getDataForSave():SavedData{
+        return {
+            hiddenPanels: cloneDeep(this.hiddenPanels),
+            options: cloneDeep(this.temporaryOptions),
+            layout:cloneDeep(this.layout),
+            name:this.name
+        }
+    }
+    restoreData(){
+        if (! this.isEditing()) return;
+        const data=this.savedList.pop()
+        if (data){
+            this.setLayoutAndName(data.layout,data.name,false)
+            this.hiddenPanels=data.hiddenPanels
+            this.temporaryOptions=data.options
+        }
+        globalStore.storeData(keys.gui.global.layoutReverts,this.savedList.length);
+        if (data) this.incrementSequence()
+        return data?.page
     }
     resetToDefault():void{
         this.setLayoutAndName(defaultLayout,DEFAULT_LAYOUT_NAME,true);
@@ -937,27 +881,6 @@ class LayoutHandler implements ActionHandler{
         return panelData;
     }
 
-    restorePagePanels(page:string,panels:string[]):boolean{
-        const existing=this.getPagePanels(page);
-        if (panels){
-            for (const panel of panels){
-                this.getDirectPanelData(page,panel,true);
-            }
-        }
-        if (existing){
-            for (const ep of existing){
-                if (panels && panels.indexOf(ep) >=0 )continue;
-                this.removePanel(page,ep);
-            }
-        }
-        return true;
-    }
-
-    savePanelConfig(page:LayoutPage){
-        const layoutPage=getPagename(page);
-        const existing=this.getPagePanels(layoutPage);
-        this._addAction(new ConfigAction(layoutPage,existing,this.getOptionValues(this.getOptionsAsArray())))
-    }
 
     removePanel(pageWithOptions:LayoutPage,panel:string){
         if (!this.isEditing()) return false;
@@ -1025,18 +948,12 @@ class LayoutHandler implements ActionHandler{
             if (opt_add == ADD_MODES.beginning) {
                 //insert at the beginning
                 panelData.splice(0, 0, layoutItem);
-                this._addAction(new LayoutAction(ACTIONS.ACTION_DELETE,page,panel,{
-                    index:0
-                }));
                 this.incrementSequence();
                 return true;
             }
             if (opt_add == ADD_MODES.end) {
                 //append
                 panelData.push(layoutItem);
-                this._addAction(new LayoutAction(ACTIONS.ACTION_DELETE,page,panel,{
-                    index: panelData.length-1
-                }));
                 this.incrementSequence();
                 return true;
             }
@@ -1048,44 +965,25 @@ class LayoutHandler implements ActionHandler{
             if (opt_add == ADD_MODES.afterIndex){
                 if (index == (panelData.length-1)){
                     panelData.push(layoutItem);
-                    this._addAction(new LayoutAction(ACTIONS.ACTION_DELETE,page,panel,{
-                        index: panelData.length-1
-                    }));
                 }
                 else {
                     panelData.splice(index + 1, 0, layoutItem)
-                    this._addAction(new LayoutAction(ACTIONS.ACTION_DELETE,page,panel,{
-                        index: index+1
-                    }));
                 }
                 this.incrementSequence();
                 return true;
             }
             if (opt_add == ADD_MODES.beforeIndex){
                 panelData.splice(index,0,layoutItem);
-                this._addAction(new LayoutAction(ACTIONS.ACTION_DELETE,page,panel,{
-                    index: index
-                }));
                 this.incrementSequence();
                 return true;
             }
             return false; //invalid add mode
         }
-        const old=panelData[index];
         if (item) {
             panelData.splice(index, 1, layoutItem);
-            this._addAction(new LayoutAction(ACTIONS.ACTION_REPLACE,page,panel,{
-                index: index,
-                item: old
-            }));
         }
         else{
             panelData.splice(index, 1);
-            this._addAction(new LayoutAction(ACTIONS.ACTION_ADD,page,panel,{
-                index: index,
-                item: old,
-                addMode: ADD_MODES.beforeIndex
-            }));
         }
         this.incrementSequence();
         return true;
@@ -1122,8 +1020,6 @@ class LayoutHandler implements ActionHandler{
         //affects the indices - only if the panels have sub-indices
         let revertSourcePanel=opt_newPanel||panel;
         const revertSourceParts=this.splitPanelName(revertSourcePanel);
-        const revertOldIndex=newIndex;
-        const revertNewIndex=oldIndex;
         let revertTargetPanel=panel;
         const revertTargetParts=this.splitPanelName(revertTargetPanel);
         if (revertTargetParts.panel === revertSourceParts.panel &&
@@ -1143,11 +1039,6 @@ class LayoutHandler implements ActionHandler{
             revertTargetPanel=this.subPanelName(revertTargetParts.panel,revertTargetParts.sub);
             revertSourcePanel=this.subPanelName(revertSourceParts.panel, revertSourceParts.sub);
         }
-        this._addAction(new LayoutAction(ACTIONS.ACTION_MOVE,page,revertSourcePanel,{
-            oldIndex: revertOldIndex,
-            newIndex: revertNewIndex,
-            newPanel: revertTargetPanel
-        }));
         const item=panelData[oldIndex];
         panelData.splice(oldIndex,1);
         newPanelData.splice(newIndex,0,item);
@@ -1234,48 +1125,33 @@ class LayoutHandler implements ActionHandler{
         return rt;
     }
 
-    resetActions(){
-        this.actions=[];
-        this.currentTransaction=undefined;
-        globalStore.storeData(keys.gui.global.layoutReverts,this.actions.length);
-    }
     hasRevertableActions(){
-        return this.isEditing() && this.actions.length > 0;
+        return this.isEditing() && this.savedList.length > 0;
     }
     revertAction(pageCallback:(page: PageWithOptions)=>void){
-        if (! this.hasRevertableActions() || this.currentTransaction) return false;
-        const action=this.actions.pop();
-        globalStore.storeData(keys.gui.global.layoutReverts,this.actions.length);
-        const rt=action.run(this);
-        if (rt && pageCallback && action.pageWithProps) pageCallback(action.pageWithProps);
-        return rt;
-    }
-    _addAction(action:ILayoutAction){
-        if (this.currentTransaction) {
-            this.currentTransaction.add(action);
-        }
+        const rt=this.restoreData()
+        if (rt && pageCallback) pageCallback(rt);
+        return !!rt;
     }
     withTransaction(pageWithOptions:LayoutPage, callback:(handler:LayoutHandler)=>boolean){
-        this.currentTransaction=new LayoutTransaction(pageWithOptions);
+        const saveData=this.getDataForSave()
         let rt=false;
-        try{
-            rt=callback(this);
-        }
-        finally{
-            if (this.currentTransaction.hasActions()){
-                this.actions.push(this.currentTransaction);
-                globalStore.storeData(keys.gui.global.layoutReverts,this.actions.length);
-            }
-            this.currentTransaction=undefined;
+        rt=callback(this);
+        if (rt){
+            saveData.page=( typeof pageWithOptions ==='string')?{location:pageWithOptions}:pageWithOptions;
+            this.saveData(saveData);
         }
         return rt;
     }
 
     withConfigTransaction(pageWithOptions:LayoutPage, callback:(handler:LayoutHandler)=>boolean){
-        this.withTransaction(pageWithOptions,(handler)=>{
-            handler.savePanelConfig(pageWithOptions);
-            return callback(handler);
-        })
+        const saveData=this.getDataForSave()
+        const rt=callback(this);
+        if (rt){
+            saveData.page=( typeof pageWithOptions ==='string')?{location:pageWithOptions}:pageWithOptions;
+            this.saveData(saveData);
+        }
+        return rt;
     }
 
     revertButtonDef():DynamicButtonProps{
