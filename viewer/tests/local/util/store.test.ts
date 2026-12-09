@@ -199,4 +199,33 @@ describe("Store", () => {
             expect(store.getData("other.speed")).toBe(7);
         });
     });
+
+    describe("test-only clear", () => {
+        test("clear removes all data and providers while retaining callbacks by default", () => {
+            const callback = vi.fn();
+            store.register(callback, "speed");
+            store.storeData("speed", 5, true);
+            store.storeData("other.value", 8, true);
+            store.registerProvider((key) => key === "speed", () => 10);
+
+            store["clear"]();
+
+            expect(store.getData("speed")).toBeUndefined();
+            expect(store.getData("other.value")).toBeUndefined();
+            expect(callback).not.toHaveBeenCalled();
+            store.storeData("speed", 6);
+            expect(callback).toHaveBeenCalledExactlyOnceWith(["speed"]);
+        });
+
+        test("clear with includeCallbacks removes registered callbacks", () => {
+            const callback = vi.fn();
+            store.register(callback, "speed");
+
+            store["clear"](true);
+            store.storeData("speed", 5);
+
+            expect(callback).not.toHaveBeenCalled();
+            expect(store.deregister(callback)).toBe(false);
+        });
+    });
 });

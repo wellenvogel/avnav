@@ -78,6 +78,7 @@ import {LoadSettingsDialog} from "./Settings";
 import {ViewDialog} from "./ViewDialog";
 import ButtonDefs from "./ButtonDefs";
 import {StatusIcon,iconClasses} from "./Icons";
+import {uploadSettingsData} from "../util/settingshelper";
 
 
 const RouteHandler=NavHandler.getRoutingHandler();
@@ -1701,7 +1702,7 @@ class SettingsItemActions extends ItemActions{
             localAction: async (userData,name,file)=>{
                 const data=await readTextFile(file);
                 const verified=await PropertyHandler.verifySettingsData(data, true,true)
-                await PropertyHandler.uploadSettingsData(name,verified.data,false,false);
+                await uploadSettingsData(name,verified.data,false,false);
             }
         });
     }

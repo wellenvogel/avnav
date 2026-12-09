@@ -62,6 +62,7 @@ import ButtonDefs from "./ButtonDefs";
 import {PropertyType, PropertyValue} from "../util/keys.types";
 import {Properties, SelectListEntry, Value, Values} from "../util/EditableParameter.types";
 import {ButtonEvent} from "./Button.types";
+import {importSettings, uploadSettingsData, verifySettingsData } from "../util/settingshelper";
 
 export interface SettingsDefinition extends Omit<Property,'isSplit'>{
     name:string;
@@ -622,7 +623,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
                     proposedName = settingsName;
                     let settings=propertyhandler.exportSettings();
                     try {
-                        const result = await propertyhandler.verifySettingsData(settings, false);
+                        const result = await verifySettingsData(settings, false);
                         if (result.warnings && result.warnings.length > 0) {
                             const qs = await showPromiseDialogTrue(dialogContext,
                                 (dprops) => <ConfirmDialog {...dprops}
@@ -633,7 +634,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
                             )
                             if (qs) {
                                 delete result.warnings;
-                                await propertyhandler.importSettings(result.data, false);
+                                await importSettings(result.data, false);
                                 settings = result.data;
                             } else {
                                 return;
@@ -651,7 +652,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
                         settings=propertyhandler.exportSettings();
                     }
                     try {
-                        await propertyhandler.uploadSettingsData(
+                        await uploadSettingsData(
                             proposedName,
                             settings,
                             false,
@@ -691,7 +692,7 @@ export interface LoadSettingsProps{
 }
 export const loadSettings = async (props:LoadSettingsProps) => {
     const setSettings = (checkedValues:SavedSettingsData) => {
-        return propertyhandler.importSettings(checkedValues);
+        return importSettings(checkedValues);
     }
     let settings=await fetchItem({type:'settings',name:props.name})
     if (typeof settings === 'string'){
@@ -701,7 +702,7 @@ export const loadSettings = async (props:LoadSettingsProps) => {
     if (props.scope){
         replacements={prefix:props.scope};
     }
-    const verified=await propertyhandler.verifySettingsData(settings as unknown as SavedSettingsData, false, false,replacements);
+    const verified=await verifySettingsData(settings as unknown as SavedSettingsData, false, false,replacements);
     if (verified.warnings && verified.warnings.length) {
         if (!props.dialogContext) {
             throw new Error("Warnings: " + verified.warnings.join(", "));

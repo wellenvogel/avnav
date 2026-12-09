@@ -301,6 +301,15 @@ class Store {
             delete this.data[k];
         }
     }
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- used only by tests
+    // @ts-ignore
+    private clear(includeCallbacks?:boolean) {
+        this.data = {};
+        this.provider={}
+        if (includeCallbacks) {
+            this.callbacks=[]
+        }
+    }
 
 
 }

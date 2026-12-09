@@ -1,6 +1,7 @@
 # Vitest setup
 
-The viewer now uses Vitest with two projects:
+The viewer uses a single `vitest.config.mjs` with two projects selected by
+test file location:
 
 - **local** for unit/component-style tests in a local runtime (`jsdom`)
 - **browser** for browser-executed tests (Vitest Browser Mode with Playwright/Chromium)

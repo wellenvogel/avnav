@@ -36,6 +36,11 @@ class LocalStorage{
             this.impl=(typeof(window.localStorage) === 'object')?window.localStorage:undefined;
         }
     }
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- used only by tests
+    // @ts-ignore
+    private setImpl(impl:Storage){
+        this.impl=impl
+    }
     hasPrefix(){
         return (this.prefix && this.prefix !== '');
     }
