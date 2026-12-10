@@ -18,11 +18,11 @@ import {useHistory} from "../components/HistoryProvider";
 import {PAGEIDS} from "../util/pageids";
 import ButtonList from "../components/ButtonList";
 import ButtonDefs from "../components/ButtonDefs";
-import {IDialogContext} from "../components/DialogContext";
 import {IHistory} from "../util/history";
 import {getPageTitle} from "../components/pagetitles";
 import {getParam} from "../util/windowHelper";
 import {listItems} from "../util/itemFunctions";
+import {IDialogContext} from "../components/DialogContext.types";
 
 const loadSettingsOrLayouts=async (dialogContext:IDialogContext,history:IHistory) => {
     const gotoNav=()=>{

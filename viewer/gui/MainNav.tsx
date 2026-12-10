@@ -23,7 +23,7 @@
 import React, {ReactNode, RefObject, SyntheticEvent, useEffect, useRef, useState} from "react";
 import {ListFrame, ListItem, ListMainSlot, ListSlot} from "../components/ListItems";
 import Helper, {getav, setav} from "../util/helper";
-import {IDialogContext, useDialogContext} from "../components/DialogContext";
+import {useDialogContext} from "../components/DialogContext";
 import {DialogFrame, showDialog} from '../components/OverlayDialog';
 import {useHistory} from "../components/HistoryProvider";
 import {
@@ -67,6 +67,7 @@ import {iconClasses} from '../components/Icons';
 import buttonDefs from "../components/ButtonDefs";
 import {getPageTitle} from "../components/pagetitles";
 import {ButtonEvent, ButtonEventHandler} from "../components/Button.types";
+import {IDialogContext} from "../components/DialogContext.types";
 
 class Page extends CopyAware{
     name:string;

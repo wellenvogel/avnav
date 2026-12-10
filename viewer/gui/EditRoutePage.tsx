@@ -49,7 +49,7 @@ import {FeatureAction, FeatureInfo} from "../map/featureInfo";
 import DownloadButton from "../components/DownloadButton";
 import {useHistory} from "../components/HistoryProvider";
 import {DownloadItemInfoMode, DownloadItemList} from "../components/DownloadItemList";
-import {IDialogContext, useDialogContext} from "../components/DialogContext";
+import {useDialogContext} from "../components/DialogContext";
 import {InjectMainMenu} from "./MainNav";
 import {PAGEIDS} from "../util/pageids";
 import {propsToDefs, updateButtons} from "../components/Button";
@@ -60,6 +60,7 @@ import {ActionDialog} from "../components/ActionDialog";
 import {Point, WayPoint} from "../nav/navobjects";
 import {IHistory} from "../util/history";
 import {valueof} from "../api/tshelper";
+import {IDialogContext} from "../components/DialogContext.types";
 
 const RouteHandler = NavHandler.getRoutingHandler();
 const PAGENAME = "editroutepage";

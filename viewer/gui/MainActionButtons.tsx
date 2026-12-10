@@ -32,12 +32,12 @@ import splitsupport from '../util/splitsupport';
 import {exitAndroidApp} from "./MainNav";
 import dimhandler from "../util/dimhandler";
 import ButtonDefs from "../components/ButtonDefs";
-import {IDialogContext} from "../components/DialogContext";
 import {showDialog, showPromiseDialog} from "../components/OverlayDialog";
 import {AlertDialog, ConfirmDialog} from "../components/BasicDialogs";
 import Requests from "../util/requests";
 import Toast from "../components/Toast";
 import {reloadPage} from "../util/windowHelper";
+import {IDialogContext} from "../components/DialogContext.types";
 
 export const actionButtons=(): DynamicButtonProps[] => [
     {

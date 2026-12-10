@@ -64,7 +64,7 @@ import {useHistory} from "../components/HistoryProvider";
 // @ts-ignore
 import {createItemActions} from "../components/FileDialog";
 import {PAGEIDS, PageType} from "../util/pageids";
-import {IDialogContext, useDialogContext} from "../components/DialogContext";
+import {useDialogContext} from "../components/DialogContext";
 import {ButtonDef, propsToDefs, updateFromOld} from "../components/Button";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import NavPageButtons from "./NavPageButtons";
@@ -73,6 +73,7 @@ import ButtonDefs from "../components/ButtonDefs";
 import {KeyComponents} from "../util/keyhandler";
 import {ActionDialog} from "../components/ActionDialog";
 import {DynamicButtonProps} from "../components/Button.types";
+import {IDialogContext} from "../components/DialogContext.types";
 
 const RouteHandler = NavHandler.getRoutingHandler();
 
