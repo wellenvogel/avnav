@@ -7,13 +7,13 @@ import DB from './DialogButton';
 import cloneDeep from "clone-deep";
 // @ts-ignore
 import {HelpButton,EditableParameterListUI} from './EditableParameterUI';
-import {IDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
 import Helper from "../util/helper";
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {TEditableParameterUI} from "./ParameterDialog";
 import {shallowEqual} from "shallow-equal";
+import {IDialogContext} from "./DialogContext.types";
 
 interface OptionCombination{
     display:string,

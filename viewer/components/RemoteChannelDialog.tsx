@@ -6,10 +6,10 @@ import {Checkbox, InputSelect} from "./Inputs";
 import DialogButton from "./DialogButton";
 import {getav} from "../util/helper";
 import {SelectListEntry} from "../util/EditableParameter.types";
-import {IDialogContext} from "./DialogContext";
 import {ButtonEvent, DynamicButtonProps} from "./Button.types";
 import {useStoreState} from "../hoc/Dynamic";
 import ButtonDefs from "./ButtonDefs";
+import {IDialogContext} from "./DialogContext.types";
 
 
 export interface RemoteChannelProps {

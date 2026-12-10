@@ -67,6 +67,7 @@
 
 import React, {createContext, useContext} from "react";
 import base from "../base";
+import {DialogCallback, IDialogContext, SetDialogFunction} from "./DialogContext.types";
 
 /**
  * the basic overlay dialog elements
@@ -75,11 +76,6 @@ import base from "../base";
 
 const DIALOG_Z = 120;
 
-export type DialogCallback=()=>(Promise<void>|void);
-export interface SetDialogOptions extends Record<string, any> {
-    coverClassName?: string;
-}
-export type SetDialogFunction=(dialog?:React.ElementType,closeCallback?:DialogCallback,options?:SetDialogOptions) => Promise<DialogCallback>;
 class DialogDisplayEntry {
     setDialog:SetDialogFunction;
     closeDialog:DialogCallback;
@@ -92,12 +88,6 @@ class DialogDisplayEntry {
         this.id = id;
     }
 
-}
-export interface IDialogContext {
-    showDialog: SetDialogFunction;
-    closeDialog: DialogCallback;
-    replaceDialog: SetDialogFunction;
-    getId():number;
 }
 export class DialogContextImpl implements IDialogContext {
     display:DialogDisplayEntry;

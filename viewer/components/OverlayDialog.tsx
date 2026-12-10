@@ -13,13 +13,9 @@ import DialogButton, {DialogButtonProps} from './DialogButton';
 import MapEventGuard from "../hoc/MapEventGuard";
 import Helper, {concatsp} from "../util/helper";
 import {
-    DialogCallback,
     DialogContextImpl, dialogManager,
     globalContext,
-    IDialogContext,
-    ReactDialogContextImpl, SetDialogFunction,
-    SetDialogOptions,
-    useDialogContext
+    ReactDialogContextImpl, useDialogContext
 } from "./DialogContext";
 import Headline from "./Headline";
 import base from "../base";
@@ -29,6 +25,7 @@ import btdef from '../style/button_text.less';
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import Store from "../util/store";
+import {DialogCallback, IDialogContext, SetDialogFunction, SetDialogOptions} from "./DialogContext.types";
 
 export interface OverlayContainerProps {
     coverClassName?: string;

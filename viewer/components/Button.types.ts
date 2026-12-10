@@ -21,11 +21,11 @@
  #
  */
 import type {SyntheticEvent} from "react";
-import {IDialogContext} from "./DialogContext";
 import {ButtonBase} from "../api/api.interface";
 import {DynamicProps, Options} from "../hoc/Dynamic";
 import {ButtonDef} from "./Button";
 import {PageType} from "../util/pageids";
+import {IDialogContext} from "./DialogContext.types";
 export interface ButtonEventBase extends SyntheticEvent ,Record<string, any>{}
 export interface ButtonEvent extends ButtonEventBase {
     avnav?:{

@@ -33,7 +33,6 @@ import {PageType} from "../util/pageids";
 import Button, {ButtonDef} from "./Button";
 import {ChartEntry, MapEvent, MapEventCallback, SHOW_MODE} from "../map/maptypes";
 import {useDialogContext} from "./exports";
-import {IDialogContext} from "./DialogContext";
 import {addonViewManager} from "./AddonView";
 import {InternalWidgetDefinition} from "../util/types";
 import {ChartSelectDialog} from "./ChartsSelectDialog";
@@ -41,6 +40,7 @@ import ButtonDefs from "./ButtonDefs";
 import {useTimer} from "../util/UiHelper";
 import {DynamicButtonProps} from "./Button.types";
 import {ItemBaseInfoType} from "../util/itemFunctions";
+import {IDialogContext} from "./DialogContext.types";
 
 const INFO_TYPES={
     eula:STORAGE_NAMES.EULAS,

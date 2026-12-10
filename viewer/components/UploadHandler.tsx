@@ -26,7 +26,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import Button from "./Button";
 import Requests, {prepareUrl} from "../util/requests";
 import AndroidEventHandler from "../util/androidEventHandler";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import base from "../base";
 // @ts-ignore
 import {createItemActions} from './FileDialog';
@@ -34,6 +34,7 @@ import {ItemType} from "../util/itemFunctions";
 import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
 import {ButtonEventHandler} from "./Button.types";
+import {IDialogContext} from "./DialogContext.types";
 
 
 const MAXUPLOADSIZE=100000;

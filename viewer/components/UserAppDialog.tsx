@@ -13,7 +13,7 @@ import {ConfirmDialog, SelectList} from "./BasicDialogs";
 import {checkName, ItemNameDialog} from "./ItemNameDialog";
 // @ts-ignore
 import {createItemActions} from "./FileDialog";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import {ItemBaseInfoType} from "../util/itemFunctions";
 import {Value} from "../util/EditableParameter.types";
 import {
@@ -38,6 +38,7 @@ import {IHistory} from "../util/history";
 import {getPageTitle} from "./pagetitles";
 import {CustomSyntheticEvent} from "../util/UiHelper";
 import {ButtonEventHandler} from "./Button.types";
+import {IDialogContext} from "./DialogContext.types";
 
 export interface InternalAddonDisplayProps extends InternalAddonProps{
     buttonKey?:string

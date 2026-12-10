@@ -3,11 +3,12 @@ import {useKeyEventHandlerPlain} from '../util/UiHelper';
 import {DialogKeyComponents} from '../util/keyhandler';
 import {concatsp, setav} from "../util/helper";
 import {Options, useStore} from "../hoc/Dynamic";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 import {Icon} from "./Icons";
 import {ButtonBase} from "../api/api.interface";
 import {useHistory} from "./HistoryProvider";
+import {IDialogContext} from "./DialogContext.types";
 
 export interface DialogButtonProps extends Options,ButtonBase{
     onClick?: ButtonEventHandler;

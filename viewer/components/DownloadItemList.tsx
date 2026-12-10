@@ -42,11 +42,12 @@ import {getItemIconProperties, Item, ItemBaseInfoType, ItemType, listItems} from
 import {CustomSyntheticEvent, useStateRef, useTimer} from "../util/UiHelper";
 import {ListItem, ListMainSlot, ListSlot} from "./ListItems";
 import {Icon,iconClasses} from "./Icons";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
 import {useHistory} from "./HistoryProvider";
 import {valueof} from "../api/tshelper";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
+import {IDialogContext} from "./DialogContext.types";
 
 interface SortProps{
     time?:number,

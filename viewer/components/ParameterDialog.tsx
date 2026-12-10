@@ -26,7 +26,7 @@ import Helper, {getav, setav} from "../util/helper";
 // @ts-ignore
 import EditableParameterUIFactory,{EditableParameterListUI} from './EditableParameterUI';
 import {ErrorBoundary} from "./ErrorBoundary";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import {
     DialogConfig,
     IDialogButton,
@@ -39,6 +39,7 @@ import {iconClasses} from './Icons';
 import {shallowEqual} from "shallow-equal";
 import {EditableParameter} from "../util/EditableParameter";
 import ButtonDefs from "./ButtonDefs";
+import {IDialogContext} from "./DialogContext.types";
 
 export type TEditableParameterUI=Record<string, any>;
 export interface TParameterDialog extends Omit<DialogConfig, "parameters"> {

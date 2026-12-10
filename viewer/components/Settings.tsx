@@ -49,7 +49,6 @@ import {
 } from "./OverlayDialog";
 import {ConfirmDialog} from './BasicDialogs';
 import {useDialogContext, useStoreState} from "./exports";
-import {IDialogContext} from "./DialogContext";
 // @ts-ignore
 import {createItemActions} from './FileDialog';
 import {checkName, ItemNameDialog} from './ItemNameDialog';
@@ -64,6 +63,7 @@ import {Properties, SelectListEntry, Value, Values} from "../util/EditableParame
 import {ButtonEvent} from "./Button.types";
 import {importSettings, uploadSettingsData, verifySettingsData } from "../util/settingshelper";
 import {useHistory} from "./HistoryProvider";
+import {IDialogContext} from "./DialogContext.types";
 
 export interface SettingsDefinition extends Omit<Property,'isSplit'>{
     name:string;
