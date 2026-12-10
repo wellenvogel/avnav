@@ -18,6 +18,26 @@ Examples:
 - source: `util/formatter.ts` -> local test: `tests/local/util/formatter.test.ts`
 - source: `map/MapView.tsx` -> browser test: `tests/browser/map/MapView.test.tsx`
 
+If a source file contains a lot of classes or functions the test files can be split like:
+  * tests/local/map/chartlayers.maplibre.test.ts
+  * tests/local/map/chartlayers.pmtiles.test.ts
+
+## Titles
+
+When creating tests to resolve issues or within PRs the issue or PR id must be included either within describe or in the test title.
+
+Examples:
+  
+  * `describe("pr001: test some edge cases")` for a PR
+  * `test("#711: loading of data"` for an issue
+
+Also refer to [PRHints](../../PRHints.md).
+
+## Test code
+
+Write clear test code. Try to use constants for repeating values in testcases or in groups but define them as close as possible to the particular test to keep readability.
+Add some (short!) comments to test code that is not obvious ar for tricky mocks. 
+
 ## Commands
 
 - run all tests: `npm test`
