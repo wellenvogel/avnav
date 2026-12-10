@@ -21,11 +21,11 @@
  #
  */
 import type {SyntheticEvent} from "react";
-import {ButtonBase} from "../api/api.interface";
-import {DynamicProps, Options} from "../hoc/Dynamic";
-import {ButtonDef} from "./Button";
+import {ButtonBase, UserButton} from "../api/api.interface";
+import type {DynamicProps, Options} from "../hoc/Dynamic";
 import {PageType} from "../util/pageids";
 import {IDialogContext} from "./DialogContext.types";
+
 export interface ButtonEventBase extends SyntheticEvent ,Record<string, any>{}
 export interface ButtonEvent extends ButtonEventBase {
     avnav?:{
@@ -39,7 +39,7 @@ export enum ButtonAddonType{
     CONFIG='config',
     CONFIG_NEW_WINDOW='newWindow'
 }
-export type ButtonDescription=ButtonDef|DynamicButtonProps;
+export type ButtonDescription=DynamicButtonProps;
 export interface ButtonListProps{
     page?: PageType;
     itemList: ButtonDescription[];
@@ -66,3 +66,21 @@ export interface ButtonProps extends ButtonBase,Options {
     setFontSize?:boolean;
 }
 export interface DynamicButtonProps extends ButtonProps,DynamicProps {}
+
+export const UserButtonProps: Required<UserButton> = {
+    disabled: true,
+    icon: "",
+    name: "",
+    onClick(_event: object): void {
+    },
+    storeKeys: undefined,
+    toggle: false,
+    updateFunction(_values: object): object {
+        return undefined;
+    },
+    visible: false,
+    longText: "",
+    localOnly: false,
+    iconClass: undefined,
+    shortText: undefined,
+}

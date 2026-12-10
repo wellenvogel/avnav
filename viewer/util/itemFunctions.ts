@@ -48,6 +48,16 @@ export interface ItemHandler{
 const itemHandler:Partial<Record<ItemType,ItemHandler>> = {
 }
 
+const fixedExtensionMap:Partial<Record<ItemType,string>> = {
+    route:'gpx',
+    layout:'json',
+    settings:'json',
+}
+
+export const getFixedExtension=(type:ItemType)=>{
+    return fixedExtensionMap[type];
+}
+
 const getDefaultHandler=(type:ItemType):ItemHandler=>{
     return  {
         getType: () => undefined,
@@ -213,6 +223,9 @@ export const getItemIconProperties=(item:Record<string, any>)=>{
 }
 
 export const getExtensionForView=(item:ItemBaseInfoType)=>{
+    if (!item) return;
+    const fixed=getFixedExtension(item?.type)
+    if (fixed) return fixed
     if (item.extension) return item.extension.replace(/^\./,'');
     return Helper.getExt(item.name);
 }

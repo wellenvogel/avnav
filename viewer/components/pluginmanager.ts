@@ -20,23 +20,23 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import Requests, {buildProxyUrl} from "./requests";
+import Requests, {buildProxyUrl} from "../util/requests";
 import base from "../base";
-import Toast from "../components/Toast";
-import globalstore from "./globalstore";
-import keys from "./keys";
+import Toast from "./Toast";
+import globalstore from "../util/globalstore";
+import keys from "../util/keys";
 import {ApiV2} from "./api.impl";
-import {getav, Index} from "./helper";
+import {getav, Index} from "../util/helper";
 // @ts-ignore
 import widgetFactory from "../components/WidgetFactory";
-import {listItems} from "./itemFunctions";
+import {listItems} from "../util/itemFunctions";
 // @ts-ignore
-import FeatureFormatter from "./featureFormatter";
-import {layoutLoader} from "./layouthandler";
-import Addons from "./Addons";
+import FeatureFormatter from "../util/featureFormatter";
+import {layoutLoader} from "../util/layouthandler";
+import Addons from "../util/Addons";
 // @ts-ignore
 import {layerFactory} from "../map/chartlayers";
-import LocalStorageManager, {UNPREFIXED_NAMES} from "./localStorageManager";
+import LocalStorageManager, {UNPREFIXED_NAMES} from "../util/localStorageManager";
 import React from 'react';
 import alarmhandler, {LOCAL_TYPES} from "../nav/alarmhandler";
 import {
@@ -53,15 +53,15 @@ import {
     UserButtonBase,
     UserMapLayerCallback
 } from "../api/api.interface";
-import addons from "./Addons";
+import addons from "../util/Addons";
 // @ts-ignore
 import NavHandler from "../nav/navdata";
 import RouteEdit from "../nav/routeeditor";
 // @ts-ignore
 import mapholder from "../map/mapholder";
-import {PAGEIDS} from "./pageids";
-import {IHistory} from "./history";
-import {CSSPRIORITIES, loadJs, loadOrUpdateCss, urlToString} from "./windowHelper";
+import {PAGEIDS} from "../util/pageids";
+import {IHistory} from "../util/history";
+import {CSSPRIORITIES, loadJs, loadOrUpdateCss, urlToString} from "../util/windowHelper";
 
 
 

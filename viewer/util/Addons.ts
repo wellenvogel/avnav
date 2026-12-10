@@ -3,12 +3,11 @@ import globalstore from './globalstore';
 import keys from './keys';
 import Requests from './requests';
 import base from "../base";
-import {UserButtonProps} from "./api.impl";
 import Helper, {buildButtonStyles} from "./helper";
 import {PluginPage, StoreKeys, UserApp, UserButton, UserButtonBase} from "../api/api.interface";
 import {StoreCallback} from "./store";
 import {PAGEIDS, PLUGINPAGES} from "./pageids";
-import {ButtonAddonType, DynamicButtonProps} from "../components/Button.types";
+import {ButtonAddonType, DynamicButtonProps, UserButtonProps} from "../components/Button.types";
 import {ReactNode} from "react";
 import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
 

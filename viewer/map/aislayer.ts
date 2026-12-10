@@ -20,7 +20,7 @@ import {CourseVector, AisOptionMappings} from "../nav/aiscomputations";
 // @ts-ignore
 import {fillOptions} from "../nav/aisdata";
 import {AisFeatureInfo} from "./featureInfo";
-import {Drawing, LineStyle, MapHolder} from "./maptypes";
+import {Drawing, LineStyle, MapHolder, WithInit} from "./maptypes";
 import { LatLon } from '../api/geo';
 import {AisProxyItem} from '../nav/aistypes';
 import {Coordinate} from "ol/coordinate.js";
@@ -304,7 +304,7 @@ interface DisplayOptions{
  * @constructor
  */
 type StyleMap=Record<string,StyleEntry>;
-class AisLayer{
+class AisLayer implements WithInit{
     private textStyle: TextStyle;
     private targetStyle: TargetStyle;
     private targetStyleCourseVector: TargetStyle;
@@ -333,8 +333,6 @@ class AisLayer{
         this.symbolStyles = {};
         this.atonStyles = {};
 
-        this.createInternalIcons();
-        this.computeStyles();
 
         /**
          * an array of pixel positions of the current ais data
@@ -355,9 +353,12 @@ class AisLayer{
          */
         this.aisoptions = {};
         this.displayOptions = {};
+    }
+    initFunction():void{
+        this.createInternalIcons();
+        this.computeStyles();
         this.fillOptions();
     }
-
 
     /**
      /**

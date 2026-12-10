@@ -4,36 +4,43 @@
  */
 
 // @ts-ignore
-import WidgetFactory from '../components/WidgetFactory.jsx';
+import WidgetFactory from './WidgetFactory.jsx';
 // @ts-ignore
 import base from '../base';
 // @ts-ignore
-import Formatter from './formatter';
-import Helper from './helper';
+import Formatter from '../util/formatter';
+import Helper from '../util/helper';
 // @ts-ignore
-import Toast from '../components/Toast';
+import Toast from './Toast';
 // @ts-ignore
-import featureFormatter from "./featureFormatter";
+import featureFormatter from "../util/featureFormatter";
 import LatLonSperical from "geodesy/latlon-spherical";
 import Dms from "geodesy/dms";
-import AvNavVersion from './avnavVersion';
+import AvNavVersion from '../util/avnavVersion';
 import {
     Api as ApiIntf,
-    ApiV2 as ApiV2Intf, DialogConfig,
+    ApiV2 as ApiV2Intf,
+    DialogConfig,
     FeatureFormatterFunction,
     FeatureInfoKeys,
-    FeatureInfoType,
-    FormatterFunction, LayoutData,
-    MapLayerProfiles, Modules, Page, ProxyOptions,
-    StoreData, UserApp,
-    UserButton, UserButtonBase,
+    FormatterFunction,
+    LayoutData,
+    MapLayerProfiles,
+    Modules,
+    Page,
+    ProxyOptions,
+    StoreData,
+    UserApp,
+    UserButton,
+    UserButtonBase,
     UserMapLayerCallback
 } from '../api/api.interface';
 import React from "react";
 import ReactDOM from "react-dom";
 import Htm from "htm";
 import * as OpenLayers from 'ol/index';
-import * as AvNavExports from '../components/exports';
+import * as AvNavExports from './exports';
+import {getFeatureInfoKeys} from "../map/featureInfo";
 
 export class ApiImpl implements ApiIntf {
     constructor() {
@@ -161,42 +168,6 @@ export class ApiImpl implements ApiIntf {
     dms(): typeof Dms {
         return Dms;
     }
-}
-
-//update this whenever the FeatureInfoType changes
-//otherwise compilation will fail - so it should be easy
-const KeyHelper: Required<FeatureInfoType> = {
-    buoy: "",
-    description: "",
-    htmlInfo: "",
-    icon: "",
-    light: "",
-    link: "",
-    name: "",
-    position: undefined,
-    symbol: "",
-    time: 0,
-    top: ""
-}
-
-export const getFeatureInfoKeys = (): FeatureInfoKeys => Object.keys(KeyHelper) as FeatureInfoKeys;
-
-export const UserButtonProps: Required<UserButton>= {
-    disabled: true,
-    icon: "",
-    name: "",
-    onClick(_event: object): void {
-    },
-    storeKeys: undefined,
-    toggle: false,
-    updateFunction(_values: object): object {
-        return undefined;
-    },
-    visible: false,
-    longText: "",
-    localOnly: false,
-    iconClass: undefined,
-    shortText: undefined,
 }
 
 const modules: Modules={
