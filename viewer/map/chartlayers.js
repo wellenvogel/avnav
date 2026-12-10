@@ -667,7 +667,7 @@ class LayerConfigMapLibreVector extends LayerConfigXYZ {
                     styleUrl = buildProxyUrl(styleUrl);
                 }
                 const result = await fetchWithTimeout(styleUrl,
-                    {timeout: parseInt(globalStore.getData(keys.properties.networkTimeout))})
+                    {timeout: parseInt(globalStore.getData(keys.properties.networkTimeout,0))})
                     .then((r) => {
                         if (!r.ok) throw new Error(`unable to fetch ${styleUrl}: ${r.statusText}`);
                         return r.text();
