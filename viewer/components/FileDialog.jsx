@@ -66,7 +66,7 @@ import routeobjects from "../nav/routeobjects";
 import ImportDialog, {checkExt, getAcceptedExtensions, readImportExtensions} from "./ImportDialog";
 import PropTypes from "prop-types";
 import {BlobReader, ZipReader} from "@zip.js/zip.js";
-import {fetchItem, IMAGES, KNOWN_OVERLAY_EXTENSIONS, listItems} from "../util/itemFunctions";
+import {fetchItem, IMAGES, KNOWN_OVERLAY_EXTENSIONS, listItems,getExtensionForView} from "../util/itemFunctions";
 import {EDITABLES, EditDialog, EditDialogWithSaveAndDownload, MAXEDITSIZE, VIEWABLES} from "./EditDialog";
 import EditHandlerDialog from "./EditHandlerDialog";
 import {statusTextToImageUrl} from "./StatusItems";
@@ -83,10 +83,6 @@ import {uploadSettingsData} from "../util/settingshelper";
 
 const RouteHandler=NavHandler.getRoutingHandler();
 
-const getExtensionForView=(item)=>{
-    if (item.extension) return item.extension.replace(/^\./,'');
-    return Helper.getExt(item.name);
-}
 
 const plainNameForCheck=(item)=>{
     if (! item) return;

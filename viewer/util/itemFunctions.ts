@@ -211,3 +211,8 @@ export const getItemIconProperties=(item:Record<string, any>)=>{
         className: Helper.concatsp('icon',iconClass),
     }
 }
+
+export const getExtensionForView=(item:ItemBaseInfoType)=>{
+    if (item.extension) return item.extension.replace(/^\./,'');
+    return Helper.getExt(item.name);
+}

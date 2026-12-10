@@ -51,7 +51,6 @@ import {
     WpFeatureInfo
 } from "./featureInfo";
 import Leavehandler from "../util/leavehandler";
-import {createItemActions} from "../components/FileDialog";
 import {avitem, getav, setav} from "../util/helper";
 import {checkZoomBounds, PMTILESPROTO} from "./chartlayers";
 import {addProtocol} from "maplibre-gl";
@@ -59,6 +58,7 @@ import {Protocol} from "pmtiles";
 import {EventTypes} from "./maptypes";
 import keyhandler from "../util/keyhandler.ts";
 import baseLayerUrl from '../static/countries-110m.json?url';
+import {getExtensionForView} from "../util/itemFunctions";
 
 
 const AV_SOURCEIDX='sourceIndex'; //avitem being set at each layer
@@ -753,9 +753,7 @@ class MapHolder extends DrawingPositionConverter {
     findChartSourceForItem(item){
         if (! item) item={};
         if (item.type === 'chart') return AvNavChartSource;
-        const actions=createItemActions(item.type);
-        if (! actions ) throw Error("unknown item type "+item.type)
-        const ext=actions.getExtensionForView(item);
+        const ext=getExtensionForView(item);
         if (ext === 'gpx'){
             return GpxChartSource;
         }
