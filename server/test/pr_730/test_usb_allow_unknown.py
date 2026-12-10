@@ -11,11 +11,9 @@ import sys
 import threading
 import time
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import serial
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from avnav_worker import UsedResource, WorkerStatus
 from handler.avnqueue import AVNQueue
 from handler.avnusb import AVNUsbSerialReader, UsbSerialHandler

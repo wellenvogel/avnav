@@ -1,9 +1,6 @@
 """Regression tests for VWR metric wind speed fields."""
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from avnav_nmea import NMEAParser
 from avnav_store import AVNStore
 
