@@ -328,7 +328,9 @@ class AVNRouter(AVNDirectoryHandlerBase):
          f = open(self.currentLegFileName, "r", encoding='utf-8')
          strleg = f.read(self.MAXROUTESIZE + 1000)
          currentLeg = AVNRoutingLeg(json.loads(strleg))
-         if currentLeg.getTo() is not None:
+         to = currentLeg.getTo()
+         # an anchor watch has a "to" without lat/lon - don't compute a length for it
+         if to is not None and to.get('lat') is not None and to.get('lon') is not None:
            distance = AVNUtil.distanceM(self.wpToLatLon(currentLeg.getFrom()),
                                       self.wpToLatLon(currentLeg.getTo()))
            AVNLog.info("read current leg, route=%s, from=%s, to=%s, length=%fNM" % (currentLeg.getRouteName(),
