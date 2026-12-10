@@ -287,11 +287,11 @@ class Config(object):
     self.skHost=AVNSignalKHandler.P_HOST.fromDict(param)
     self.port=AVNSignalKHandler.P_PORT.fromDict(param)
     self.period=AVNSignalKHandler.P_PERIOD.fromDict(param)/1000
-    self.chartQueryPeriod=AVNSignalKHandler.P_CHARTPERIOD.fromDict(param) if AVNSignalKHandler.P_CHARTS.fromDict(param) else 0
+    self.chartQueryPeriod=AVNSignalKHandler.P_CHARTPERIOD.fromDict(param) if AVNSignalKHandler.P_CHARTS.fromDict(param) else None
     self.priority=AVNSignalKHandler.PRIORITY_PARAM_DESCRIPTION.fromDict(param)
     self.proxyMode=AVNSignalKHandler.P_CHARTPROXYMODE.fromDict(param)
     self.decode=AVNSignalKHandler.P_DIRECT.fromDict(param)
-    self.aisFetchPeriod=AVNSignalKHandler.P_AISPERIOD.fromDict(param) if AVNSignalKHandler.P_AIS.fromDict(param) else 0
+    self.aisFetchPeriod=AVNSignalKHandler.P_AISPERIOD.fromDict(param) if AVNSignalKHandler.P_AIS.fromDict(param) else None
     self.user=AVNSignalKHandler.P_USERNAME.fromDict(param)
     self.password=AVNSignalKHandler.P_PASSWORD.fromDict(param)
     self.write=AVNSignalKHandler.P_WRITE.fromDict(param)
@@ -725,6 +725,8 @@ class TimerHelper:
     def reset(self):
         self.last=0
     def periodic(self):
+        if self.interval is None:
+            return
         now=time.monotonic()
         if (self.last+self.interval) < now:
             self.last=now
@@ -1159,10 +1161,10 @@ class AVNSignalKHandler(AVNWorker):
     self.resetCourseState()
     self.skVersionOk=False
     self.createMappings()
-    if self.config.aisFetchPeriod == 0:
+    if not self.config.aisFetchPeriod:
       self.setInfo(self.I_AIS,'disabled',WorkerStatus.INACTIVE)
 
-    if self.config.chartQueryPeriod == 0:
+    if not self.config.chartQueryPeriod:
       self.setInfo(self.I_CHARTS,'disabled',WorkerStatus.INACTIVE)
     if self.config.write:
       self.setInfo(self.I_SOURCE,self.config.skSource,WorkerStatus.NMEA)
@@ -1228,7 +1230,7 @@ class AVNSignalKHandler(AVNWorker):
             if len(parts) > 0:
               hasNotifications=int(parts[0])>=2
           except Exception as e:
-            AVNLog.error("unable to obtain api version",e)
+            AVNLog.error("unable to obtain api version: %s",str(e))
       selfUrl=apiUrl+"vessels/self"
       self.connected = True
       useWebsockets = hasWebsockets and websocketUrl is not None
