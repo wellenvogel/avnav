@@ -7,15 +7,18 @@ Uses real discovery-handler threads and serial I/O through local pseudo-terminal
 USB discovery is supplied by the test, so no physical device is required.
 """
 import os
+import sys
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import serial
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from avnav_worker import UsedResource, WorkerStatus
-from avnqueue import AVNQueue
-from avnusb import AVNUsbSerialReader, UsbSerialHandler
+from handler.avnqueue import AVNQueue
+from handler.avnusb import AVNUsbSerialReader, UsbSerialHandler
 
 
 @unittest.skipUnless(os.name == 'posix', 'uses a local pseudo-terminal')
