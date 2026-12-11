@@ -2,8 +2,7 @@ import globalStore from './globalstore.ts';
 import KeyHandler from './keyhandler.ts';
 import assign from 'object-assign';
 import shallowcompare from "./compare";
-import {useEffect, useRef, useState} from "react";
-import {getServerCommand, scrollInContainer, useStateRef} from "./UiHelper";
+import {scrollInContainer, useStateRef} from "./UiHelper";
 
 
 const resizeElementFont=(el)=>{
@@ -376,6 +375,5 @@ export default {
     storeHelper,
     storeHelperState,
     stateHelper,
-    getServerCommand,
     useStateRef
 };

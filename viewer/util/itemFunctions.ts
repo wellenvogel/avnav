@@ -22,87 +22,118 @@
  #
  ###############################################################################
  */
-// @ts-ignore
+
 import Requests from "./requests";
-import {layoutLoader} from "./layouthandler";
-import PropertyHandler from "./propertyhandler";
-// @ts-ignore
-import NavHandler from "../nav/navdata";
-import {SelectListEntry} from "./EditableParameter";
-import Helper, {urlToString} from "./helper";
+import {SelectListEntry} from "./EditableParameter.types";
+import Helper from "./helper";
 import base from "../base";
 // @ts-ignore
 import iconClasses from '../style/icons.less';
+import {injectBaseUrl} from "./windowHelper";
 
-const RouteHandler=NavHandler.getRoutingHandler();
 export type ItemType='chart'|'track'|'route'|'layout'|'settings'|'overlay'|'images'|'user'|'plugins';
-export interface Item extends Record<string, any> {
+export interface ItemBaseInfoType extends Record<string, any> {
     type:ItemType;
     name:string;
+    server?:boolean;
+}
+export type ItemInfoType = ItemBaseInfoType
+export type Item=string
+export interface ItemHandler{
+    getType:()=>ItemType;
+    listItems:()=>Promise<ItemBaseInfoType[]>;
+    fetchItem:(name:string)=>Promise<Item>;
+    info:(name:string)=>Promise<ItemInfoType>;
+}
+const itemHandler:Partial<Record<ItemType,ItemHandler>> = {
+}
+
+const fixedExtensionMap:Partial<Record<ItemType,string>> = {
+    route:'gpx',
+    layout:'json',
+    settings:'json',
+}
+
+export const getFixedExtension=(type:ItemType)=>{
+    return fixedExtensionMap[type];
+}
+
+const getDefaultHandler=(type:ItemType):ItemHandler=>{
+    return  {
+        getType: () => undefined,
+        listItems: async ()=> {
+            const items = (await Requests.getJson({
+                type: type,
+                command: 'list'
+            })).items || [];
+            items.forEach((item:ItemBaseInfoType) => {
+                if (!item) return;
+                item.type=type;
+                item.server = true;
+            })
+            return items;
+        },
+        fetchItem: async (name: string): Promise<Item> =>{
+            const data = (await Requests.getHtmlOrText({
+                type: type,
+                command: 'download',
+                name:name
+            }));
+            return data ;
+        },
+        info: async (name: string): Promise<ItemInfoType> =>{
+            const res = await Requests.getJson({
+                type: type,
+                command: 'info',
+                name: name
+            })
+            const rt=res.item;
+            if (rt) rt.type=type;
+            return rt;
+        }
+    }
+}
+
+export const registerItemHandler=(handler:ItemHandler)=>{
+    itemHandler[handler.getType()]=handler;
+}
+
+const findItemHandler=(type:ItemType)=>{
+    const handler=itemHandler[type];
+    if (handler) return handler;
+    return getDefaultHandler(type);
 }
 export const listItems = async (type:ItemType) => {
-    let items;
-    if (type === 'route') {
-        items = await RouteHandler.listRoutes();
-    } else if (type === 'layout') {
-        items = await layoutLoader.listLayouts()
-    } else if (type === 'settings') {
-        items = await PropertyHandler.listSettings();
-    } else {
-        items = (await Requests.getJson({
-            type: type,
-            command: 'list'
-        })).items || [];
-        items.forEach((item:Item) => {
-            if (!item) return;
-            item.server = true;
-        })
-    }
+    const items=await findItemHandler(type).listItems();
+    if (! items) return [];
+    const rt:ItemBaseInfoType[]=[];
     if (items){
         for (const i in items){
-            if (!items[i]) items[i]={};
+            if (!items[i]) continue;
             items[i].type=type;
+            rt.push(items[i]);
         }
     }
-    return items;
+    return rt;
 }
-export const fetchItem = async (item:Item) => {
-    if (!item) throw new Error("no item def in fetch");
+export const fetchItem = async (item:ItemBaseInfoType) => {
+    if (!item?.type) throw new Error("no item def in fetch");
     if (item.type === 'chart') throw new Error("fetch not supported for charts")
-    let data;
-    const type = item.type;
-    if (type === 'route') {
-        data = await RouteHandler.fetchRoute(item.name,  true);
-    } else if (type === 'layout') {
-        data = await layoutLoader.loadLayout(item.name,true);
-    } else {
-        data = (await Requests.getHtmlOrText({
-            type: type,
-            command: 'download',
-            name:item.name
-        }));
-    }
+    const data= await findItemHandler(item.type).fetchItem(item.name);
     return data;
 }
-export const fetchItemInfo = async (item:Item) => {
-    if (!item) return;
-    let rt;
+export const fetchItemInfo = async (item:ItemBaseInfoType) => {
+    if (!item?.type || ! item?.name) return;
     try {
-        if (item.type === 'route') {
-            rt= await RouteHandler.getInfo(item.name);
-        }
-        const res = await Requests.getJson({
-            type: item.type,
-            command: 'info',
-            name: item.name
-        })
-        rt=res.item;
+        const rt = await findItemHandler(item.type).info(item.name);
         if (rt) rt.type=item.type;
         return rt;
-    } catch (e) {
+    }catch (e){
+        base.log("unable to fetch item info",item,e);
     }
+
 }
-export const itemListToSelectList = (itemList:Item[], opt_selected?:string,opt_filter?:(item:Item)=>boolean) => {
+export const itemListToSelectList = (itemList:ItemBaseInfoType[], opt_selected?:string,opt_filter?:(item:ItemBaseInfoType)=>boolean) => {
     const rt:SelectListEntry[] = [];
     if (!itemList) return rt;
     itemList.forEach(item => {
@@ -120,17 +151,6 @@ export const itemListToSelectList = (itemList:Item[], opt_selected?:string,opt_f
         rt.push(sitem);
     });
     return rt;
-}
-export const injectBaseUrl=(url:string|URL,baseUrlIn?:URL|string):string=>{
-    if (! url) return;
-    try {
-        const baseUrl = baseUrlIn ? (new URL(baseUrlIn, window.location.href)) : window.location.href;
-        return urlToString(url, baseUrl);
-    }catch (e){
-        base.log(`error converting url ${url}, base ${baseUrlIn}: ${e}`);
-    }
-    return url as string;
-
 }
 export const getUrlWithBase=(item:Record<string, any>,element='url')=>{
     if (!item) return;
@@ -202,3 +222,10 @@ export const getItemIconProperties=(item:Record<string, any>)=>{
     }
 }
 
+export const getExtensionForView=(item:ItemBaseInfoType)=>{
+    if (!item) return;
+    const fixed=getFixedExtension(item?.type)
+    if (fixed) return fixed
+    if (item.extension) return item.extension.replace(/^\./,'');
+    return Helper.getExt(item.name);
+}

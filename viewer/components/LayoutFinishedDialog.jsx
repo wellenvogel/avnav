@@ -8,9 +8,11 @@ import Toast from "./Toast";
 import Helper, {getav} from "../util/helper";
 import {useDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
+import {useHistory} from "./HistoryProvider";
 
 const LayoutFinishedDialog=(props)=>{
     const dialogContext=useDialogContext();
+    const history=useHistory();
     const buttonFunction=useCallback( (mode)=>{
         switch (mode) {
             case 1: {
@@ -43,12 +45,14 @@ const LayoutFinishedDialog=(props)=>{
                     data={LayoutHandler.getCss()||""}
                     language="css"
                     saveFunction={(data)=>{
-                        LayoutHandler.updateCss(data);
-                        return true;
+                        LayoutHandler.withTransaction(history.currentLocation(),()=>{
+                            return LayoutHandler.updateCss(data);
+                        })
                     }}
                     resolveFunction={(data)=>{
-                        LayoutHandler.updateCss(data);
-                        return true;
+                        LayoutHandler.withTransaction(history.currentLocation(),()=> {
+                            return LayoutHandler.updateCss(data);
+                        })
                     }}
                     fileName={"layout-"+LayoutHandler.getName()+".css"}
                     showCollapse={true}

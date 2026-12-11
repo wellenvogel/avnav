@@ -5,6 +5,7 @@ import NavCompute from "./navcompute";
 import aisformatter from "./aisformatter";
 import Helper from "../util/helper";
 import Navcompute from "./navcompute";
+import {degrees, radians} from "./navHelper";
 
 /**
  *###############################################################################

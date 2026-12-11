@@ -21,12 +21,12 @@
  #
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import keys, {KeyHelper, Property, PropertyType, PropertyValue} from "../util/keys";
+import keys, {KeyHelper, Property} from "../util/keys";
 import DimHandler from '../util/dimhandler';
 import propertyhandler, {SavedSettingsData} from '../util/propertyhandler';
 import Toast from "./Toast";
-import Button, {ButtonEvent} from "./Button";
-import {EditableStringParameterBase, Properties, SelectListEntry, Value, Values} from "../util/EditableParameter";
+import Button from "./Button";
+import {EditableStringParameterBase} from "../util/EditableParameter";
 import {
     default as EditableParameterUIFactory,
     EditableParameterListUI,
@@ -49,17 +49,21 @@ import {
 } from "./OverlayDialog";
 import {ConfirmDialog} from './BasicDialogs';
 import {useDialogContext, useStoreState} from "./exports";
-import {IDialogContext} from "./DialogContext";
 // @ts-ignore
 import {createItemActions} from './FileDialog';
 import {checkName, ItemNameDialog} from './ItemNameDialog';
 import Formatter from "../util/formatter";
 import LocalStorageManager, {PREFIX_NAMES} from "../util/localStorageManager";
-import {fetchItem, listItems} from "../util/itemFunctions";
+import {fetchItem, ItemBaseInfoType, listItems} from "../util/itemFunctions";
 import {DownloadItemSelectDialog} from "./DownloadItemList";
-import {Item} from "../util/itemFunctions";
 import {LayoutData} from "../api/api.interface";
 import ButtonDefs from "./ButtonDefs";
+import {PropertyType, PropertyValue} from "../util/keys.types";
+import {Properties, SelectListEntry, Value, Values} from "../util/EditableParameter.types";
+import {ButtonEvent} from "./Button.types";
+import {importSettings, uploadSettingsData, verifySettingsData } from "../util/settingshelper";
+import {useHistory} from "./HistoryProvider";
+import {IDialogContext} from "./DialogContext.types";
 
 export interface SettingsDefinition extends Omit<Property,'isSplit'>{
     name:string;
@@ -248,7 +252,7 @@ export const EditSettingsItems=(props:EditSettingsItemsProps)=>{
         if (settingsConditions && settingsConditions[key] !== undefined) {
             if (!settingsConditions[key](values)) continue;
         }
-        const description = KeyHelper.getKeyDescriptions()[key];
+        const description = KeyHelper.getPropertyDescriptions()[key];
         let className = "listEntry border";
         if (propertyhandler.isPrefixProperty(key)) {
             className += " prefix";
@@ -345,6 +349,7 @@ export const EditSettingsCategory=(props:EditSettingsCategoryProps)=>{
     const layoutValues=useStateObject(initialLayoutValues);
     const layoutEditing=LayoutHandler.isEditing();
     const dialogContext=useDialogContext();
+    const history=useHistory();
     const setValue=useCallback((name:string,value:PropertyValue,forLayout:boolean)=>{
         if (forLayout){
             if (value === undefined) layoutValues.deleteValue(name);
@@ -380,7 +385,7 @@ export const EditSettingsCategory=(props:EditSettingsCategoryProps)=>{
                             else{
                                 const defaultValues:Record<string, PropertyValue> = {};
                                 keys.forEach((key) => {
-                                    const description = KeyHelper.getKeyDescriptions()[key];
+                                    const description = KeyHelper.getPropertyDescriptions()[key];
                                     if (description) {
                                         defaultValues[key] = description.defaultv;
                                     }
@@ -417,7 +422,10 @@ export const EditSettingsCategory=(props:EditSettingsCategoryProps)=>{
                 DBOk(()=>{
                     if (layoutEditing){
                         if (layoutValues.isChanged()){
-                            LayoutHandler.updateLayoutProperties(layoutValues.getState(true));
+                            LayoutHandler.withTransaction(history.currentLocation(),()=> {
+                                LayoutHandler.updateLayoutProperties(layoutValues.getState(true));
+                                return true;
+                            })
                         }
                     }
                     else{
@@ -489,7 +497,7 @@ export const newNameForLayoutEdit=async (currentName:string)=>{
 
 export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
     const layoutKey=keys.properties.layoutName;
-    const description=KeyHelper.getKeyDescriptions(true)[layoutKey];
+    const description=KeyHelper.getPropertyDescriptions()[layoutKey];
     const layoutParameter = itemUiFromPlain({...description,name:layoutKey});
     const currentName=LayoutHandler.getName();
     const currentValues=useStateObject({[layoutKey]:currentName});
@@ -592,7 +600,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
     const oldName = actions.nameToBaseName(lastName).replace(/-*[0-9]*$/, '');
     const suffix = Formatter.formatDateTime(new Date()).replace(/[: /]/g, '').replace(/--/g, '');
     let proposedName = oldName + "-" + suffix;
-    const [settingsList,setSettingsList]=useState<Item[]>();
+    const [settingsList,setSettingsList]=useState<ItemBaseInfoType[]>();
     const checkFunction = (newName:string,allowOverwrite?:boolean) => {
         const rs=checkName(newName,undefined,undefined,true,true);
         if (rs && rs.error) return rs;
@@ -607,7 +615,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
     }
     useEffect(()=>{
         listItems('settings')
-            .then((settings:Item[])=>setSettingsList(settings))
+            .then((settings:ItemBaseInfoType[])=>setSettingsList(settings))
             .catch(()=>{})
     },[])
     return <ItemNameDialog
@@ -620,7 +628,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
                     proposedName = settingsName;
                     let settings=propertyhandler.exportSettings();
                     try {
-                        const result = await propertyhandler.verifySettingsData(settings, false);
+                        const result = await verifySettingsData(settings, false);
                         if (result.warnings && result.warnings.length > 0) {
                             const qs = await showPromiseDialogTrue(dialogContext,
                                 (dprops) => <ConfirmDialog {...dprops}
@@ -631,7 +639,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
                             )
                             if (qs) {
                                 delete result.warnings;
-                                await propertyhandler.importSettings(result.data, false);
+                                await importSettings(result.data, false);
                                 settings = result.data;
                             } else {
                                 return;
@@ -649,7 +657,7 @@ export const SaveSettingsDialog=(props:SaveSettingsDialogProps)=>{
                         settings=propertyhandler.exportSettings();
                     }
                     try {
-                        await propertyhandler.uploadSettingsData(
+                        await uploadSettingsData(
                             proposedName,
                             settings,
                             false,
@@ -689,7 +697,7 @@ export interface LoadSettingsProps{
 }
 export const loadSettings = async (props:LoadSettingsProps) => {
     const setSettings = (checkedValues:SavedSettingsData) => {
-        return propertyhandler.importSettings(checkedValues);
+        return importSettings(checkedValues);
     }
     let settings=await fetchItem({type:'settings',name:props.name})
     if (typeof settings === 'string'){
@@ -699,7 +707,7 @@ export const loadSettings = async (props:LoadSettingsProps) => {
     if (props.scope){
         replacements={prefix:props.scope};
     }
-    const verified=await propertyhandler.verifySettingsData(settings, false, false,replacements);
+    const verified=await verifySettingsData(settings as unknown as SavedSettingsData, false, false,replacements);
     if (verified.warnings && verified.warnings.length) {
         if (!props.dialogContext) {
             throw new Error("Warnings: " + verified.warnings.join(", "));
@@ -755,7 +763,7 @@ export const LoadSettingsDialog=(props:LoadSettingsDialogProps) => {
         type={'settings'}
         title={props.title||'Select settings to activate'}
         resolveFunction={
-        async (item:Item)=>{
+        async (item:ItemBaseInfoType)=>{
             try{
                 await loadSettings({name:item.name,scope:item.scope,dialogContext:dialogContext,alwaysDialog:true});
             }catch (e){

@@ -69,6 +69,7 @@ import {pageButtons} from "./gui/GpsPageButtons";
 import avNavVersion from "./util/avnavVersion";
 import imageConfigUrl from './static/images.json?url';
 import keyConfigUrl from './static/keys.json?url';
+import {reloadPage} from "./util/windowHelper";
 
 const DynamicSound=Dynamic(SoundHandler);
 
@@ -605,7 +606,7 @@ class App extends React.Component {
             " to "+newVersion+". Would you like to reload?"} title={"Server version change"}/>)
             .then(()=>{
                 LeaveHandler.stop();
-                Helper.reloadPage();
+                reloadPage();
             })
             .catch(()=>this.serverVersion=newVersion);
     }
@@ -619,7 +620,7 @@ class App extends React.Component {
                 <h1>Internal Error</h1>
                 <button
                     className="button"
-                    onClick={()=>Helper.reloadPage()}
+                    onClick={()=>reloadPage()}
                     >
                     Reload App
                 </button>

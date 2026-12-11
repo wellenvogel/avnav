@@ -32,8 +32,7 @@ import {PageType} from "../util/pageids";
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {PageUserButton} from "../util/Addons";
-import {ButtonAddonType} from "./Button";
-import {ButtonDescription} from "./ButtonList";
+import {ButtonAddonType,ButtonDescription} from "./Button.types";
 export interface AddonViewProps extends UserApp{
     className?:string;
     visible?:boolean;

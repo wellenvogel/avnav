@@ -1,13 +1,11 @@
 import {SyntheticEvent, useEffect, useMemo, useRef, useState} from "react";
 import shallowcompare from './compare';
 import KeyHandler from './keyhandler';
-import Requests from './requests';
-import base from "../base";
 // @ts-ignore
 import cloneDeep from "clone-deep";
 import globalstore from "./globalstore";
-import {StoreKeys} from "../api/api.interface";
-import {DataChangedFunction} from "./store";
+import {DataChangedFunction, StoreCallback, StoreKeyType} from "./store";
+import tinycolor from "tinycolor2";
 
 export type TimerCallback=(sequence:number,timer:Timer|null)=>void
 export interface Timer{
@@ -195,22 +193,6 @@ export const useKeyEventHandlerPlain=(
     })
 }
 
-export const getServerCommand=(name:string)=>{
-    return Requests.getJson({
-        request:'api',
-        type:'command',
-        command:'list'
-    })
-        .then((data:any)=> {
-            if (!data.data) return;
-            for (let i=0;i<data.data.length;i++){
-                if (data.data[i].name === name){
-                    return data.data[i];
-                }
-            }
-        })
-        .catch(()=>base.log("unable to query server command "+name));
-}
 
 /**
  * helper for the react callback issue
@@ -303,18 +285,18 @@ export const useStateObject=(
     }
 }
 
-export const useStoreHelper=(callback:DataChangedFunction,storeKeys:StoreKeys,callImmediate?:boolean,beforeRender?:boolean)=>{
-    const setter=useRef<DataChangedFunction>();
+export const useStoreHelper=(callback:DataChangedFunction,storeKeys:StoreKeyType,callImmediate?:boolean,beforeRender?:boolean)=>{
+    const setter=useRef<StoreCallback>();
     if (beforeRender){
-        useState(()=>setter.current=globalstore.register(callback,storeKeys) as DataChangedFunction);
+        if (!setter.current) setter.current=globalstore.register(callback,storeKeys);
     }
     useEffect(() => {
         if (! beforeRender){
-            setter.current=globalstore.register(callback,storeKeys) as DataChangedFunction;
+            setter.current=globalstore.register(callback,storeKeys);
         }
         return ()=>{globalstore.deregister(setter.current)};
 
-    }, [callback]);
+    }, [beforeRender, callback, storeKeys]);
     if (callImmediate) callback([]);
 }
 
@@ -363,4 +345,21 @@ export class CustomSyntheticEvent implements SyntheticEvent {
         if (this.nativeEvent) {this.nativeEvent.stopPropagation()}
     }
 
+}
+
+export const getColor = (element: HTMLElement,
+                         defaultv?: string,
+                         omitOpacity?: boolean) => {
+    if (!element) return defaultv;
+    const color = window.getComputedStyle(element).color;
+    if (omitOpacity) return color;
+    const opacity = window.getComputedStyle(element).opacity;
+    if (opacity == '') return color;
+    const onumber = Number(opacity);
+    if (onumber == 1) return color;
+    const cv = tinycolor(color);
+    const newAlpha = cv.getAlpha() * onumber;
+    cv.setAlpha(newAlpha);
+    if (newAlpha == 1) return cv.toHexString();
+    return cv.toRgbString();
 }

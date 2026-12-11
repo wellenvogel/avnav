@@ -1,0 +1,6 @@
+pytest
+sqlalchemy
+python-dateutil
+pyserial
+numpy
+websocket

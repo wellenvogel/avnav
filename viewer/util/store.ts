@@ -1,9 +1,10 @@
 import Helper from './helper';
 import {KeyHelper} from './keys';
 import shallowCompare from './compare';
+import {NestedStringObject} from "../api/api.interface";
 
 export type StoreDataType=any;
-export type StoreKeyType=string|string[]|Record<string, string>;
+export type StoreKeyType=NestedStringObject|string|string[];
 export type DataChangedFunction=(keys:string[])=>void;
 export interface UpdateCallback{
     dataChanged:DataChangedFunction;
@@ -121,23 +122,8 @@ class Store {
      * @param {UpdateCallback||function} callback
      * @param ikeys list of keys, can be an object with the values being the keys or a keyNode - registering a prefix
      */
-    register(callback:StoreCallback,...ikeys:StoreKeyType[]/*,...*/) {
-        const args = Array.prototype.slice.call(ikeys);
-        let keys:string[] = [];
-        if (args.length == 1 && KeyHelper.keyNodeToString(args[0])) {
-            keys = args[0];
-        } else {
-            args.forEach((arg:StoreKeyType)=> {
-                if (arg === undefined) return;
-                if (arg instanceof Array) {
-                    keys = keys.concat(arg)
-                } else if (arg instanceof Object) {
-                    for (const k in arg) {
-                        keys.push(arg[k])
-                    }
-                } else keys = keys.concat(arg);
-            });
-        }
+    register(callback:StoreCallback,...ikeys:StoreKeyType[]) {
+        const keys=KeyHelper.flattenedKeys(ikeys,false)
         if (!callback) return;
         if (keys.length < 1) return;
         const idx = this.findCallback(callback);
@@ -313,6 +299,15 @@ class Store {
     deleteByPrefix(prefix:string) {
         for (const k of this.getKeysByPrefix(prefix)) {
             delete this.data[k];
+        }
+    }
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- used only by tests
+    // @ts-ignore
+    private clear(includeCallbacks?:boolean) {
+        this.data = {};
+        this.provider={}
+        if (includeCallbacks) {
+            this.callbacks=[]
         }
     }
 

@@ -396,6 +396,13 @@ task changeListHtml(type: MarkdownToHtmlTask){
     outputFile = file("$buildDir/distributions/changes-${project.avnavVersion}.html")
 }
 
+task serverTest(type: Exec){
+    commandLine("python3","-m","pytest","server/test")
+}
+task allTests{
+    dependsOn 'viewer:vitest', 'serverTest'
+}
+
 task release{
     group = taskgroup
     description = "build all avnav release stuff"
@@ -404,6 +411,7 @@ task release{
     }
     dependsOn testGit, releaseRpm, releaseDeb,raspiDeb
     dependsOn windowsBuild, buildZip
+    dependsOn allTests
     if (buildAndroid){
         dependsOn ':android:assembleRelease'
     }
@@ -465,7 +473,7 @@ task uploadRepoDaily(type: UploadSftp){
     doFirst{
         assert System.getenv('AVNAV_REPO_KEY')
     }
-    dependsOn 'beta'
+    dependsOn 'beta','allTests'
 }
 
 task uploadRepoRelease(type: UploadSftp){

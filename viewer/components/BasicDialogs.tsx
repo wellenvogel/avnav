@@ -30,8 +30,8 @@ import Helper from "../util/helper";
 import {getItemIconProperties} from "../util/itemFunctions";
 import {ListFrame, ListItem, ListMainSlot, ListSlot} from "./ListItems";
 import {useDialogContext} from "./DialogContext";
-import {SelectListEntry} from "../util/EditableParameter";
-import {ButtonEvent} from "./Button";
+import {SelectListEntry} from "../util/EditableParameter.types";
+import {ButtonEvent} from "./Button.types";
 import ButtonDefs from "./ButtonDefs";
 
 export const defaultSelectSort=(
@@ -100,7 +100,7 @@ export const SelectDialog = (
             <DialogButtons>
                 {optResetCallback && <DB
                     {...ButtonDefs.DBReset}
-                    onClick={(ev) => {
+                    onClick={(ev:ButtonEvent) => {
                         optResetCallback(ev);
                     }}/>}
                 <DB {...ButtonDefs.DBCancel}/>

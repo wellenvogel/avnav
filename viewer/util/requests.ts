@@ -160,8 +160,8 @@ const prepareInternal=
 
 
 export const fetchWithTimeout=(url:string|URL,options?:FetchOptions)=>{
-    const timeout=(options||{}).timeout;
-    if (timeout === undefined){
+    const timeout=options?.timeout;
+    if (!timeout){
         return fetch(url,options);
     }
     const foptions={...options};

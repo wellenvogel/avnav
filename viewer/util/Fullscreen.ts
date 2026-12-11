@@ -3,8 +3,8 @@ import 'fullscreen-polyfill';
 import globalStore from './globalstore';
 import keys from './keys';
 import splitsupport from "../util/splitsupport";
-import Helper from "./helper";
 import ButtonDefs from "../components/ButtonDefs";
+import {getParam} from "./windowHelper";
 
 let fullScreenBlocked=false;
 const userAgent=navigator.userAgent;
@@ -63,7 +63,7 @@ const init=()=>{
             handleSplitMode();
         },[keys.gui.global.splitMode]);
         handleSplitMode();
-        const mode=Helper.getParam("fullscreen");
+        const mode=getParam("fullscreen");
         if (mode) {
                 fullScreenBlocked = true;
         }

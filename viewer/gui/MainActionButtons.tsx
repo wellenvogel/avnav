@@ -20,11 +20,11 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import {ButtonEvent, DynamicButtonProps} from "../components/Button";
+import {ButtonEvent, DynamicButtonProps} from "../components/Button.types";
 import keys from "../util/keys";
 import globalstore from "../util/globalstore";
 import RemoteChannelDialog, {RemoteDialog} from "../components/RemoteChannelDialog";
-import Helper, {getav} from "../util/helper";
+import {getav} from "../util/helper";
 import FullScreen from "../util/Fullscreen";
 import leavehandler from "../util/leavehandler";
 import React from "react";
@@ -32,11 +32,12 @@ import splitsupport from '../util/splitsupport';
 import {exitAndroidApp} from "./MainNav";
 import dimhandler from "../util/dimhandler";
 import ButtonDefs from "../components/ButtonDefs";
-import {IDialogContext} from "../components/DialogContext";
 import {showDialog, showPromiseDialog} from "../components/OverlayDialog";
 import {AlertDialog, ConfirmDialog} from "../components/BasicDialogs";
 import Requests from "../util/requests";
 import Toast from "../components/Toast";
+import {reloadPage} from "../util/windowHelper";
+import {IDialogContext} from "../components/DialogContext.types";
 
 export const actionButtons=(): DynamicButtonProps[] => [
     {
@@ -73,7 +74,7 @@ export const actionButtons=(): DynamicButtonProps[] => [
         },
         onClick: () => {
             leavehandler.stop();
-            Helper.reloadPage();
+            reloadPage();
         }
     },
     {

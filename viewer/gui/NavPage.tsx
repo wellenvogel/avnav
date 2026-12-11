@@ -45,7 +45,7 @@ import {CenterActionButton, GuardedFeatureListDialog, hideAction, linkAction} fr
 import {TrackConvertDialog} from "../components/TrackConvertDialog";
 // @ts-ignore
 import WidgetFactory from "../components/WidgetFactory";
-import ItemList, {Item} from "../components/ItemList";
+import ItemList, {ItemListEntry} from "../components/ItemList";
 import {PageProps} from "../components/Page";
 import Requests from "../util/requests";
 import {AisInfoWithFunctions} from "../components/AisInfoDisplay";
@@ -64,14 +64,16 @@ import {useHistory} from "../components/HistoryProvider";
 // @ts-ignore
 import {createItemActions} from "../components/FileDialog";
 import {PAGEIDS, PageType} from "../util/pageids";
-import {IDialogContext, useDialogContext} from "../components/DialogContext";
-import {ButtonDef, DynamicButtonProps, propsToDefs, updateFromOld} from "../components/Button";
+import {useDialogContext} from "../components/DialogContext";
+import {ButtonDef, propsToDefs, updateFromOld} from "../components/Button";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import NavPageButtons from "./NavPageButtons";
 import {IHistory} from "../util/history";
 import ButtonDefs from "../components/ButtonDefs";
 import {KeyComponents} from "../util/keyhandler";
 import {ActionDialog} from "../components/ActionDialog";
+import {DynamicButtonProps} from "../components/Button.types";
+import {IDialogContext} from "../components/DialogContext.types";
 
 const RouteHandler = NavHandler.getRoutingHandler();
 
@@ -200,10 +202,10 @@ const gotoFeature = (featureInfo: FeatureInfo, opt_noRoute?: boolean) => {
     wpOn(target);
 }
 const OVERLAYPANEL = "overlay";
-const getCurrentMapWidgets = (): Item[] => {
+const getCurrentMapWidgets = (): ItemListEntry[] => {
     const current = getPanelWidgets(OVERLAYPANEL);
     let idx = 0;
-    const rt: Item[] = [];
+    const rt: ItemListEntry[] = [];
     if (!current.list) return rt;
     current.list.forEach((item) => {
         rt.push({index: idx, ...item});
@@ -213,7 +215,7 @@ const getCurrentMapWidgets = (): Item[] => {
 }
 const MapWidgetsDialog = () => {
     const dialogContext = useDialogContext();
-    const onItemClick = useCallback((item: Item) => {
+    const onItemClick = useCallback((item: ItemListEntry) => {
         dialogContext.showDialog(() => <EditWidgetDialogWithFunc
             widgetItem={item}
             panelname={OVERLAYPANEL}
@@ -573,7 +575,7 @@ const NavPage=(props:PageProps)=>{
         }
     },keys.map.lockPosition);
     const initialDialogRef=useRef(undefined);
-    const loadTimer = useTimer((seq) => {
+    const loadTimer = useTimer((seq,handler) => {
         const neededChart:ChartEntry= MapHolder.getLastChartKey();
         if (seq === 0){
             const initial=history.fetchOptionValue('initial');
@@ -591,7 +593,7 @@ const NavPage=(props:PageProps)=>{
                     initialDialogRef.current = undefined;
                     if (!MapHolder.getCurrentChartEntry() && runDialog) runSelectChart();
                 }).then((cancel) => initialDialogRef.current = cancel);
-                loadTimer.startTimer(seq);
+                handler.startTimer(seq);
             }
             else{
                 if (initial) runSelectChart();

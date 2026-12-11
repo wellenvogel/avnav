@@ -34,6 +34,7 @@ import navobjects from "../nav/navobjects";
 import {ChartFeatureInfo} from "./featureInfo";
 import { getUrlWithBase} from "../util/itemFunctions";
 import CryptHandler from './crypthandler.js';
+import {parseXml} from "../util/windowHelper";
 
 
 class AvnavChartSource extends ChartSourceBase{
@@ -147,7 +148,7 @@ class AvnavChartSource extends ChartSourceBase{
     }
     parseOverviewXml(layerdata){
         const layers=[];
-        let xmlDoc = Helper.parseXml(layerdata);
+        let xmlDoc = parseXml(layerdata);
         Array.from(xmlDoc.getElementsByTagName('TileMap')).forEach((tm)=> {
             const layerconfig = this.parseXmlNode(tm);
             layers.push(layerconfig);

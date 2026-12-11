@@ -8,8 +8,8 @@ plugins{
 }
 
 node{
-    version='20.19.4'
-    npmVersion='10.8.2'
+    version='25.9.0'
+    npmVersion='11.12.1'
     download=true
 }
 
@@ -79,3 +79,14 @@ task debug(type: MyNpm){
 	dependsOn npmInstall
     sharedArtifacts.publishArtifact("debug",outputDir,it)
 }
+
+task vitestInstall(type: NpmTask){
+    args=["run","test:install"]
+    dependsOn npmInstall
+}
+
+task vitest(type: NpmTask){
+    args=["run","test"]
+    dependsOn npmInstall, vitestInstall
+}
+test.dependsOn(vitest)

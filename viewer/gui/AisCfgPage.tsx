@@ -29,13 +29,14 @@ import StatusView, {ChannelKinds} from "../components/StatusView";
 import ButtonList from "../components/ButtonList";
 import {useHistory} from "../components/HistoryProvider";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
-import {ButtonDef, DynamicButtonProps, updateButtons} from "../components/Button";
+import {ButtonDef, updateButtons} from "../components/Button";
 import {showDialog} from "../components/OverlayDialog";
 import {EditSettingsCategory} from "../components/Settings";
 import AisCfgPageButtons from "./AisCfgPageButtons";
 import {AisButtonActions, CompleteAisListWithStore} from './AisPage';
 import {MultiView, MvHeadline, useScrollHelper} from "../components/MultiView";
 import {getPageTitle} from "../components/pagetitles";
+import {DynamicButtonProps} from "../components/Button.types";
 
 const PAGE=PAGEIDS.AISCFG;
 const TITLE=getPageTitle(PAGE);

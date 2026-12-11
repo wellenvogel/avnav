@@ -51,7 +51,6 @@ import {
     WpFeatureInfo
 } from "./featureInfo";
 import Leavehandler from "../util/leavehandler";
-import {createItemActions} from "../components/FileDialog";
 import {avitem, getav, setav} from "../util/helper";
 import {checkZoomBounds, PMTILESPROTO} from "./chartlayers";
 import {addProtocol} from "maplibre-gl";
@@ -59,6 +58,7 @@ import {Protocol} from "pmtiles";
 import {EventTypes} from "./maptypes";
 import keyhandler from "../util/keyhandler.ts";
 import baseLayerUrl from '../static/countries-110m.json?url';
+import {getExtensionForView} from "../util/itemFunctions";
 
 
 const AV_SOURCEIDX='sourceIndex'; //avitem being set at each layer
@@ -130,6 +130,7 @@ class MapBorders{
         return rt;
     }
 }
+
 /**
  * the holder for our olmap
  * the holer remains alive all the time whereas the map could be recreated on demand
@@ -139,6 +140,13 @@ class MapHolder extends DrawingPositionConverter {
 
     constructor() {
         super();
+        this.lazyInits=[];
+        const lazyHelper=(item)=>{
+            if (item && typeof item.initFunction === 'function'){
+                this.lazyInits.push(item)
+            }
+            return item;
+        }
         /** @private
          * @type {Map}
          * */
@@ -163,11 +171,11 @@ class MapHolder extends DrawingPositionConverter {
          */
         this.mapEventSubscriptions = {};
         this.userLayerContext = new Context();
-        this.aislayer = new AisLayer(this);
-        this.navlayer = new NavLayer(this);
-        this.tracklayer = new TrackLayer(this);
-        this.routinglayer = new RouteLayer(this)
-        this.userLayer = new UserLayer(this);
+        this.aislayer = lazyHelper(new AisLayer(this));
+        this.navlayer = lazyHelper(new NavLayer(this));
+        this.tracklayer = lazyHelper(new TrackLayer(this));
+        this.routinglayer = lazyHelper(new RouteLayer(this));
+        this.userLayer = lazyHelper(new UserLayer(this));
         this.minzoom = 32;
         this.mapMinZoom = 32; //for checking in autozoom - differs from minzoom if the baselayer is active
         this.maxzoom = 0;
@@ -753,9 +761,7 @@ class MapHolder extends DrawingPositionConverter {
     findChartSourceForItem(item){
         if (! item) item={};
         if (item.type === 'chart') return AvNavChartSource;
-        const actions=createItemActions(item.type);
-        if (! actions ) throw Error("unknown item type "+item.type)
-        const ext=actions.getExtensionForView(item);
+        const ext=getExtensionForView(item);
         if (ext === 'gpx'){
             return GpxChartSource;
         }
@@ -1105,6 +1111,11 @@ class MapHolder extends DrawingPositionConverter {
             this.renderTo(div);
         } else {
             addProtocol(PMTILESPROTO,(new Protocol()).tile)
+            //do lazy inits
+            while (this.lazyInits.length > 0){
+                const item=this.lazyInits.shift();
+                item.initFunction(this);
+            }
             let baseWithOutline = [];
             baseWithOutline.push(this.getBaseLayer(hasBaseLayers));
             if (baseLayers.length > 0) {

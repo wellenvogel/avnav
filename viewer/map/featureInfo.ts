@@ -21,8 +21,10 @@
 */
 
 import {Point, WayPoint} from "../nav/navobjects";
-import {IDialogContext} from "../components/DialogContext";
-import {valueof} from "../util/helper";
+
+import {valueof} from "../api/tshelper";
+import {IDialogContext} from "../components/DialogContext.types";
+import {FeatureInfoKeys, FeatureInfoType} from "../api/api.interface";
 
 export type FiConditionFunction=(fi:FeatureInfo)=>boolean;
 export interface IFeatureAction{
@@ -303,4 +305,19 @@ export class MeasureFeatureInfo extends FeatureInfo{
     getType(){
         return FeatureInfo.TYPE.measure;
     }
+} //update this whenever the FeatureInfoType changes
+//otherwise compilation will fail - so it should be easy
+const KeyHelper: Required<FeatureInfoType> = {
+    buoy: "",
+    description: "",
+    htmlInfo: "",
+    icon: "",
+    light: "",
+    link: "",
+    name: "",
+    position: undefined,
+    symbol: "",
+    time: 0,
+    top: ""
 }
+export const getFeatureInfoKeys = (): FeatureInfoKeys => Object.keys(KeyHelper) as FeatureInfoKeys;

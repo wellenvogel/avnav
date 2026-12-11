@@ -2,13 +2,10 @@
 
 Run with: python3 -m unittest discover -s server/test/pr_vdr_units -v
 """
-import sys
 import unittest
 from functools import reduce
 from operator import xor
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from avnav_nmea import NMEAParser
 from avnav_store import AVNStore
 

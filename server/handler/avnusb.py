@@ -220,8 +220,6 @@ class AVNUsbSerialReader(AVNWorker):
 
   @classmethod
   def createInstance(cls, cfgparam):
-    if not hasUdev:
-      raise Exception("no pyudev installed, cannot run %s"%(cls.getConfigName()))
     return AVNUsbSerialReader(cfgparam)
 
   @classmethod
@@ -567,6 +565,8 @@ class AVNUsbSerialReader(AVNWorker):
         
   #this is the main thread - this executes the polling
   def run(self):
+    if not hasUdev:
+        raise Exception("no pyudev installed, cannot run")
     self.setInfo('main', "discovering", WorkerStatus.RUNNING)
     self.setNameIfEmpty("%s-polling"%(self.getName()))
     self.wait(5) # give a chance to have the feeder socket open...

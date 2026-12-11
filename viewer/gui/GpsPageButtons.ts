@@ -21,7 +21,7 @@
  #
  */
 import GeneralButtons from "./GeneralButtons";
-import {DynamicButtonProps, propsToDefs} from "../components/Button";
+import {propsToDefs} from "../components/Button";
 import layouthandler from "../util/layouthandler";
 // @ts-ignore
 import AnchorWatchButton from '../components/AnchorWatchDialog';
@@ -30,6 +30,7 @@ import Dimmer from '../util/dimhandler';
 import keys from "../util/keys";
 import ButtonDefs from "../components/ButtonDefs";
 import globalstore from "../util/globalstore";
+import {DynamicButtonProps} from "../components/Button.types";
 
 export const pageButtons:Partial<DynamicButtonProps>&{name:string}[] = [
     ButtonDefs.Gps1,
@@ -53,11 +54,13 @@ export default ()=>{
         },
         AnchorWatchButton(),
     ];
+    const layoutStoreKeys=layouthandler.getStoreKeys();
     for (let idx=1;idx<=num;idx++){
         btProps.push({
             ...pageButtons[idx-1],
             overflow:true,
             storeKeys: {
+                ...layoutStoreKeys,
                 pageNum: keys.gui.gpspage.pageNumber,
                 editing: keys.gui.global.layoutEditing,
                 sequence: keys.gui.global.layoutSequence

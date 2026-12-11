@@ -4,18 +4,9 @@
  */
 
 import compare from './compare';
-import tinycolor from 'tinycolor2';
+import {UserButtonBase} from "../api/api.interface";
 
 
-
-export function numericEnumValues<T extends object>(enumObj:T):number[]{
-    return Object.values(enumObj).filter(v=>! isNaN(Number(v)));
-}
-export function stringEnumValues<T extends object>(enumObj:T):string[]{
-    return Object.values(enumObj);
-}
-
-export type valueof<T> = T[keyof T];
 /**
  *
  * @constructor
@@ -70,22 +61,6 @@ Helper.escapeHtml=function(string:any) {
     return String(string).replace(/[&<>"'\/]/g, function (s) {
         return Helper.entityMap[s];
     });
-};
-
-Helper.parseXml=function(text:string):Document{
-    let xmlDoc=undefined;
-    if (window.DOMParser) {
-        // code for modern browsers
-        const parser = new DOMParser();
-        xmlDoc = parser.parseFromString(text,"text/xml");
-    } else {
-        // code for old IE browsers
-        // @ts-ignore
-        xmlDoc = new ActiveXObject("Microsoft.XMLDOM");
-        xmlDoc.async = false;
-        xmlDoc.loadXML(text);
-    }
-    return xmlDoc;
 };
 
 
@@ -147,48 +122,6 @@ Helper.keysToStr=(dict:Record<string, any>)=>{
     return rt;
 };
 
-Helper.getParam=(key:string)=>{
-    // Find the key and everything up to the ampersand delimiter
-    const value=RegExp("[?&]"+key+"=[^?&]*").exec(window.location.search);
-
-    // Return the unescaped value minus everything starting from the equals sign or an empty string
-    return decodeURIComponent(value ? value.toString().replace(/^[^=]+./,"") : "");
-};
-
-Helper.to360=(a:number)=>{
-    while (a < 0) { a += 360; }
-    return a % 360;
-};
-
-Helper.to180=(a:number)=>{
-    return Helper.to360(a+180)-180;
-};
-
-Helper.radians=(a: number)=>{
-    return a * Math.PI / 180;
-};
-
-Helper.degrees=(a: number)=>{
-    return a * 180 / Math.PI;
-};
-
-export type HPoint=[number,number];
-
-Helper.toCart=(p:HPoint):HPoint=>{
-  return [p[1] * Math.sin(Helper.radians(p[0])),
-          p[1] * Math.cos(Helper.radians(p[0]))];
-}
-
-Helper.toPol=(c:HPoint)=>{
-  return [Helper.to360(90 - Helper.degrees(Math.atan2(c[1], c[0]))),
-          Math.sqrt(c[0] * c[0] + c[1] * c[1])];
-}
-
-Helper.addPolar=(a:HPoint ,b:HPoint)=>{
-  a=Helper.toCart(a);
-  b=Helper.toCart(b);
-  return Helper.toPol([a[0]+b[0],a[1]+b[1]]);
-}
 class IdGen{
     private value:number;
     constructor(opt_iv?:number) {
@@ -267,21 +200,6 @@ export const injectDateIntoUrl=(oldurl:URL,opt_date?:number)=>{
     }
     return url;
 }
-export const urlToString=(url:any,opt_base?:string|URL):string=>{
-    if (typeof(url)==='string'){
-        url= new URL(url,opt_base);
-    }
-    if (! (url instanceof URL)){return url;}
-    if (url.origin === window.location.origin){
-        return url.pathname+url.search;
-    }
-    return url.toString();
-}
-export const reloadPage=()=>{
-    // @ts-ignore
-    const url=injectDateIntoUrl(window.location);
-    window.location.replace(url);
-}
 export const isObject = (value:any) => {
     return typeof value === 'object'
         && value !== null
@@ -317,135 +235,10 @@ export const setav=(obj:any,avdata:Record<string, any>)=>{
     return av;
 }
 
-export const loadJs=(url:string|URL)=>{
-    const nUrl=injectDateIntoUrl(new URL(url,window.location.href));
-    const fileref=document.createElement('script');
-    fileref.setAttribute("type","text/javascript");
-    fileref.setAttribute("src", nUrl);
-    document.head.appendChild(fileref);
-}
-const DATA_NAME='data-avnavcssprio';
-/**
- * find the latest CSS element with lower or similar priority
- * @param type
- * @param priority
- * @returns [element,before]
- */
-const findCss=(priority?:number):[Element,boolean]=>{
-    const elements=document.head.querySelectorAll(`[${DATA_NAME}]`);
-    const elementsForSort=[];
-    for (let i=0; i<elements.length;i++){
-        const el=elements[i];
-        const prio=el.getAttribute(DATA_NAME);
-        if (prio == undefined) continue;
-        const nPrio=Number(prio);
-        if (isNaN(nPrio)) continue;
-        elementsForSort.push({el:el,prio:nPrio});
-    }
-    if (elementsForSort.length <1){
-        return [undefined,false]
-    }
-    //sort higher prio first (lowest prio at the end)
-    elementsForSort.sort((a, b) => b.prio - a.prio);
-    //with no prio we insert at the beginning (i.e. least important)
-    if (priority == undefined){
-        return [elementsForSort[0].el,true];
-    }
-    for (const se of elementsForSort){
-        if (se.prio < priority){
-            return [se.el,true]; //before this one
-        }
-    }
-    //we did not find any lower priority - so we inject at the end
-    return [elementsForSort[elementsForSort.length-1].el,false];
-}
-const injectHeadElement=(element:Element,priority?:number)=>{
-    const [existing,before]=findCss(priority);
-    if (! existing) {
-        document.head.appendChild(element);
-    }
-    else{
-        if (before){
-            existing.before(element);
-        }
-        else{
-            existing.after(element);
-        }
-    }
-}
-export const loadOrUpdateCss=(url?:string|URL,id?:string,priority?:number)=>{
-    if (id){
-        const existing= document.head.querySelector('#' + id) as HTMLLinkElement;
-        if (existing && existing.href){
-            if (! url){
-                existing.disabled=true;
-                return;
-            }
-            const nUrl=injectDateIntoUrl(new URL(url,window.location.href));
-            existing.href=nUrl;
-            existing.disabled=false;
-            return true;
-        }
-    }
-    if (! url) return false;
-    const fileref=document.createElement("link");
-    fileref.setAttribute("rel", "stylesheet");
-    fileref.setAttribute("type", "text/css");
-    const nUrl=injectDateIntoUrl(new URL(url,window.location.href));
-    fileref.setAttribute("href", nUrl);
-    if (id) fileref.setAttribute("id",id);
-    if (priority !== undefined) {
-        fileref.setAttribute(DATA_NAME, priority+"");
-    }
-    injectHeadElement(fileref,priority);
-    return true;
-}
-export const createOrUpdateStyleSheet=(txt:string,id:string,priority?:number)=>{
-    if (! id) return;
-    const existing=document.head.querySelector('#'+id);
-    if (existing){
-        existing.innerHTML=txt;
-    }
-    else{
-        const sheet=document.createElement('style');
-        sheet.setAttribute("id",id);
-        sheet.setAttribute("type","text/css");
-        if (priority !== undefined){
-            sheet.setAttribute(DATA_NAME, priority+"");
-        }
-        sheet.innerHTML=txt;
-        injectHeadElement(sheet,priority);
-    }
-}
-export const CSSPRIORITIES={
-    USER:10,
-    LAYOUT: 20,
-    PLUGIN: 30,
-    ADDON: 40,
-    SYSTEM: 50,
-}
-
 export const toBoolean=(obj:any)=>{
     if (obj == undefined) return false;
     if (typeof(obj) == "string") return obj.toLowerCase() === "true";
     return !!obj;
-}
-
-export const getColor=(element:HTMLElement,
-                       defaultv?:string,
-                       omitOpacity?:boolean)=> {
-    if (! element) return defaultv;
-    const color=window.getComputedStyle(element).color;
-    if (omitOpacity) return color;
-    const opacity=window.getComputedStyle(element).opacity;
-    if (opacity == '') return color;
-    const onumber=Number(opacity);
-    if (onumber == 1) return color;
-    const cv=tinycolor(color);
-    const newAlpha=cv.getAlpha()*onumber;
-    cv.setAlpha(newAlpha);
-    if (newAlpha == 1) return cv.toHexString();
-    return cv.toRgbString();
 }
 
 Helper.concat=concat;
@@ -454,15 +247,12 @@ Helper.unsetorTrue=unsetOrTrue;
 Helper.now=now;
 Helper.iterate=iterate;
 Helper.getNameAndExt=getNameAndExt;
-Helper.reloadPage=reloadPage;
 Helper.isObject=isObject;
 Helper.injectav=injectav;
 Helper.avitem=avitem;
 Helper.setav=setav;
 Helper.isset=isset;
-Helper.urlToString=urlToString;
 Helper.toBoolean=toBoolean;
-Helper.getColor=getColor;
 
 
 export default Helper;
@@ -470,4 +260,20 @@ export default Helper;
 
 export function Index<T>(p: T, k: string) {
     return p[k as keyof T];
+}
+
+export const buildButtonStyles = (button: UserButtonBase, name?: string, title?: string): string => {
+    if (!name) name = button.name;
+    const label = (button?.shortText as string) || title;
+    let style = "";
+    if (button?.longText) {
+        style += `.button.longText.${name}::after{\ncontent:"${button.longText}";\n}\n`;
+    }
+    if (label) {
+        style += `.button.${name}::after{\ncontent:"${label.substring(0, 7)}";\n}\n`;
+    }
+    if (button?.icon) {
+        style += `.button.${name} .icon{\nbackground-image: url("${button.icon}");\n}\n`;
+    }
+    return style;
 }

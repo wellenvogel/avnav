@@ -66,7 +66,14 @@ import routeobjects from "../nav/routeobjects";
 import ImportDialog, {checkExt, getAcceptedExtensions, readImportExtensions} from "./ImportDialog";
 import PropTypes from "prop-types";
 import {BlobReader, ZipReader} from "@zip.js/zip.js";
-import {fetchItem, IMAGES, KNOWN_OVERLAY_EXTENSIONS, listItems} from "../util/itemFunctions";
+import {
+    fetchItem,
+    IMAGES,
+    KNOWN_OVERLAY_EXTENSIONS,
+    listItems,
+    getExtensionForView,
+    getFixedExtension
+} from "../util/itemFunctions";
 import {EDITABLES, EditDialog, EditDialogWithSaveAndDownload, MAXEDITSIZE, VIEWABLES} from "./EditDialog";
 import EditHandlerDialog from "./EditHandlerDialog";
 import {statusTextToImageUrl} from "./StatusItems";
@@ -78,14 +85,11 @@ import {LoadSettingsDialog} from "./Settings";
 import {ViewDialog} from "./ViewDialog";
 import ButtonDefs from "./ButtonDefs";
 import {StatusIcon,iconClasses} from "./Icons";
+import {uploadSettingsData} from "../util/settingshelper";
 
 
 const RouteHandler=NavHandler.getRoutingHandler();
 
-const getExtensionForView=(item)=>{
-    if (item.extension) return item.extension.replace(/^\./,'');
-    return Helper.getExt(item.name);
-}
 
 const plainNameForCheck=(item)=>{
     if (! item) return;
@@ -735,7 +739,7 @@ export class ItemActions extends CopyAware {
         super();
         this.type=type;
         this.headline=type
-        this.fixedExtension=undefined; //if set we always remove this from names before sending to the server and expect files to have this
+        this.fixedExtension=getFixedExtension(type); //if set we always remove this from names before sending to the server and expect files to have this
         this.allowedExtensions=undefined; //allowed file extensions for upload, cen be left empty if fixed extension is set or if all are allowed
         this.hasScope=false;
         /**
@@ -1140,7 +1144,6 @@ class RouteItemActions extends ItemActions{
     }
     build(){
         this.headline = 'Routes';
-        this.fixedExtension='gpx';
         this.hasScope=true;
     }
 
@@ -1600,7 +1603,6 @@ class LayoutItemActions extends ItemActions{
     build() {
         this.headline='Layouts';
         this.hasScope=true;
-        this.fixedExtension='json';
     }
     showUpload() {
         return super.showUpload() && globalStore.getData(keys.gui.capabilities.uploadLayout,false);
@@ -1690,7 +1692,6 @@ class SettingsItemActions extends ItemActions{
     build() {
         this.headline='Settings';
         this.hasScope=true;
-        this.fixedExtension='json';
     }
     showUpload() {
         return super.showUpload() && globalStore.getData(keys.gui.capabilities.uploadSettings,false);
@@ -1701,7 +1702,7 @@ class SettingsItemActions extends ItemActions{
             localAction: async (userData,name,file)=>{
                 const data=await readTextFile(file);
                 const verified=await PropertyHandler.verifySettingsData(data, true,true)
-                await PropertyHandler.uploadSettingsData(name,verified.data,false,false);
+                await uploadSettingsData(name,verified.data,false,false);
             }
         });
     }

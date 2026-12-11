@@ -26,6 +26,7 @@
 
 // @ts-ignore
 import PubSub from 'PubSub';
+import base from "../base";
 const PSTOPIC="androidevent.";
 class AndroidEventHandler{
     private pubsub: any;
@@ -39,6 +40,7 @@ class AndroidEventHandler{
         return this.pubsub.unsubscribe(token);
     }
     handleEvent(event:string,id:string|number){
+        if (! base.hasWindow())return;
         window.setTimeout(()=> {
             this.pubsub.publish(PSTOPIC + event, {event: event, id: id});
         },0);
