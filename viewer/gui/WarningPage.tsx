@@ -23,6 +23,8 @@ import {getPageTitle} from "../components/pagetitles";
 import {getParam} from "../util/windowHelper";
 import {listItems} from "../util/itemFunctions";
 import {IDialogContext} from "../components/DialogContext.types";
+//@ts-ignore
+import warningUrl from '../static/warning.html?url';
 
 const loadSettingsOrLayouts=async (dialogContext:IDialogContext,history:IHistory) => {
     const gotoNav=()=>{
@@ -81,7 +83,7 @@ const WarningPage = (props: PageProps) => {
     const [warning, setWarning] = useState("");
 
     useEffect(() => {
-        Requests.getHtmlOrText('warning.html').then((text) => setWarning(text));
+        Requests.getHtmlOrText(warningUrl).then((text) => setWarning(text));
     }, []);
 
     const okFunction = useCallback(() => {
