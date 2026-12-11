@@ -23,7 +23,7 @@
  
 import { render } from 'vitest-browser-react'
 import { expect, test,describe,vi, beforeEach,afterEach } from 'vitest'
-import Toast, {ToastComponent, ToastDisplay} from '@/components/Toast'
+import Toast, {hideToast, ToastComponent, ToastDisplay} from '@/components/Toast'
 beforeEach(() => {
     vi.useFakeTimers();
 });
@@ -69,9 +69,31 @@ describe("Toast", () => {
         await expect.element(visibleToast).toBeVisible()
         const domEl=screen.container.querySelector('.'+TOAST_CLASS)
         expect(domEl).not.toBeNull()
+        const timeoutSpy = vi.spyOn(window, 'clearTimeout');
         await visibleToast.click()
         await expect.element(visibleToast).not.toBeInTheDocument()
         expect(screen.container.querySelector('.'+TOAST_CLASS)).toBeNull()
         expect(cb).toHaveBeenCalledTimes(1)
+        expect(timeoutSpy).toHaveBeenCalledTimes(1)
     })
+    test("hide toast by hide method", async () => {
+        const TST="toast to hide by method"
+        const screen=await render(<ToastDisplay/>)
+        const toastElement=screen.container.querySelector('.'+TOAST_CLASS)
+        expect(toastElement).toBeNull()
+        const mockTimeout=vi.fn().mockResolvedValue(1)
+        const cb=vi.fn()
+        Toast(TST,100,cb)
+        const visibleToast=screen.getByText(TST)
+        await expect.element(visibleToast).toBeVisible()
+        const timeoutSpy = vi.spyOn(window, 'clearTimeout');
+        hideToast()
+        await expect.element(visibleToast).not.toBeInTheDocument()
+        expect(screen.container.querySelector('.'+TOAST_CLASS)).toBeNull()
+        expect(cb).toHaveBeenCalledTimes(0)
+        expect(timeoutSpy).toHaveBeenCalledTimes(1)
+    })
+    test.todo("hide the toast and ensure the callback is called")
+    //currently the hide_callback is only called when clicking the toast
+    //this should be ok as it is only intended for furtehr user actions
 })
