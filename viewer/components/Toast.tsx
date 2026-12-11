@@ -59,7 +59,7 @@ const Toast=(html:string|any,time?:number,opt_callback?:()=>void)=>{
         }
     },storeKeys);
     if (time){
-        toastTimer=window.setInterval(hideToast,time);
+        toastTimer=window.setTimeout(hideToast,time);
     }
 };
 export default  Toast;
