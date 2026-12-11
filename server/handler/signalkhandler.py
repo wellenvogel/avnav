@@ -752,6 +752,7 @@ class AVNSignalKHandler(AVNWorker):
                            description='read charts from signalK')
   P_CHARTPERIOD=WorkerParameter('chartQueryPeriod',type=WorkerParameter.T_NUMBER,default=10,
                                 description="query period(s) for SignalK charts",
+                                rangeOrList=[1,100],
                                 condition={P_CHARTS.name:True})
   P_CHARTPROXYMODE=WorkerParameter('chartProxyMode',type=WorkerParameter.T_SELECT,default='sameHost',
                                    description='proxy tile requests: never,always,sameHost',
@@ -763,6 +764,7 @@ class AVNSignalKHandler(AVNWorker):
                         description='fetch AIS data from signalK')
   P_AISPERIOD=WorkerParameter('aisQueryPeriod',type=WorkerParameter.T_NUMBER,default=10,
                               description="query period for AIS (in s)",
+                              rangeOrList=[1,100],
                               condition={P_AIS.name:True})
   P_WRITE=WorkerParameter('sendData',type=WorkerParameter.T_BOOLEAN,default=False,
                           description='send data to signalk. This includes waypoint info and notifications')

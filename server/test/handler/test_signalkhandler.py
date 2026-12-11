@@ -135,6 +135,20 @@ class SignalConfigTest(unittest.TestCase):
         assert handler.status.get('charts') != None
         assert handler.status.get('charts').status == WorkerStatus.INACTIVE
 
+    def test_exception_invalid_aisPeriod(self):
+        with pytest.raises(Exception):
+            config=Config({
+                "aisQueryPeriod": 0,
+                "fetchAis": True
+            })
+
+    def test_exception_invalid_chartQueryPeriod(self):
+        with pytest.raises(Exception):
+            Config({
+                "chartQueryPeriod": 0,
+                "fetchCharts": True
+            })
+
 class SignalKTimerHelperTest(unittest.TestCase):
     def test_timer_runs_after_specified_interval(self):
         monkeypatch=pytest.MonkeyPatch()
