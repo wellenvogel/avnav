@@ -16,7 +16,7 @@
     "compat:syntax:release": "es-check --module --checkFeatures checkBrowser 'build/release/**/*.js'",
     "compat:check:debug": "npm run debug && npm run compat:syntax:debug",
     "tsc": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --ui=false --browser.headless",
     "test:local": "vitest run --project local",
     "test:browser": "vitest run --project browser",
     "test:watch": "vitest --project local --watch",
