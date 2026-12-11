@@ -8,8 +8,8 @@ plugins{
 }
 
 node{
-    version='20.19.4'
-    npmVersion='10.8.2'
+    version='25.9.0'
+    npmVersion='11.12.1'
     download=true
 }
 
