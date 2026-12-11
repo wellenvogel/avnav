@@ -1,3 +1,9 @@
+def pytest_configure(config):
+  config.addinivalue_line(
+      "markers", "title(text): add a custom display title to test output"
+  )
+
+
 def pytest_collection_modifyitems(items):
   for item in items:
     marker = item.get_closest_marker("title")
