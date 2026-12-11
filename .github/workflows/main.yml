@@ -35,5 +35,5 @@ jobs:
       - name: gradle build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./gradlew -PoldRaspi beta
+        run: ./gradlew -PoldRaspi beta allTests
 
