@@ -20,6 +20,7 @@
     "test:local": "vitest run --project local",
     "test:browser": "vitest run --project browser",
     "test:watch": "vitest --project local --watch",
+    "test:install": "playwright install chromium",
     "analyze:globals": "node scripts/import-tree-globals.mjs util/layouthandler.ts"
   },
   "repository": {

@@ -80,8 +80,13 @@ task debug(type: MyNpm){
     sharedArtifacts.publishArtifact("debug",outputDir,it)
 }
 
+task vitestInstall(type: NpmTask){
+    args=["run","test:install"]
+    dependsOn npmInstall
+}
+
 task vitest(type: NpmTask){
     args=["run","test"]
-    dependsOn npmInstall
+    dependsOn npmInstall, vitestInstall
 }
 test.dependsOn(vitest)
