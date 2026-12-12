@@ -80,7 +80,7 @@ def grep(dir:str,args:list=None):
 
 def grepIcons(dir:str,args:list=None):
     cmd=buildSearchCmd(r'[^[]iconClasses\.',dir,
-                       excludeFiles=["ButtonDefs.ts","icons.less"],args=args)
+                       excludeFiles=["ButtonDefs.ts","icons.modules.less"],args=args)
     logger.info(" ".join(cmd))
     proc = subprocess.Popen(cmd,stdout=subprocess.PIPE,encoding="utf-8")
     re1=re.compile(r'iconClasses\.(\w+)')
@@ -278,8 +278,8 @@ def readTexts(fname):
 
 #pathes relative to viewer
 TDEFS=os.path.join('components','ButtonDefs.ts')
-TICONS=os.path.join('style','icons.less')
-TTEXTS=os.path.join('style','button_text.less')
+TICONS=os.path.join('style','icons.module.less')
+TTEXTS=os.path.join('style','button_text.module.less')
 ICONBASE=os.path.join('images','icons-new')
 
 #if set replace ICONBASE by this in ouput
