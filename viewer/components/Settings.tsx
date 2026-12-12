@@ -499,7 +499,7 @@ export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
     const layoutKey=keys.properties.layoutName;
     const description=KeyHelper.getPropertyDescriptions()[layoutKey];
     const layoutParameter = itemUiFromPlain({...description,name:layoutKey});
-    const currentName=LayoutHandler.getName();
+    const currentName=LayoutHandler.getName()||description.defaultv;
     const currentValues=useStateObject({[layoutKey]:currentName});
     const initialValues={
         [layoutKey]:currentName
