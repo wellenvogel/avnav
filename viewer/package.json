@@ -63,7 +63,7 @@
     "globals": "^15.6.0",
     "jsdom": "^29.1.1",
     "less": "^4.2.0",
-    "msw": "^2.15.0",
+    "msw": "^3.0.10",
     "playwright": "^1.65.2",
     "prop-types": "^15.8.1",
     "qrcode.react": "^3.1.0",

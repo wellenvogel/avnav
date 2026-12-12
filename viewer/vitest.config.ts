@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import path from "node:path";
 import {playwright} from "@vitest/browser-playwright";
 import {defineConfig} from "vitest/config";
+import { msw} from 'msw/vite';
 
 const root = path.resolve(import.meta.dirname);
 
@@ -9,7 +10,9 @@ export default defineConfig({
     plugins: [
         react({
             include: /\.(js|jsx|ts|tsx)$/
-        })
+        }),
+        msw()
+
     ],
     resolve: {
         alias: {
