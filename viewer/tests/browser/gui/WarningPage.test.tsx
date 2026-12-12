@@ -35,9 +35,8 @@ afterEach(() => {
 });
 describe("WarningPage", () => {
     test("show warning page", async () => {
-        const TST="initial toast"
         const screen=await render(<WarningPage history={undefined} location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />);
-
+        await expect.element(screen.getByText("Important Hint")).toBeInTheDocument();
     })
 
 })
