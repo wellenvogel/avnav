@@ -1,6 +1,6 @@
 # Vitest setup
 
-The viewer uses a single `vitest.config.mjs` with two projects selected by
+The viewer uses a single `vitest.config.ts` with two projects selected by
 test file location:
 
 - **local** for unit/component-style tests in a local runtime (`jsdom`)

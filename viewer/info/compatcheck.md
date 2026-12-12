@@ -10,7 +10,7 @@ These checks cover:
 2. **ECMAScript syntax compatibility in generated bundles**
 
 The browser/API floor is taken from `viewer/package.json` `browserslist`.
-The Vite JS syntax floor is a single target: `es2018` (`build.target` in `vite.config.mjs`).
+The Vite JS syntax floor is a single target: `es2018` (`build.target` in `vite.config.ts`).
 
 ## Commands
 

@@ -11,7 +11,7 @@
 
 ## 2. Introduce Vite in parallel ✅
 
-- Added `vite.config.mjs` without removing webpack.
+- Added the Vite config (now `vite.config.ts`) without removing webpack.
 - Add scripts:
   - `vite:dev`
   - `vite:build`
@@ -19,7 +19,7 @@
 - First target output was `build/debug-vite` to compare artifacts safely.
 - Added parallel entry files:
   - `avnav_viewer.html` (Vite entry, replacing temporary `index-vite.html`)
-  - `vite-main.js`
+  - `vite-main.ts`
   - `version.vite.js`
 
 ## 3. Port webpack-specific build logic ✅

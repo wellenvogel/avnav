@@ -10,6 +10,7 @@ export default defineConfig([
     globalIgnores(['dist', 'build', 'node_modules']),
     {
         files: ['**/*.{ts,tsx}'],
+        ignores: ['vite.config.ts', 'vitest.config.ts'],
         extends: [
             js.configs.recommended,
             ...tseslint.configs.recommended,
