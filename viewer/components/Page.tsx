@@ -21,7 +21,6 @@ import Helper from "../util/helper";
 import {useStore, useStoreState} from "../hoc/Dynamic";
 import {DialogDisplay} from "./OverlayDialog";
 import {ButtonDef} from "./Button";
-import {IHistory} from "../util/history";
 import {PageType} from "../util/pageids";
 import {addonViewManager} from "./AddonView";
 import {DynamicButtonProps} from "./Button.types";
@@ -62,7 +61,6 @@ export interface PageProps extends PageBaseProps{
     style?: Record<string, any>;
     buttonWidthChanged?: ()=>void;
     autoHideButtons?: number; //ms or undefined
-    history: IHistory
 }
 
 

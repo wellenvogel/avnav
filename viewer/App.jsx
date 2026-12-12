@@ -174,7 +174,7 @@ const Router = (props) => {
             : null}
         <Page
             id={props.location}
-            history={history}
+            //history={history}
             style={style}
             options={props.options}
             location={props.location}

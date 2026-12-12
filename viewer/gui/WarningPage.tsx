@@ -118,6 +118,9 @@ const WarningPage = (props: PageProps) => {
                 {
                     ...ButtonDefs.MainExit,
                     storeKeys: {visible: keys.gui.global.onAndroid},
+                    updateFunction:(state)=>{
+                        return {visible: !!state.visible}
+                    },
                     onClick: () => {
                         // @ts-ignore
                         window.avnavAndroid.goBack()
