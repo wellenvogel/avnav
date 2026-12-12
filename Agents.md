@@ -18,3 +18,10 @@ Currently the code needs to be compatible to Python down to 3.9.
 ## Environments
 The python code needs to run on linux (x86, arm) and on Windows.
 
+## Important
+
+  * before changing files always present the planned changes and wait for confirmation (unless explicitely allowed otherwise)
+  * do not change the API between viewer and server without confirmation
+  * always verify proposals beforehand
+  * if you are not certain ask back, do not go for assumptions
+  * whenever changes are planned - always try to improve the structure/code and avoid additional pathes, configurations or special handlings as much as possible
