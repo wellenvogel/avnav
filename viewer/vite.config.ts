@@ -163,30 +163,6 @@ const copyStaticPlugin = (outDir: string, isProduction: boolean): Plugin => ({
 
     }
 });
-// Vite only enables CSS modules for .module.less; keep the shared source
-// filenames and let LESS track the imported files for hot updates.
-const styleModules = new Map(
-    ["icons", "button_text"].map(name => [
-        path.resolve(__dirname, "style", `${name}.less`),
-        path.resolve(__dirname, "style", `${name}.module.less`)
-    ])
-);
-const styleModuleSources = new Map([...styleModules].map(([source, module]) => [module, source]));
-const styleModulesPlugin: Plugin = {
-    name: "avnav-style-modules",
-    enforce: "pre",
-    resolveId(source, importer) {
-        if (!importer || !source.startsWith(".")) return null;
-        return styleModules.get(path.resolve(path.dirname(importer), source)) || null;
-    },
-    load(id) {
-        const source = styleModuleSources.get(id);
-        if (!source) return null;
-        return `@import "./${path.basename(source)}";`;
-    }
-};
-
-
 function versionPlugin(version: string): Plugin {
     const virtualModuleId = 'virtual:version'
     const resolvedVirtualModuleId = '\0' + virtualModuleId
@@ -206,41 +182,18 @@ function versionPlugin(version: string): Plugin {
     }
 }
 
-export default defineConfig(({command, mode}) => {
-    const env = loadEnv(mode, process.cwd(), "");
-    const avnavVersion = createVersion(mode);
-    const isProduction = mode.indexOf("production") >= 0;
-    const isUnminified = mode.indexOf("-unminified") >= 0;
-    const outDir = isProduction ? "build/release" : "build/debug";
-    const devRoot = "/viewer/";
-    const devApiTarget = env.VITE_API_TARGET || "http://localhost:8080";
-    const devHost = env.VITE_DEV_HOST || "0.0.0.0";
-    const devPort = Number.parseInt(env.VITE_DEV_PORT || "5173", 10);
-    const outDirAbs = path.resolve(__dirname, outDir);
-    const base=command === "serve" ? devRoot : "./";
-
-    const plugins=[
-        versionPlugin(avnavVersion),
-        handleApiPlugin(command),
-        copyStaticPlugin(outDirAbs, isProduction),
-        licenseUrlPlugin(base),
-        styleModulesPlugin,
-        jsxInJsPlugin,
-        react({
-            include: /\.(js|jsx|ts|tsx)$/
-        })
-    ]
-    const common: UserConfig = {
-        base: base,
-        plugins,
-        worker:{
-            format:'es'
-        },
-        publicDir: false, //command === "serve" ? false : "static",
+export function sharedViewerConfig(mode: string, base: string): UserConfig {
+    return {
+        plugins: [
+            versionPlugin(createVersion(mode)),
+            licenseUrlPlugin(base),
+            jsxInJsPlugin,
+            react({
+                include: /\.(js|jsx|ts|tsx)$/
+            })
+        ],
         resolve: {
-            alias: [
-                {find: "React", replacement: "react"},
-            ]
+            alias: [{find: "React", replacement: "react"}]
         },
         css: {
             modules: {
@@ -251,7 +204,35 @@ export default defineConfig(({command, mode}) => {
                     javascriptEnabled: true
                 }
             }
+        }
+    };
+}
+
+export default defineConfig(({command, mode}) => {
+    const env = loadEnv(mode, process.cwd(), "");
+    const isProduction = mode.indexOf("production") >= 0;
+    const isUnminified = mode.indexOf("-unminified") >= 0;
+    const outDir = isProduction ? "build/release" : "build/debug";
+    const devRoot = "/viewer/";
+    const devApiTarget = env.VITE_API_TARGET || "http://localhost:8080";
+    const devHost = env.VITE_DEV_HOST || "0.0.0.0";
+    const devPort = Number.parseInt(env.VITE_DEV_PORT || "5173", 10);
+    const outDirAbs = path.resolve(__dirname, outDir);
+    const base=command === "serve" ? devRoot : "./";
+
+    const shared = sharedViewerConfig(mode, base);
+    const common: UserConfig = {
+        ...shared,
+        base: base,
+        plugins: [
+            handleApiPlugin(command),
+            copyStaticPlugin(outDirAbs, isProduction),
+            ...(shared.plugins || [])
+        ],
+        worker:{
+            format:'es'
         },
+        publicDir: false, //command === "serve" ? false : "static",
         optimizeDeps: {
             rolldownOptions: {
                 // @ts-expect-error Preserve the existing loader setting during migration.

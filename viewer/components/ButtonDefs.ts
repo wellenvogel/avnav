@@ -20,8 +20,7 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-// @ts-ignore
-import btdef from '../style/button_text.less';
+import btdef from '../style/button_text.module.less';
 import {iconClasses} from './Icons';
 import {PAGEIDS} from "../util/pageids";
 
@@ -29,7 +28,7 @@ export const MMPREFIX='MM'; //prefixed to page names
                             //for button defs
 /**
  * list of all used buttons
- * the key should be similar to the name used in button_text.less
+ * the key should be similar to the name used in button_text.module.less
  * technically not really necessary - but avoids confusion
  * to allow the ide and webpack to do static checks we cannot use the
  * syntax [btdef.XXX] for the keys

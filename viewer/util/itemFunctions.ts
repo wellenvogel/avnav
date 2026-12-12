@@ -27,8 +27,7 @@ import Requests from "./requests";
 import {SelectListEntry} from "./EditableParameter.types";
 import Helper from "./helper";
 import base from "../base";
-// @ts-ignore
-import iconClasses from '../style/icons.less';
+import iconClasses from '../style/icons.module.less';
 import {injectBaseUrl} from "./windowHelper";
 
 export type ItemType='chart'|'track'|'route'|'layout'|'settings'|'overlay'|'images'|'user'|'plugins';

@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
+    "allowImportingTsExtensions": true,
+    "types": ["vite/client", "node"],
     "lib": ["dom", "es2021"],
     "jsx": "preserve",
     "target": "es2016",

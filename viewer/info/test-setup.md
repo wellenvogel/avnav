@@ -35,6 +35,13 @@ Also refer to [PRHints](../../PRHints.md).
 
 ## Test code
 
+When importing modules to test use `@` in the import as base dir.
+
+Example
+
+`import {keys} from '@/util/keys.ts'`
+
+
 Write clear test code. Try to use constants for repeating values in testcases or in groups but define them as close as possible to the particular test to keep readability.
 Add some (short!) comments to test code that is not obvious ar for tricky mocks. 
 
@@ -59,6 +66,9 @@ npx playwright install chromium
 - `tests/browser/setup.ts`
 
 Both setup files load `@testing-library/jest-dom` matchers for Vitest.
+Vitest shares the viewer's Vite plugins and CSS/JSX settings, including the
+LESS module handling; application-specific build and server settings stay in
+the application configuration.
 
 Tests can use `@/` to import from the viewer root; this alias is configured
 only for tests. Application sources must use relative imports. The main

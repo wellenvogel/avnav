@@ -1,26 +1,23 @@
-import react from "@vitejs/plugin-react";
 import path from "node:path";
 import {playwright} from "@vitest/browser-playwright";
-import {defineConfig} from "vitest/config";
+import {defineConfig, mergeConfig} from "vitest/config";
 import { msw} from 'msw/vite';
+import {sharedViewerConfig} from "./vite.config.ts";
 
 const root = path.resolve(import.meta.dirname);
 
-export default defineConfig({
-    plugins: [
-        react({
-            include: /\.(js|jsx|ts|tsx)$/
-        }),
-        msw()
-
-    ],
+export default defineConfig(({mode}) => mergeConfig(sharedViewerConfig(mode, "/"), {
+    plugins: [msw()],
     resolve: {
         alias: {
-            "@": root,
-            React: "react"
+            "@": root
         }
     },
     test: {
+        css: {
+            include: [/\.less$/],
+            modules: {classNameStrategy: "scoped"}
+        },
         projects: [
             {
                 extends: true,
@@ -46,4 +43,4 @@ export default defineConfig({
             }
         ]
     }
-});
+}));

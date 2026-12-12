@@ -34,9 +34,8 @@
 ## 4. Align style and asset handling
 
 - Reproduce LESS and CSS-module behavior.
-- `style/icons.less` and `style/button_text.less` now export class-name maps in
-  both Vite and webpack, with the original unscoped class names. Vite wraps
-  these two existing files as CSS modules without renaming them.
+- `style/icons.module.less` and `style/button_text.module.less` export
+  class-name maps with the original unscoped class names.
 - `test/style-exports.ts` checks the button definitions, icon exports, text
   styles, and default/legacy icon assets. In Vite dev mode, run
   `import('/viewer/test/style-exports.ts').then(m => m.runStyleExportTests())`
