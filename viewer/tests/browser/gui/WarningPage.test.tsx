@@ -24,6 +24,7 @@
 import { render } from 'vitest-browser-react'
 import { expect, test,describe,vi, beforeEach,afterEach } from 'vitest'
 import {network} from 'virtual:msw'
+import { http, HttpResponse } from 'msw/http'
 import WarningPage from '@/gui/WarningPage'
 import {PAGEIDS} from "@/util/pageids";
 beforeEach(() => {
@@ -32,9 +33,24 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers(); // Wichtig: Setzt Timer nach dem Test zurück
+    network.resetHandlers()
 });
-describe("WarningPage", () => {
-    test("show warning page", async () => {
+
+describe("WarningPage", async () => {
+    const WARNING_TEXT="TestWarning"
+    network.configure({
+    })
+    await network.enable()
+    test("show warning page with test text", async () => {
+        network.use(
+                http.get('../static/warning.html',()=>{
+                    return HttpResponse.text(WARNING_TEXT)
+                })
+        )
+        const screen=await render(<WarningPage history={undefined} location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />);
+        await expect.element(screen.getByText(WARNING_TEXT)).toBeInTheDocument();
+    })
+    test("show warning page with original text", async () => {
         const screen=await render(<WarningPage history={undefined} location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />);
         await expect.element(screen.getByText("Important Hint")).toBeInTheDocument();
     })
