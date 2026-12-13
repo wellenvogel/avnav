@@ -28,7 +28,9 @@ import { http, HttpResponse } from 'msw/http'
 import WarningPage from '@/gui/WarningPage'
 import {PAGEIDS} from "@/util/pageids";
 import ButtonDefs from '@/components/ButtonDefs'
-import {TestFrameHolder} from "@/tests/browser/mocks.tsx";
+import {mockApiCalls, msg, returnApiOk, TestFrameHolder} from "@/tests/browser/mocks.tsx";
+import globalstore from "@/util/globalstore.ts";
+import keys, {KeyHelper} from "@/util/keys.ts";
 
 
 beforeEach(() => {
@@ -53,6 +55,7 @@ const BT_OK="WarningOK"
 describe("WarningPage", async () => {
     const WARNING_TEXT="TestWarning"
     network.configure({
+        onUnhandledFrame:'error'
     })
     await network.enable()
     test("show warning page with test text", async () => {
@@ -90,4 +93,136 @@ describe("WarningPage", async () => {
             expect.objectContaining({location:PAGEIDS.NAV,options:{initial:true}}),
             expect.anything())
     })
-})
+    test("warning page should show settings dialog when multiple settings are present", async () => {
+        const S_SYS="system.settings1"
+        const S_USER="user.settings2"
+        const S_USER_CONTENT=JSON.stringify(
+        {
+            "settingsVersion": 1,
+            "properties": {
+            "bearingColor": "white"
+                }
+
+        })
+        mockApiCalls(
+            {
+            parameters:{
+                command:'list',
+                type:'settings'
+            },
+            return: returnApiOk({
+                items: [
+                    {name:S_SYS},
+                    {name:S_USER},
+                ]
+            })
+            },
+            {
+                parameters:{
+                    command:'download',
+                    type:'settings'
+                },
+                return: ()=>HttpResponse.text(S_USER_CONTENT)
+            }
+            )
+        fakeText(WARNING_TEXT)
+        const testFrame=new TestFrameHolder();
+        globalstore.storeData(keys.gui.capabilities.uploadSettings,true)
+        const screen=await render(
+            <testFrame.Render>
+                <WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />
+            </testFrame.Render>
+        );
+        await expect.element(screen.getByText(WARNING_TEXT)).toBeInTheDocument();
+        await screen.getButton(BT_OK).click()
+        //the settings dialog should show our settings list
+        const settings=screen.getByText(S_USER)
+        await expect.element(settings).toBeInTheDocument()
+        await expect.element(screen.getByText(S_SYS)).toBeInTheDocument()
+        //we select the user entry
+        await settings.click()
+        //setting should have been loaded succesfully - activate dialog
+        await expect.element(screen.getByText("Activate settings")).toBeInTheDocument()
+        const bt=screen.getDialogButton(ButtonDefs.DBOk.name)
+        await bt.click()
+        //wait for the dialog to disappear
+        await expect.element(bt).not.toBeInTheDocument()
+        //should have navigated to navpage
+        expect(testFrame.historyCallback).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({location:PAGEIDS.NAV,options:{initial:true}}),
+            expect.anything())
+
+    })
+    test("warning page should show a layout selection dialog when multiple layouts are present", async () => {
+        const L_USER="user.layout1"
+        const L_SYS="system.modern"
+        const L_USER_CONTENT=JSON.stringify({
+            layoutVersion:1,
+            widgets:{}
+        })
+        const initialLayoutName=KeyHelper.getPropertyDescriptions()[keys.properties.layoutName]?.defaultv as string
+        expect(initialLayoutName).not.toBeNull()
+        mockApiCalls(
+            {
+                parameters:{
+                    command:'list',
+                    type:'settings'
+                },
+                return: returnApiOk({
+                    items: [
+                    ]
+                })
+            },
+            {
+                parameters:{
+                    command:'list',
+                    type:'layout'
+                },
+                return: returnApiOk({
+                    items: [
+                        {name:L_USER},
+                        {name:L_SYS},
+                    ]
+                })
+            },
+            {
+                parameters:{
+                    command:'download',
+                    type:'layout'
+                },
+                return: ()=>HttpResponse.text(L_USER_CONTENT)
+            }
+        )
+        fakeText(WARNING_TEXT)
+        const testFrame=new TestFrameHolder();
+        globalstore.storeData(keys.gui.capabilities.uploadSettings,true)
+        globalstore.storeData(keys.gui.capabilities.uploadLayout,true)
+        const screen=await render(
+            <testFrame.Render>
+                <WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />
+            </testFrame.Render>
+        );
+        await expect.element(screen.getByText(WARNING_TEXT)).toBeInTheDocument();
+        await screen.getButton(BT_OK).click()
+        //the select layout dialogs should be shown
+        await expect.element(screen.getByText("Select Layout")).toBeInTheDocument()
+        const currentLayout=screen.getByText(initialLayoutName);
+        await expect.element(currentLayout).toBeInTheDocument();
+        await currentLayout.click()
+        //select list should come up
+        const eluser=screen.getByText(L_USER);
+        await expect.element(eluser).toBeInTheDocument()
+        await eluser.click()
+        //wait for the select list to close
+        await expect.element(screen.getByCss('.selectDialog')).not.toBeInTheDocument()
+        //close the select layout dialog
+        await screen.getDialogButton(ButtonDefs.DBOk.name).click()
+        //wait for dialogs to disappear
+        await expect.element(screen.getByCss('.dialog')).not.toBeInTheDocument()
+        //page should change to navpage
+        expect(testFrame.historyCallback).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({location:PAGEIDS.NAV,options:{initial:true}}),
+            expect.anything())
+
+    })
+},5000)

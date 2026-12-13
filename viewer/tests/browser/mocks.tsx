@@ -25,12 +25,13 @@ import {DialogContext, DialogDisplay} from "@/components/OverlayDialog.tsx";
 import {HistoryContext} from "@/components/HistoryProvider.tsx";
 import History, {HistoryCallback, HistoryEntry} from '@/util/history.ts'
 import {DialogContextImpl} from "@/components/DialogContext.ts";
-import {AnyHandler, passthrough} from "msw";
-import {http} from "msw/http";
+import {passthrough, RequestHandler} from "msw";
+import {http, HttpResponse} from "msw/http";
 import {network} from "virtual:msw";
 import globalstore from "@/util/globalstore.ts";
 import keys, {KeyHelper} from "@/util/keys.ts";
 import {DEFAULT_NAVURL} from "@/util/requests.ts";
+import {ToastDisplay} from "@/components/Toast.tsx";
 
 export interface TestFrameProps{
     history:History;
@@ -39,6 +40,7 @@ export interface TestFrameProps{
 }
 export const TestFrame=({history,dialogContext,children}:TestFrameProps)=>{
     return <HistoryContext history={history}>
+        <ToastDisplay/>
     <DialogContext context={dialogContext} >
     <DialogDisplay/>
         {children}
@@ -69,7 +71,7 @@ export class TestFrameHolder{
 }
 export interface ApiMock{
     parameters: Record<string,any>,
-    return: any
+    return: (...args: any[]) => any,
 }
 const API_BASE="/api"
 export function withSearchParams(predicate:(URLSearchParams)=>boolean, resolver) {
@@ -84,8 +86,14 @@ export function withSearchParams(predicate:(URLSearchParams)=>boolean, resolver)
         return resolver(args)
     }
 }
+export const returnApiOk=<T extends object>(data:T)=>{
+    return ()=>HttpResponse.json( {
+        status:'OK',
+        ...data
+    })
+}
 export const mockApiCalls=(...mocks:ApiMock[]) => {
-    const nwmocks:AnyHandler[]=[]
+    const nwmocks:RequestHandler[]=[]
     if (globalstore.getData(keys.gui.global.navUrl) === undefined) {
         const defaultUrl=DEFAULT_NAVURL
         console.log("navUrl not set, setting it to",defaultUrl)
@@ -100,7 +108,7 @@ export const mockApiCalls=(...mocks:ApiMock[]) => {
         const url=`${API_BASE}/${atype}/${command}`
         if (Object.keys(mock.parameters).length < 3){
             //only command/type
-            nwmocks.push(http.get(url,()=>mock.return))
+            nwmocks.push(http.get(url,mock.return))
         }
         else{
             //more parameters
@@ -114,11 +122,18 @@ export const mockApiCalls=(...mocks:ApiMock[]) => {
                         }
                         return true
                     },
-                    ({request, params, cookies})=>mock.return)
+                    (mock.return))
                 )
             )
         }
     }
     network.use(...nwmocks)
+}
+
+export const msg=(message: string,other?:object)=>{
+    return {
+        message: message,
+        ...other
+    }
 }
  
