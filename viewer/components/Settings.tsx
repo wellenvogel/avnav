@@ -556,10 +556,7 @@ export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
                 ...ButtonDefs.DBEditLayout,
                 onClick: async () => {
                     const layoutName=currentValues.getValue(layoutKey);
-                    let layoutAndName:{
-                        name?:string,
-                        data?:LayoutData
-                    } = {};
+                    let layoutAndName:LayoutAndName = {};
                     try {
                         if (! LayoutHandler.canEdit(layoutName)) {
                             const newName=await newNameForLayoutEdit(layoutName);
