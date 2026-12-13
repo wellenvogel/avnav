@@ -22,6 +22,7 @@
     "test:browser": "vitest run --project browser",
     "test:watch": "vitest --project local --watch",
     "test:install": "playwright install chromium",
+    "check": "tsc --noEmit && vitest run --ui=false --browser.headless && vite build --config vite.config.ts --mode production",
     "analyze:globals": "node scripts/import-tree-globals.mjs util/layouthandler.ts"
   },
   "repository": {
