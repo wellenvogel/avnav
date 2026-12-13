@@ -20,7 +20,7 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
- 
+import React from 'react'
 import { render } from 'vitest-browser-react'
 import { expect, test,describe,vi, beforeEach,afterEach } from 'vitest'
 import {network} from 'virtual:msw'
@@ -28,10 +28,7 @@ import { http, HttpResponse } from 'msw/http'
 import WarningPage from '@/gui/WarningPage'
 import {PAGEIDS} from "@/util/pageids";
 import ButtonDefs from '@/components/ButtonDefs'
-import History from  "@/util/history.ts";
-import {DialogContextImpl} from "@/components/DialogContext.ts";
-import {DialogContext, DialogDisplay} from "@/components/OverlayDialog.tsx";
-import {HistoryContext} from "@/components/HistoryProvider.tsx";
+import {TestFrameHolder} from "@/tests/browser/mocks.tsx";
 
 
 beforeEach(() => {
@@ -52,6 +49,7 @@ const fakeText=(txt:string)=>{
 }
 const BT_EXIT=ButtonDefs.MainExit.name
 const BT_OK="WarningOK"
+
 describe("WarningPage", async () => {
     const WARNING_TEXT="TestWarning"
     network.configure({
@@ -70,16 +68,12 @@ describe("WarningPage", async () => {
     })
     test("warning page ok should go to navpage", async () => {
         fakeText(WARNING_TEXT)
-        const dialogContext=new DialogContextImpl(1)
-        const history=new History(undefined,"dummy")
-        const historySpy=vi.spyOn(history,'replace')
+        const testFrame=new TestFrameHolder();
+        const historySpy=vi.spyOn(testFrame.history,'replace')
         const screen=await render(
-            <HistoryContext history={history}>
-            <DialogContext context={dialogContext} >
-                <DialogDisplay/>
-            <WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />
-            </DialogContext>
-            </HistoryContext>
+            <testFrame.Render>
+                <WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />
+            </testFrame.Render>
         );
         await expect.element(screen.getByText(WARNING_TEXT)).toBeInTheDocument();
         const ok=screen.getButton(BT_OK);
@@ -89,9 +83,11 @@ describe("WarningPage", async () => {
         //select layout dialog should come up
         await expect.element(screen.getByText("select layout")).toBeInTheDocument();
         const dialogOk=screen.getDialogButton("DBOk")
-        await expect.element(dialogOk).toBeInTheDocument();
         await dialogOk.click()
         await expect.element(dialogOk).not.toBeInTheDocument();
         expect(historySpy).toHaveBeenCalledExactlyOnceWith(PAGEIDS.NAV,{initial:true})
+        expect(testFrame.historyCallback).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({location:PAGEIDS.NAV,options:{initial:true}}),
+            expect.anything())
     })
 })
