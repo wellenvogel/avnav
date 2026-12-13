@@ -36,7 +36,7 @@ import App from './App.jsx';
 import keys from './util/keys.ts';
 import globalStore from './util/globalstore.ts';
 import base from './base.ts';
-import Requests from './util/requests';
+import Requests, {DEFAULT_NAVURL} from './util/requests';
 import Toast from './components/Toast.tsx';
 import Api from './components/api.impl.ts';
 import registerRadial from './components/CanvasGaugeDefinitions.js';
@@ -56,7 +56,6 @@ window.avnavLegacy=Api;
 
 
 
-const DEFAULT_NAVURL='/api';
 
 const fetchCapabilities=()=>{
     let falseCapabilities={};
