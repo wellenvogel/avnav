@@ -494,18 +494,21 @@ export const newNameForLayoutEdit=async (currentName:string)=>{
         if (error)Toast("cannot start layout editing: " + error)
         }
 }
-
+interface LayoutAndName{
+    name?:string,
+    data?:LayoutData
+}
 export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
     const layoutKey=keys.properties.layoutName;
     const description=KeyHelper.getPropertyDescriptions()[layoutKey];
     const layoutParameter = itemUiFromPlain({...description,name:layoutKey});
-    const currentName=LayoutHandler.getName()||description.defaultv;
+    const currentName=LayoutHandler.getName()||(description.defaultv as string);
     const currentValues=useStateObject({[layoutKey]:currentName});
     const initialValues={
         [layoutKey]:currentName
     }
     const dialogContext=useDialogContext();
-    const checkAnLoad=async ():Promise<[name:string,data:LayoutData]> =>{
+    const checkAnLoad=async ():Promise<LayoutAndName> =>{
         const layoutName=currentValues.getValue(layoutKey);
         if (! layoutName){
             Toast("no layout selected");
@@ -513,7 +516,7 @@ export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
         }
         try {
             const layout = await layoutLoader.loadLayout(layoutName)
-            return [layoutName,layout];
+            return {name:layoutName,data:layout};
         }catch (e){
             Toast(e);
             return;
@@ -536,14 +539,14 @@ export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
                 const layoutAndName=await checkAnLoad();
                 if (! layoutAndName) return;
                 try {
-                    LayoutHandler.setLayoutAndName(layoutAndName[1],layoutAndName[0],true);
+                    LayoutHandler.setLayoutAndName(layoutAndName.data,layoutAndName.name,true);
                 }catch (e){
                     Toast(e);
                     return;
                 }
                 await dialogContext.closeDialog();
                 if (props.okCallback){
-                    props.okCallback(layoutAndName[0]);
+                    props.okCallback(layoutAndName.name);
                 }
             },{
                 disabled:! props.allowUnchanged && !currentValues.isChanged(),
@@ -553,25 +556,28 @@ export const SelectLayoutDialog=(props:SelectLayoutDialogProps)=>{
                 ...ButtonDefs.DBEditLayout,
                 onClick: async () => {
                     const layoutName=currentValues.getValue(layoutKey);
-                    let layoutAndName = [];
+                    let layoutAndName:{
+                        name?:string,
+                        data?:LayoutData
+                    } = {};
                     try {
                         if (! LayoutHandler.canEdit(layoutName)) {
                             const newName=await newNameForLayoutEdit(layoutName);
                             if (! newName) return;
-                            layoutAndName.push(newName);
+                            layoutAndName.name=newName;
                         }
                         else {
                             if (currentValues.isChanged()) {
                                 layoutAndName = await checkAnLoad();
                                 if (!layoutAndName) return;
-                                LayoutHandler.setLayoutAndName(layoutAndName[1], layoutAndName[0], true);
+                                LayoutHandler.setLayoutAndName(layoutAndName.data, layoutAndName.name, true);
                             } else {
-                                layoutAndName.push(currentName);
+                                layoutAndName.name=currentName;
                             }
                         }
-                        LayoutHandler.startEditing(layoutAndName[0]);
+                        LayoutHandler.startEditing(layoutAndName.name);
                         if (props.startEditCallback){
-                            props.startEditCallback(layoutAndName[0]);
+                            props.startEditCallback(layoutAndName.name);
                         }
                     } catch (e) {
                         Toast(e);
