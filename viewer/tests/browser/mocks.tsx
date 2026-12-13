@@ -25,6 +25,12 @@ import {DialogContext, DialogDisplay} from "@/components/OverlayDialog.tsx";
 import {HistoryContext} from "@/components/HistoryProvider.tsx";
 import History, {HistoryCallback, HistoryEntry} from '@/util/history.ts'
 import {DialogContextImpl} from "@/components/DialogContext.ts";
+import {AnyHandler, passthrough} from "msw";
+import {http} from "msw/http";
+import {network} from "virtual:msw";
+import globalstore from "@/util/globalstore.ts";
+import keys, {KeyHelper} from "@/util/keys.ts";
+import {DEFAULT_NAVURL} from "@/util/requests.ts";
 
 export interface TestFrameProps{
     history:History;
@@ -60,5 +66,59 @@ export class TestFrameHolder{
             {children}
         </TestFrame>
     }
+}
+export interface ApiMock{
+    parameters: Record<string,any>,
+    return: any
+}
+const API_BASE="/api"
+export function withSearchParams(predicate:(URLSearchParams)=>boolean, resolver) {
+    return (args) => {
+        const { request } = args
+        const url = new URL(request.url)
+
+        if (!predicate(url.searchParams)) {
+            return passthrough()
+        }
+
+        return resolver(args)
+    }
+}
+export const mockApiCalls=(...mocks:ApiMock[]) => {
+    const nwmocks:AnyHandler[]=[]
+    if (globalstore.getData(keys.gui.global.navUrl) === undefined) {
+        const defaultUrl=DEFAULT_NAVURL
+        console.log("navUrl not set, setting it to",defaultUrl)
+        globalstore.storeData(keys.gui.global.navUrl,defaultUrl)
+    }
+    for (const mock of mocks) {
+        if (! mock.parameters) throw new Error("missing parameters")
+        const command=mock.parameters?.command
+        if (! command) throw new Error("missing command")
+        const atype=mock.parameters?.type
+        if (!atype) throw new Error("missing type")
+        const url=`${API_BASE}/${atype}/${command}`
+        if (Object.keys(mock.parameters).length < 3){
+            //only command/type
+            nwmocks.push(http.get(url,()=>mock.return))
+        }
+        else{
+            //more parameters
+            nwmocks.push(http.get(url,
+                withSearchParams(
+                    (params:URLSearchParams)=> {
+                        for (const k in mock.parameters){
+                            if (k == 'type' || k == 'command') continue
+                            if (! params.has(k)) return false;
+                            if (params.get(k) != mock.parameters[k]) return false;
+                        }
+                        return true
+                    },
+                    ({request, params, cookies})=>mock.return)
+                )
+            )
+        }
+    }
+    network.use(...nwmocks)
 }
  
