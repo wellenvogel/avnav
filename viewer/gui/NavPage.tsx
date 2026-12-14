@@ -43,7 +43,6 @@ import Dimmer from '../util/dimhandler';
 import {CenterActionButton, GuardedFeatureListDialog, hideAction, linkAction} from "../components/FeatureInfoDialog";
 // @ts-ignore
 import {TrackConvertDialog} from "../components/TrackConvertDialog";
-// @ts-ignore
 import WidgetFactory from "../components/WidgetFactory";
 import ItemList, {ItemListEntry} from "../components/ItemList";
 import {PageProps} from "../components/Page";

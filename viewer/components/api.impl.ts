@@ -3,8 +3,7 @@
  * will be provided as the first parameter to the initializer function
  */
 
-// @ts-ignore
-import WidgetFactory from './WidgetFactory.jsx';
+import WidgetFactory from './WidgetFactory';
 // @ts-ignore
 import base from '../base';
 // @ts-ignore
@@ -252,4 +251,3 @@ export class ApiV2 extends ApiImpl implements ApiV2Intf {
 }
 
 export default  new ApiImpl();
-

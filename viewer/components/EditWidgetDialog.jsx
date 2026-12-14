@@ -28,7 +28,7 @@ import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import LayoutHandler, {ADD_MODES} from '../util/layouthandler.ts';
 import {DialogButtons, DialogFrame, DialogRow, showDialog} from './OverlayDialog.tsx';
-import WidgetFactory from '../components/WidgetFactory.jsx';
+import WidgetFactory from '../components/WidgetFactory';
 import {Input, InputReadOnly, InputSelect} from './Inputs.tsx';
 import DB from './DialogButton.tsx';
 import cloneDeep from 'clone-deep';

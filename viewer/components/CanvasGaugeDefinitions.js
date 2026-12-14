@@ -1,4 +1,4 @@
-import WidgetFactory from './WidgetFactory.jsx';
+import WidgetFactory from './WidgetFactory';
 import {getTicks} from "./CanvasGauges";
 import Helper from "../util/helper";
 

@@ -1,13 +1,18 @@
 import React, {useRef} from "react";
+// @ts-ignore object-assign has no TypeScript declarations.
 import assign from "object-assign";
+// @ts-ignore WidgetList is not yet migrated.
 import widgetList from './WidgetList';
 import {useStore} from '../hoc/Dynamic.tsx';
 import DirectWidget from './DirectWidget';
 import Formatter, {findParamValue} from '../util/formatter';
+// @ts-ignore ExternalWidget is not yet migrated.
 import ExternalWidget from './ExternalWidget.jsx';
 import keys from '../util/keys.ts';
 import base from '../base.ts';
+// @ts-ignore CanvasGauges is not yet migrated.
 import {GaugeRadial,GaugeLinear} from './CanvasGauges.jsx';
+// @ts-ignore MapWidget is not yet migrated.
 import MapWidget from "./MapWidget";
 import editableParameterFactory, {
     EditableKeyParameter,
@@ -15,22 +20,39 @@ import editableParameterFactory, {
     EditableParameterTypes, EditableSelectParameter,
     EditableStringParameter
 } from "../util/EditableParameter";
-import editableParameterUI, {EditableParameterListUI, getCommonParam} from "./EditableParameterUI";
+import editableParameterUI, {EditableParameterListUI, EditableParameterUI, getCommonParam} from "./EditableParameterUI";
+import {Properties, ScalarValue, Values} from "../util/EditableParameter.types";
+import {FormatterFunction, StoreKeys} from "../api/api.interface";
+import {DynamicProps} from "../hoc/Dynamic";
 import {Input, InputReadOnly} from "./Inputs";
 import {shallowEqual, shallowEqualArrays} from "shallow-equal";
 import Helper from "../util/helper";
 import {SortablePropsFlags} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
 
-export const filterByEditables=(editableParameters,values)=>{
-    let rt={};
+interface WidgetDescription extends Properties {
+    name?: string;
+    caption?: string;
+    storeKeys?: StoreKeys;
+    editableParameters?: Record<string, boolean|Properties|EditableParameter>;
+}
+
+type WidgetReference = string|WidgetDescription;
+type FormatterWithMetadata = FormatterFunction & {
+    parameters?: (Properties & {name:string})[];
+    unitFromParameters?: (values:ScalarValue[])=>string;
+};
+const formatters:Record<string,FormatterWithMetadata>=Formatter;
+
+export const filterByEditables=(editableParameters:EditableParameter[],values:Values)=>{
+    const rt:Values={};
     if (! editableParameters) return rt;
     editableParameters.forEach((param)=>{
         if (! param.canEdit()) return;
-        let v=param.getValue(values);
+        const v=param.getValue(values);
         param.setValue(rt, v);
     });
-    for (let k in rt){
+    for (const k in rt){
         if (typeof(rt[k]) === 'function') delete rt[k];
         if (rt[k] === undefined) delete rt[k];
     }
@@ -38,7 +60,8 @@ export const filterByEditables=(editableParameters,values)=>{
 }
 class FormatterParameterUI extends EditableParameter {
     static TYPE=EditableParameterTypes.WIDGET_BASE+1;
-    constructor(plain) {
+    declare default?: ScalarValue[];
+    constructor(plain:Properties) {
         super(plain, FormatterParameterUI.TYPE,true);
         if (this.default !== undefined){
             if (! (this.default instanceof Array)){
@@ -48,17 +71,17 @@ class FormatterParameterUI extends EditableParameter {
         this.render=this.render.bind(this);
         Object.freeze(this);
     }
-    valueAsDict(value,parameters){
+    valueAsDict(value:ScalarValue|ScalarValue[],parameters:EditableParameter[]){
         if (! Array.isArray(parameters)) return;
         if (! value) return {};
         if (! (value instanceof Array)) value=(value+"").split(",");
-        const rt={};
+        const rt:Values={};
         for (let i=0;i<parameters.length;i++){
             rt[parameters[i].name] = value[i];
         }
         return rt;
     }
-    valueError(value,parameters){
+    valueError(value:ScalarValue|ScalarValue[],parameters:EditableParameter[]){
         const pdict=this.valueAsDict(value,parameters);
         if (!pdict || ! parameters) return false; //we cannot check
         for (const p of parameters){
@@ -71,7 +94,7 @@ class FormatterParameterUI extends EditableParameter {
      * @param values
      * @param [opt_old]
      */
-    hasError(values, opt_old) {
+    hasError(values:Values, opt_old?:Values) {
         const cv = this.getValue(values);
         if (opt_old && this.existingUnchecked) {
             const ov = this.getValue(opt_old)
@@ -80,10 +103,10 @@ class FormatterParameterUI extends EditableParameter {
         const parameters=getFormatterParameters(values);
         return this.valueError(cv,parameters);
     }
-    setValue(currentValues, value,check) {
+    setValue(currentValues:Values, value:ScalarValue|ScalarValue[],check?:boolean) {
         if (! currentValues) currentValues={};
         if (value === undefined) {
-            if (this.readonly) return currentValues;
+            if (this.readOnly) return currentValues;
             currentValues[this.name]=value;
             return currentValues;
         }
@@ -94,29 +117,31 @@ class FormatterParameterUI extends EditableParameter {
                 throw new Error("invalid value");
             }
         }
-        if (this.readonly) return currentValues;
+        if (this.readOnly) return currentValues;
         currentValues[this.name]=value;
         return currentValues;
     }
-    getValue(currentValues){
+    getValue(currentValues:Values):ScalarValue[] {
         if (! currentValues) currentValues={};
-        let rt=currentValues[this.name];
+        const rt=currentValues[this.name];
         if (! rt) {
             return this.default;
         }
         if (! (rt instanceof Array)) return (rt+"").split(",");
         return rt;
     }
-    getDefault(idx){
+    getDefault(idx:number){
         if (! this.default) return;
         if (! (this.default instanceof Array)) return;
         return this.default[idx];
     }
-    render({currentValues,initialValues,className,onChange}) {
-        const common=getCommonParam({ep:this,currentValues,initialValues,className,onChange:this.readonly?undefined:onChange});
+    render({currentValues,initialValues,className,onChange}:{currentValues:Values,initialValues?:Values,className?:string,onChange?:(values:Values)=>void}) {
+        const common=getCommonParam({ep:this,currentValues,initialValues,className,onChange:this.readOnly?undefined:onChange});
         const definedParameter=getFormatterParameters(currentValues);
-        const uiCache=useRef({});
-        const getUiParam=(plain)=>{
+        // The bound render method is used as a React function component.
+        // eslint-disable-next-line @eslint-react/rules-of-hooks, react-hooks/rules-of-hooks
+        const uiCache=useRef<Record<string,{plain:Properties,ui:EditableParameterUI}>>({});
+        const getUiParam=(plain:Properties)=>{
             const existing=uiCache.current[plain?.name];
             if (existing){
                 if (shallowEqual(existing.plain,plain)) return existing.ui;
@@ -129,7 +154,7 @@ class FormatterParameterUI extends EditableParameter {
         if (! definedParameter) {
             if (common.value instanceof Array) common.value=common.value.join(',');
             else if (common.value == undefined) common.value="";
-            if (this.readonly) {
+            if (this.readOnly) {
                 return <InputReadOnly {...common}/>
             }
             return <Input
@@ -138,12 +163,12 @@ class FormatterParameterUI extends EditableParameter {
                 onChange={(nv)=>onChange(this.setValue({},nv))}
             />
         }
-        const parameterList=[];
+        const parameterList:EditableParameterUI[]=[];
         let idx=0;
-        const currentAsDict={};
-        const nameToIdx={};
-        const current=common.value||[];
-        let initialAsDict;
+        const currentAsDict:Values={};
+        const nameToIdx:Record<string,number>={};
+        const current=(common.value||[]) as ScalarValue[];
+        let initialAsDict:Values;
         const initial = this.getValue(initialValues) || [];
         if (initialValues) {
             initialAsDict={};
@@ -154,10 +179,10 @@ class FormatterParameterUI extends EditableParameter {
             const displayName='fmt:'+(dp.displayName||dp.name);
             let plainParam;
             if (pdef !== undefined){
-                plainParam={...dp,default:pdef,readonly: this.readonly,displayName: displayName};
+                plainParam={...dp,default:pdef,readOnly:this.readOnly || dp.readOnly,displayName: displayName};
             }
             else{
-                plainParam={...dp,readonly:this.readonly,displayName: displayName};
+                plainParam={...dp,readOnly:this.readOnly || dp.readOnly,displayName: displayName};
             }
             nameToIdx[plainParam.name]=idx;
             currentAsDict[plainParam.name]=cv;
@@ -170,24 +195,24 @@ class FormatterParameterUI extends EditableParameter {
             parameters={parameterList}
             values={currentAsDict}
             initialValues={initialAsDict}
-            onChange={this.readonly?undefined:(nv)=>{
+            onChange={this.readOnly?undefined:(nv)=>{
                 const newVal=current.slice(0);
-                for (let k in nv){
+                for (const k in nv){
                     const idx=nameToIdx[k];
-                    if (idx !== undefined) newVal[idx]=nv[k];
+                    if (idx !== undefined) newVal[idx]=nv[k] as ScalarValue;
                 }
                 onChange(this.setValue({},newVal));
             }}
         />
     }
 
-    isChanged(currentValues, initialValues) {
+    isChanged(currentValues:Values, initialValues:Values) {
         const old=this.getValue(initialValues);
         const current=this.getValue(currentValues);
         return !shallowEqualArrays(old,current);
     }
 }
-const defaultWidgetParameters={
+const defaultWidgetParameters:Record<string,EditableParameter>={
     caption: new EditableStringParameter({name:'caption',description:'the title of the widget'}),
     unit: new EditableStringParameter({name:'unit',description:'The unit to be shown in the title row.\nLeave it empty to use a unit parameter from the formatter if there is one.'}),
     formatterParameters: new FormatterParameterUI({name:'formatterParameters'}),
@@ -204,8 +229,8 @@ const defaultWidgetParameters={
                      'mono: monospace font\n'+
                      'center: center text in widget'}),
     formatter: new EditableSelectParameter({name:'formatter',description:'the formatter to convert your value into the display string',list:()=>{
-        let rt=[];
-        for (let k in Formatter){
+        const rt=[];
+        for (const k in Formatter){
             rt.push({label:k,value:k})
         }
         return rt;
@@ -213,12 +238,12 @@ const defaultWidgetParameters={
 }
 
 
-export const getFormatterParameters=(widget)=>{
+export const getFormatterParameters=(widget:Properties)=>{
     if (! widget) return;
     let formatter = widget.formatter;
     if (formatter) {
         if (typeof (formatter) !== 'function') {
-            formatter = Formatter[formatter];
+            formatter = formatters[formatter];
         }
         if (formatter && Array.isArray(formatter.parameters)) {
             const rt=[];
@@ -259,17 +284,17 @@ const fixedStoreKeys={
     editing:keys.gui.global.layoutEditing
 }
 
-const DynamicWidget=({Widget,wprops,storeKeys})=>{
+const DynamicWidget=({Widget,wprops,storeKeys}:{Widget:React.ElementType,wprops:Omit<DynamicProps,"updateFunction">&{updateFunction?:(data:DynamicProps)=>DynamicProps},storeKeys:StoreKeys})=>{
     const props=useStore(wprops,
         {
             storeKeys:storeKeys,
             updateFunction:wprops.updateFunction?(data)=>{
                 const rt=wprops.updateFunction(data)
                 //we keep some important parameters independent of the update function
-                for (let k in fixedStoreKeys){
+                for (const k in fixedStoreKeys){
                     rt[k]=data[k];
                 }
-                for (let k in forbiddenEditables){
+                for (const k in forbiddenEditables){
                     delete rt[k];
                 }
                 return rt;
@@ -281,9 +306,12 @@ const DynamicWidget=({Widget,wprops,storeKeys})=>{
 }
 
 class WidgetFactory{
+    formatter: Record<string,FormatterWithMetadata>;
+    widgetDefinitions: WidgetDescription[];
+    editableParametersCache: Record<string,EditableParameterUI[]>;
     constructor(){
         this.createWidget=this.createWidget.bind(this);
-        this.formatter=Formatter;
+        this.formatter=formatters;
         this.widgetDefinitions=[];
         //create a copy of the widget list for adding/removing
         for (let k=0;k<widgetList.length;k++){
@@ -299,7 +327,7 @@ class WidgetFactory{
      * @param [opt_mergeEditables] if true also merge all editable Parameters
      * @returns {*}
      */
-    findWidget(widget,opt_fallback,opt_mergeEditables){
+    findWidget(widget:WidgetReference,opt_fallback?:boolean,opt_mergeEditables?:boolean):WidgetDescription{
         let e=this.findWidgetDefinition(widget);
         if ( !e ){
             if (! opt_fallback) return;
@@ -311,7 +339,7 @@ class WidgetFactory{
                 e.name = widget.name;
             }
         }
-        let RenderWidget = e.wclass || DirectWidget;
+        const RenderWidget = e.wclass || DirectWidget;
         let widgetPredefines=RenderWidget.predefined;
         if (! (widgetPredefines instanceof Object)) widgetPredefines= {};
         if (! opt_mergeEditables) {
@@ -336,26 +364,26 @@ class WidgetFactory{
      * @param widget
      * @return {EditableParameter[]|undefined}
      */
-    getEditableWidgetParameters(widget){
+    getEditableWidgetParameters(widget:WidgetReference):EditableParameterUI[]{
         let name=widget;
         if (name === undefined) return[];
         if (typeof(name) !== 'string'){
             name=name.name;
         }
-        let plist=this.editableParametersCache[name];
+        const plist=this.editableParametersCache[name];
         if (plist) return plist;
-        let widgetData=this.findWidget(widget);
+        const widgetData=this.findWidget(widget);
         if (! widgetData) return[];
-        let rt=[];
-        let wClass=widgetData.wclass;
+        const rt:EditableParameterUI[]=[];
+        const wClass=widgetData.wclass;
         const predefined=wClass.predefined||{};
         const classParameters={ ...wClass.editableParameters,...predefined.editableParameters};
         const configParameters=widgetData.editableParameters||{};
         const allParameters={className:true,...classParameters,...configParameters};
-        let storeKeys=widgetData.storeKeys; //they are already merged by findWidget
+        const storeKeys=widgetData.storeKeys; //they are already merged by findWidget
         //do not allow to override those definitions from widget data
         const forbiddenOverrides=['formatter','formatterParameters']
-        for (let pname in allParameters){
+        for (const pname in allParameters){
             if (pname in forbiddenEditables){
                 base.log(`forbidden editable ${pname} in ${widgetData.name}`);
                 continue;
@@ -401,8 +429,8 @@ class WidgetFactory{
                 base.log("cannot edit store key as it is already in the widget definition" + widgetData.name + ": " + pname);
                 continue;
             }
-            let overrides={name:pname};
-            let defaultv = widgetData[pname]||wClass[pname];
+            const overrides:Properties={name:pname};
+            const defaultv = widgetData[pname]||wClass[pname];
             if (defaultv !== undefined) {
                 //default values from the widget class or from the widget list will win against
                 //defaults from the parameter defines
@@ -418,8 +446,8 @@ class WidgetFactory{
                     continue;
                 }
             }
-            if (typeof foundEditableParameter.render === 'function'){
-                rt.push(foundEditableParameter.clone(overrides));
+            if ('render' in foundEditableParameter && typeof foundEditableParameter.render === 'function'){
+                rt.push(foundEditableParameter.clone(overrides) as EditableParameterUI);
             }
             else {
                 rt.push(editableParameterUI.createEditableParameterUI({...foundEditableParameter, ...overrides}));
@@ -440,7 +468,9 @@ class WidgetFactory{
      * @param widget - either a name or a widget description with a name field
      * @returns undefined if not found
      */
-    findWidgetDefinition(widget,replace){
+    findWidgetDefinition(widget:undefined,replace?:boolean):-1;
+    findWidgetDefinition(widget:WidgetReference,replace?:boolean):WidgetDescription;
+    findWidgetDefinition(widget:WidgetReference,replace?:boolean):WidgetDescription|-1{
         if (widget === undefined) return -1;
         let search=widget;
         if (typeof(widget) !== "string"){
@@ -450,9 +480,9 @@ class WidgetFactory{
             if (replace) throw new Error("findWidgetdefinition needs object for replace");
         }
         for (let i=0;i<this.widgetDefinitions.length;i++) {
-            let e = this.widgetDefinitions[i];
+            const e = this.widgetDefinitions[i];
             if ((e.name !== undefined && e.name == search ) || (e.caption == search)) {
-                if (replace){
+                if (replace && typeof widget !== 'string'){
                     this.widgetDefinitions[i]=widget;
                 }
                 return e;
@@ -460,22 +490,22 @@ class WidgetFactory{
         }
     }
 
-    createWidget(props, opt_properties) {
+    createWidget(props:Properties, opt_properties?:Properties) {
         if (!props.name) return;
-        let e = this.findWidget(props.name, true);
+        const e = this.findWidget(props.name, true);
         if (!e) {
             return;
         }
-        let editables = this.getEditableWidgetParameters(e);
+        const editables = this.getEditableWidgetParameters(e);
         let filteredProps = props;
         if (editables) {
             filteredProps = filterByEditables(editables, props);
         }
-        let RenderWidget = e.wclass;
-        let mergedProps = {...e, ...filteredProps, ...opt_properties};
+        const RenderWidget = e.wclass;
+        const mergedProps = {...e, ...filteredProps, ...opt_properties};
         mergedProps.className=Helper.concatsp(e?.className,filteredProps?.className,opt_properties?.className);
         //we need a special handling for the store keys as the simple assign above will not merge them
-        let mergedStoreKeys={};
+        const mergedStoreKeys:StoreKeys={};
         [e, filteredProps, opt_properties].forEach((p) => {
             if (p && p.storeKeys) {
                 Object.assign(mergedStoreKeys, p.storeKeys);
@@ -515,30 +545,30 @@ class WidgetFactory{
                     }
                 }
             }
-            mergedProps.formatter =  (v)=> {
+            mergedProps.formatter =  (v:unknown)=> {
                 return ff.apply(this.formatter, [v].concat(param));
             }
 
         }
         mergedProps.className=Helper.concatsp(mergedProps.className,props.name);
         Object.assign(mergedStoreKeys,fixedStoreKeys);
-        return (wprops)=><DynamicWidget
+        return (wprops:DynamicProps)=><DynamicWidget
             Widget={RenderWidget}
             wprops={{...mergedProps,...Helper.filteredAssign(allowedDynamicProps,wprops) }}
             storeKeys={mergedStoreKeys}
         />
     }
-    getWidget(index){
+    getWidget(index:number):WidgetDescription{
         if (index < 0 || index >= this.widgetDefinitions.length) return undefined;
-        let el=assign({},this.widgetDefinitions[index]);
+        const el=assign({},this.widgetDefinitions[index]);
         if (el.name === undefined) el.name=el.caption;
         if (el.description === undefined)el.description=el.name;
         return el;
     }
-    getAvailableWidgets(filter){
-        let rt=[];
+    getAvailableWidgets(filter?:string[]){
+        const rt=[];
         for (let i=0;i< this.widgetDefinitions.length;i++){
-            let el=this.getWidget(i);
+            const el=this.getWidget(i);
             if (filter instanceof Array && filter.length > 0){
                 let type=el.type;
                 if (! type && el.wclass) type=el.wclass.name;
@@ -568,10 +598,10 @@ class WidgetFactory{
         }
         return rt;
     }
-    addWidget(definition,ignoreExisting){
+    addWidget(definition:WidgetDescription,ignoreExisting?:boolean){
         if (! definition) throw new Error("missing parameter definition");
         if (! definition.name) throw new Error("missing parameter name");
-        let existing=this.findWidgetDefinition(definition,ignoreExisting);
+        const existing=this.findWidgetDefinition(definition,ignoreExisting);
         if (existing ) {
             if (! ignoreExisting) throw new Error("widget " + definition.name + " already exists");
         }
@@ -580,10 +610,10 @@ class WidgetFactory{
             return definition.name;
         }
     }
-    deregisterWidget(name){
+    deregisterWidget(name:string){
         let idx=-1;
         for (let i=0;i<this.widgetDefinitions.length;i++) {
-            let e = this.widgetDefinitions[i];
+            const e = this.widgetDefinitions[i];
             if ((e.name !== undefined && e.name == name ) || (e.caption == name)) {
                 idx=i;
                 break;
@@ -596,7 +626,7 @@ class WidgetFactory{
         }
         return false;
     }
-    getWidgetFromTypeName(typeName){
+    getWidgetFromTypeName(typeName:string){
         switch(typeName){
             case 'radialGauge':
                 return GaugeRadial;
@@ -606,9 +636,9 @@ class WidgetFactory{
                 return MapWidget;
         }
     }
-    registerWidget(description,opt_editableParameters){
-        let reservedParameters=['wclass','editableParameters'].concat(Object.keys(allowedDynamicProps));
-        let forbiddenKeys=['name'].concat(reservedParameters);
+    registerWidget(description:WidgetDescription,opt_editableParameters?:Record<string,boolean|Properties>){
+        const reservedParameters=['wclass','editableParameters'].concat(Object.keys(allowedDynamicProps));
+        const forbiddenKeys=['name'].concat(reservedParameters);
         reservedParameters.forEach((p)=>{
             if (description[p]){
                 throw new Error("you cannot set the reserved parameter "+p);
@@ -621,7 +651,7 @@ class WidgetFactory{
                 }
             })
         }
-        let internalDescription={...description};
+        const internalDescription={...description};
         if (internalDescription.type){
             internalDescription.wclass=this.getWidgetFromTypeName(internalDescription.type);
             if (! internalDescription.wclass){
@@ -649,7 +679,7 @@ class WidgetFactory{
             if (! (opt_editableParameters instanceof Object)){
                 throw new Error("editable parameters must be an Object");
             }
-            for (let name in opt_editableParameters){
+            for (const name in opt_editableParameters){
                 if (Object.keys(forbiddenEditables).indexOf(name) >= 0) {
                     throw new Error(name + " is forbidden as an editable parameter name");
                 }
@@ -658,8 +688,8 @@ class WidgetFactory{
                     throw new Error("editable parameters must be Objects or booleans")
                 }
                 if (ep instanceof Object) {
-                    const typeid = EditableParameterTypes[ep.type];
-                    if (typeid === undefined || typeid >= EditableParameterTypes.UNKNOWN) {
+                    const typeid = EditableParameterTypes[ep.type as keyof typeof EditableParameterTypes];
+                    if (typeid === undefined || (typeid as number) >= EditableParameterTypes.UNKNOWN) {
                         throw new Error("invalid editable parameter type " + ep.type + " for " + name);
                     }
                 }
@@ -669,19 +699,19 @@ class WidgetFactory{
 
         return this.addWidget(internalDescription);
     }
-    registerFormatter(name,formatterFunction){
+    registerFormatter(name:string,formatterFunction:FormatterWithMetadata){
         if (! name) throw new Error("registerFormatter: missing parameter name");
         if (! formatterFunction || (typeof(formatterFunction) !== 'function')){
             throw new Error("registerFormatter("+name+"): missing or invalid formatterFunction");
         }
-        if (Formatter[name]){
+        if (formatters[name]){
             throw new Error("registerFormatter("+name+"): formatter already exists");
         }
-        Formatter[name]=formatterFunction;
+        formatters[name]=formatterFunction;
         return name;
     }
-    deregisterFormatter(name){
-        delete Formatter[name];
+    deregisterFormatter(name:string){
+        delete formatters[name];
     }
 
 }

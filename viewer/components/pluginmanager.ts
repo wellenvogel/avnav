@@ -27,7 +27,6 @@ import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {ApiV2} from "./api.impl";
 import {getav, Index} from "../util/helper";
-// @ts-ignore
 import widgetFactory from "../components/WidgetFactory";
 import {listItems} from "../util/itemFunctions";
 // @ts-ignore

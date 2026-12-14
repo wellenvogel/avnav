@@ -12,7 +12,6 @@ import {PageFrame, PageLeft, PageProps} from '../components/Page';
 import MapHolder from '../map/mapholder.js';
 // @ts-ignore
 import GuiHelpers from '../util/GuiHelpers.js';
-// @ts-ignore
 import WidgetFactory from '../components/WidgetFactory';
 // @ts-ignore
 import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';

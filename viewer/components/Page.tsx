@@ -11,7 +11,6 @@ import React, {
 import Headline from './Headline';
 import ButtonList from './ButtonList';
 import {hideToast} from './Toast';
-// @ts-ignore
 import WidgetFactory from './WidgetFactory';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';

@@ -15,7 +15,6 @@ import React, {ReactElement, ReactNode, SyntheticEvent, useCallback, useEffect, 
 import {PageFrame, PageLeft, PageProps} from './Page';
 import Toast from './Toast';
 import {showPromiseDialog} from './OverlayDialog';
-// @ts-ignore
 import WidgetFactory from '../components/WidgetFactory';
 // @ts-ignore
 import mapholder from '../map/mapholder';

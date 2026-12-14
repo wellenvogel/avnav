@@ -16,7 +16,7 @@ function padDef(size:number){
     return digitHyphen.repeat(size);
 }
 export const digitHyphen='\u2012';
-export function findParamValue(parameters:ParametersWithName[],name='unit'):number {
+export function findParamValue(parameters:{name:string}[],name='unit'):number {
     if (!parameters?.length){
         return -1;
     }
