@@ -38,8 +38,8 @@ export const defaultSelectSort=(
     a:SelectListEntry,
     b:SelectListEntry)=>{
     if (typeof(a) !== 'object' || typeof (b) !== 'object') return 0;
-    const av=(a.label||"").toUpperCase();
-    const bv=(b.label||"").toUpperCase();
+    const av=typeof a.label === "string" ? a.label.toUpperCase() : "";
+    const bv=typeof b.label === "string" ? b.label.toUpperCase() : "";
     if (av < bv) return -1;
     if (av > bv) return 1;
     return 0;

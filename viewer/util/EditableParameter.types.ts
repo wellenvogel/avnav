@@ -21,16 +21,24 @@
  #
  */
 
+import type {ReactNode} from "react";
+
 export type Properties =Record<string,any>;
-export type Value =string|number|boolean|Record<string,string>;
-export type Values =Record<string, Value>;
-export type Condition=Value|((value:Value,values:Values)=>boolean);
+export type ScalarValue =string|number|boolean;
+export type Value =ScalarValue|ScalarValue[];
+export type ValueContainer =Value|Record<string,string>;
+export type Values =Record<string, ValueContainer>;
+export type Condition=Value|((value:ValueContainer,values:Values)=>boolean);
 export type Conditions =Record<string,Condition>;
+export interface ParameterListItem {
+    value:ScalarValue;
+    label?:ReactNode;
+    l?:ReactNode;
+    displayName?:ReactNode;
+}
 export interface SelectListEntry extends Record<string, any>{
     value:any,
-    label?:string,
-    l?:string,
-    displayName?:string,
+    label?:ReactNode,
     selected?:boolean,
 }
-export type ListEntry=Value| SelectListEntry;
+export type ListEntry=ScalarValue|ParameterListItem;

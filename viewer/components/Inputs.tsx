@@ -126,7 +126,7 @@ export const Radio=(props:RadioProps)=>{
                         if (el.disabled) return;
                         props.onChange(el.value);
                         }}
-                     key={el.label}
+                     key={typeof el.label === "string" || typeof el.label === "number" ? el.label : el.value}
                 >
                 <span className="inputLabel">{el.label}</span>
                 <Icon className={checked?iconClasses.RadioChecked:iconClasses.RadioUnchecked} ></Icon>

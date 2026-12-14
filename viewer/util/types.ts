@@ -26,12 +26,13 @@ import {SyntheticEvent} from "react";
 
 export type InternalWidgetDefinition = Record<string, any>
 
+export type WidgetMode='horizontal'|'gps'
 export interface IWidgetProps extends SortableProps {
     onClick?: (ev: SyntheticEvent) => void,
     style?: Record<string, any>,
     className?: string,
     name: string,
-    mode?: string, //display info side by side if small
+    mode?: WidgetMode
     caption?: string,
     nightMode?: boolean,
     unit?: string,

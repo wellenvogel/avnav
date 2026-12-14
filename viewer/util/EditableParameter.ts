@@ -21,7 +21,7 @@
 */
 
 import Helper from "./helper";
-import {Condition, Conditions, ListEntry, Properties, SelectListEntry, Value, Values} from './EditableParameter.types'
+import {Condition, Conditions, ListEntry, Properties, ScalarValue, SelectListEntry, Value, ValueContainer, Values} from './EditableParameter.types'
 
 export const assignableProperties:Properties={
     name: undefined,
@@ -66,7 +66,7 @@ export class EditableParameter extends Object{
     displayName?: string;
     default?: Value;
     readOnly?: boolean;
-    list: ListEntry[]|(()=>ListEntry[]);
+    list: ListEntry[]|(()=>ListEntry[]|Promise<ListEntry[]>);
     condition?: Conditions|Conditions[];
     mandatory?: boolean;
     existingUnchecked?: boolean;
@@ -266,7 +266,7 @@ export class EditableParameter extends Object{
         return true;
     }
 
-    getRange(){
+    getRange():Range{
         return{}
     }
     getName(){
@@ -306,7 +306,7 @@ export class EditableBooleanParameter extends EditableParameter{
     constructor(plain:Properties, opt_noFreeze?:boolean) {
         super(plain,EditableBooleanParameter.TYPE,opt_noFreeze);
     }
-    toBool(v:Value):boolean{
+    toBool(v:ValueContainer):boolean{
         return Helper.toBoolean(v)
     }
 
@@ -327,8 +327,8 @@ export class EditableBooleanParameter extends EditableParameter{
     }
 }
 export interface Range {
-    min:number;
-    max:number;
+    min?:number;
+    max?:number;
 }
 export class EditableNumberParameter extends EditableParameter{
     static TYPE=EditableParameterTypes.NUMBER;
@@ -418,6 +418,7 @@ export class EditableFloatParameter extends EditableParameter{
 
 export class EditableSelectParameter extends EditableParameter{
     static TYPE=EditableParameterTypes.SELECT;
+    declare default?:ScalarValue;
     static getValueFromListEntry(listEntry:ListEntry){
         if (typeof listEntry === 'string') return listEntry;
         if (! (listEntry instanceof Object)) return listEntry;
@@ -574,7 +575,7 @@ class EditableParameterFactory{
         })
         this.list.push(clazz);
     }
-    createParameterFromPlain(plain:Properties,base:Partial<Properties>){
+    createParameterFromPlain(plain:Properties,base?:Partial<Properties>){
         if (! (plain instanceof Object)) throw new Error("invalid data type "+plain+ " in createParameterFromPlain");
         if (base) plain={...base,...plain}
         let type=plain.type;
@@ -603,5 +604,3 @@ const editableParameters: EditableParameterAnyClass[]=[
 
 const editableParameterFactory=new EditableParameterFactory(editableParameters);
 export default editableParameterFactory;
-
-
