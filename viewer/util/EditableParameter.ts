@@ -64,6 +64,7 @@ export class EditableParameter extends Object{
     name: string;
     checker?:CheckFunction;
     displayName?: string;
+    description?: string;
     default?: Value;
     readOnly?: boolean;
     list: ListEntry[]|(()=>ListEntry[]|Promise<ListEntry[]>);
@@ -227,7 +228,7 @@ export class EditableParameter extends Object{
         return false;
     }
 
-    mandatoryOk(cv:Value){
+    mandatoryOk(cv:ValueContainer){
         if (! this.mandatory) return true;
         if (cv !== undefined && cv !== null && cv !== '') return true;
         return false;
@@ -289,9 +290,9 @@ export class EditableStringParameterBase extends EditableParameter{
         return super.setValue(values, (value!==undefined)?value+"":undefined,check);
     }
 
-    getValue(values:Values) {
+    getValue(values:Values):string {
         const rt=super.getValue(values);
-        if (rt === undefined) return rt;
+        if (rt === undefined) return undefined;
         return rt+"";
     }
 }
@@ -545,6 +546,7 @@ export class EditableIconParameter extends EditableStringParameterBase{
 }
 export class EditableColorParameter extends EditableStringParameterBase{
     static TYPE=EditableParameterTypes.COLOR;
+    declare default?: string;
     constructor(plain:Properties,opt_noFreeze?:boolean) {
         super({checker:(cv:string)=>{
             if (! cv) return true;

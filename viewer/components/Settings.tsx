@@ -31,7 +31,6 @@ import {
     default as EditableParameterUIFactory,
     EditableParameterListUI,
     getCommonParam
-    // @ts-ignore
 } from "../components/EditableParameterUI";
 import {InputReadOnly, InputSelect} from './Inputs';
 import globalstore from "../util/globalstore";
@@ -59,7 +58,7 @@ import {DownloadItemSelectDialog} from "./DownloadItemList";
 import {LayoutData} from "../api/api.interface";
 import ButtonDefs from "./ButtonDefs";
 import {PropertyType, PropertyValue} from "../util/keys.types";
-import {Properties, SelectListEntry, Value, Values} from "../util/EditableParameter.types";
+import {Properties, SelectListEntry, Values} from "../util/EditableParameter.types";
 import {ButtonEvent} from "./Button.types";
 import {importSettings, uploadSettingsData, verifySettingsData } from "../util/settingshelper";
 import {useHistory} from "./HistoryProvider";
@@ -176,7 +175,7 @@ class LayoutParameterUI extends EditableStringParameterBase{
             }
             onChange(this.setValue(undefined, newVal.value));
         };
-        const changeWithCheck=(newVal:{name:string,value:Value})=>{
+        const changeWithCheck=(newVal:Values)=>{
             if (this._layoutEditing()) {
                 isEditing();
                 return;
@@ -305,8 +304,8 @@ export const EditSettingsItems=(props:EditSettingsItemsProps)=>{
                     changeItem(k, nv[k]);
                 }
             }}
-            itemClassName={(param:SettingsDefinition) => itemClasses[param.name]}
-            itemchildren={(param:SettingsDefinition) => {
+            itemClassName={(param) => itemClasses[param.name]}
+            itemchildren={(param) => {
                 if (!(param.name in layoutValues) || !props.layoutEditing) return null;
                 return <Button
                     {...ButtonDefs.SettingsLayoutOff}

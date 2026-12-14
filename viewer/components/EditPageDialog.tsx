@@ -5,7 +5,6 @@ import {Checkbox} from './Inputs';
 import DB from './DialogButton';
 // @ts-ignore
 import cloneDeep from "clone-deep";
-// @ts-ignore
 import {HelpButton,EditableParameterListUI} from './EditableParameterUI';
 import ButtonDefs from "./ButtonDefs";
 import Helper from "../util/helper";

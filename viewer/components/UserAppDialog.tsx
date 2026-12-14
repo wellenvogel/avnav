@@ -20,13 +20,13 @@ import {
     EditableBooleanParameterUI,
     EditableCustomDialogUI,
     EditableIconParameterUI,
+    EditableParameterUI,
     EditableSelectParameterUI,
     EditableStringParameterUI
-    // @ts-ignore
 } from "./EditableParameterUI";
 import {PAGEIDS, PageType, PLUGINPAGES} from "../util/pageids";
 import ButtonDefs from "./ButtonDefs";
-import {ParameterDialog, ParameterType} from "./ParameterDialog";
+import {ParameterDialog} from "./ParameterDialog";
 import {WidgetParameterValue} from "../api/api.interface";
 import base from "../base";
 import {useHistory} from "./HistoryProvider";
@@ -327,7 +327,7 @@ interface AppDialogValues{
 }
 
 const buildDialogParameters=(canEdit:boolean)=> {
-    const rt: ParameterType[] = [];
+    const rt: EditableParameterUI[] = [];
         rt.push(new EditableBooleanParameterUI({
             name: 'internal',
             defaultValue: true,

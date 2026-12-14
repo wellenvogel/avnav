@@ -16,7 +16,6 @@ import GuiHelpers from '../util/GuiHelpers.js';
 import WidgetFactory from '../components/WidgetFactory';
 // @ts-ignore
 import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';
-// @ts-ignore
 import {EditableStringParameterUI} from '../components/EditableParameterUI';
 import EditPageDialog, { RawButtonDef as EditPageButton} from '../components/EditPageDialog';
 import LayoutHandler, {DASHBOARD_FLAGS, LayoutPage} from '../util/layouthandler';

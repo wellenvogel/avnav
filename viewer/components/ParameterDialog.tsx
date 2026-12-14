@@ -20,11 +20,10 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import React, {useCallback, useRef,} from "react";
+import React, {SyntheticEvent, useCallback, useRef,} from "react";
 import {showDialog, DialogFrame, DialogRow, DialogButtons, DBOk} from "./OverlayDialog";
 import Helper, {getav, setav} from "../util/helper";
-// @ts-ignore
-import EditableParameterUIFactory,{EditableParameterListUI} from './EditableParameterUI';
+import EditableParameterUIFactory,{EditableParameterListUI, EditableParameterUI} from './EditableParameterUI';
 import {ErrorBoundary} from "./ErrorBoundary";
 import {useDialogContext} from "./DialogContext";
 import {
@@ -41,7 +40,7 @@ import {EditableParameter} from "../util/EditableParameter";
 import ButtonDefs from "./ButtonDefs";
 import {IDialogContext} from "./DialogContext.types";
 
-export type TEditableParameterUI=Record<string, any>;
+export type TEditableParameterUI=EditableParameterUI;
 export interface TParameterDialog extends Omit<DialogConfig, "parameters"> {
     parameters?: TEditableParameterUI[];
 }
@@ -140,7 +139,7 @@ interface DialogParameter extends ParametersWithName {
     onClick?: (ev:Event) => void;
 }
 interface DialogEditableParameter extends EditableParameter {
-    onClick?: (ev:Event) => void;
+    onClick?: ((ev:SyntheticEvent) => void)|((ev:Event) => void);
 }
 export type ParameterType=DialogParameter|DialogEditableParameter;
 interface ParameterCacheEntry{
