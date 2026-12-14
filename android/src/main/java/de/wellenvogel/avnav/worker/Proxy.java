@@ -223,7 +223,10 @@ public class Proxy extends Worker implements INavRequestHandler {
                 if (key == null) key=sk;
                 headers.put(key, v);
             }
-            headers.remove("host");
+        }
+        for (String remove: new String[]{"host"}){
+            String hh=existingHeaders.get(remove);
+            if (hh != null) {headers.remove(hh);}
         }
         return handleProxy(path,method,headers,skipTimeCheck,timeout);
     }

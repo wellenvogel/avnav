@@ -497,30 +497,11 @@ public class AvnUtil {
         return sb.toString();
     }
     public static String encodeUrlForClient(URL url) throws UnsupportedEncodingException, URISyntaxException {
-        String encodedQuery = null;
-        if (url.getQuery() != null && !url.getQuery().isEmpty()) {
-            encodedQuery = encodeRawQuery(url.getQuery(), "UTF-8");
+        String file = url.getFile();
+        if (file == null || file.isEmpty()) {
+            file = "/";
         }
-        URI uri = new URI(
-                url.getProtocol(),
-                url.getUserInfo(),
-                url.getHost(),
-                url.getPort(),
-                url.getPath(),
-                null,
-                url.getRef()
-        );
-        StringBuilder requestUri = new StringBuilder(uri.toASCIIString());
-        if (encodedQuery != null) {
-            // Insert query before any fragment (#) if present
-            int hashIndex = requestUri.indexOf("#");
-            if (hashIndex != -1) {
-                requestUri.insert(hashIndex, "?" + encodedQuery);
-            } else {
-                requestUri.append("?").append(encodedQuery);
-            }
-        }
-        return requestUri.toString();
+        return file;
     }
 
 }
