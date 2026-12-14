@@ -20,8 +20,8 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import {IDialogContext} from "./DialogContext";
 import React from 'react'
+import {IDialogContext} from "./DialogContext.types";
 
 export type DoneFunction=(id:string|number)=>void;
 export declare function createAddDialog(

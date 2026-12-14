@@ -20,10 +20,11 @@ import {CourseVector, AisOptionMappings} from "../nav/aiscomputations";
 // @ts-ignore
 import {fillOptions} from "../nav/aisdata";
 import {AisFeatureInfo} from "./featureInfo";
-import {Drawing, LineStyle, MapHolder} from "./maptypes";
+import {Drawing, LineStyle, MapHolder, WithInit} from "./maptypes";
 import { LatLon } from '../api/geo';
 import {AisProxyItem} from '../nav/aistypes';
 import {Coordinate} from "ol/coordinate.js";
+import { radians } from "../nav/navHelper";
 
 const DEFAULT_COLOR="#f7c204";
 
@@ -303,7 +304,7 @@ interface DisplayOptions{
  * @constructor
  */
 type StyleMap=Record<string,StyleEntry>;
-class AisLayer{
+class AisLayer implements WithInit{
     private textStyle: TextStyle;
     private targetStyle: TargetStyle;
     private targetStyleCourseVector: TargetStyle;
@@ -332,8 +333,6 @@ class AisLayer{
         this.symbolStyles = {};
         this.atonStyles = {};
 
-        this.createInternalIcons();
-        this.computeStyles();
 
         /**
          * an array of pixel positions of the current ais data
@@ -354,9 +353,12 @@ class AisLayer{
          */
         this.aisoptions = {};
         this.displayOptions = {};
+    }
+    initFunction():void{
+        this.createInternalIcons();
+        this.computeStyles();
         this.fillOptions();
     }
-
 
     /**
      /**
@@ -555,7 +557,7 @@ class AisLayer{
             style.rotateWithView = false;
         } else {
             const target_hdg = (this.displayOptions.useHeading && item.heading != null ? item.heading : item.course) || 0;
-            style.rotation = Helper.radians(target_hdg);
+            style.rotation = radians(target_hdg);
             style.rotateWithView = true;
         }
         return [style, symbol, scale]

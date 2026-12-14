@@ -2,7 +2,7 @@
  * Created by andreas on 02.05.14.
  */
 
-import {useStoreState} from '../hoc/Dynamic';
+import {useStore, useStoreState} from '../hoc/Dynamic';
 import ItemList, {ItemListProps} from '../components/ItemList';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
@@ -19,7 +19,7 @@ import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';
 // @ts-ignore
 import {EditableStringParameterUI} from '../components/EditableParameterUI';
 import EditPageDialog, { RawButtonDef as EditPageButton} from '../components/EditPageDialog';
-import LayoutHandler, {LAYOUT_OPTIONS, LayoutPage} from '../util/layouthandler';
+import LayoutHandler, {DASHBOARD_FLAGS, LayoutPage} from '../util/layouthandler';
 import {DynamicTitleIcons} from "../components/TitleIcons";
 import {showDialog} from "../components/OverlayDialog";
 import {AisInfoWithFunctions} from "../components/AisInfoDisplay";
@@ -30,11 +30,12 @@ import {useDialogContext} from "../components/DialogContext";
 import {PAGEIDS, PageType} from "../util/pageids";
 import layouthandler from "../util/layouthandler";
 import remotechannel,{COMMANDS} from '../util/remotechannel';
-import Button, {ButtonDef, ButtonEvent, DynamicButtonProps, updateButtons} from "../components/Button";
+import Button, {ButtonDef, updateButtons} from "../components/Button";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import GpsPageButtons, {pageButtons} from "./GpsPageButtons";
 import {MultiView, useScrollHelper} from "../components/MultiView";
 import ButtonDefs from "../components/ButtonDefs";
+import {ButtonEvent, DynamicButtonProps} from "../components/Button.types";
 
 const PAGE=PAGEIDS.GPS;
 const PANEL_LIST=['left','m1','m2','m3','right'];
@@ -74,7 +75,7 @@ const getPanelList=(panel:string,pageNum:number):[
     LayoutPage,PanelData
 ]=>{
     const page=getLayoutPage(pageNum);
-    const rt=LayoutHandler.getPanelData(page,panel,LayoutHandler.getOptionValues([LAYOUT_OPTIONS.ANCHOR]));
+    const rt=LayoutHandler.getPanelData(page,panel,LayoutHandler.getOptionValues(DASHBOARD_FLAGS));
     return [page,rt];
 
 };
@@ -206,6 +207,7 @@ const GpsPage = (props:Partial<PageProps>) => {
     const history=useHistory();
     useStoreState(keys.gui.global.reloadSequence);
     useStoreState(keys.properties.dashboardNum);
+    useStore({},{storeKeys: layouthandler.getStoreKeys()})
     const [,setHideSequence]=useState(0);
     const [sequence]=useStoreState(keys.gui.global.layoutSequence);
     const currentButtons=useRef<ButtonDef[]>(null);
@@ -269,16 +271,16 @@ const GpsPage = (props:Partial<PageProps>) => {
                 dialogContext.showDialog(()=><EditPageDialog
                 {...props}
                 title="Edit Page Layout"
-                page={getLayoutPage(pageNumber).layoutPage}
+                page={getLayoutPage(pageNumber)}
                 panelNames={PANEL_LIST}
-                handledOptions={[LAYOUT_OPTIONS.ANCHOR]}
+                handledOptions={DASHBOARD_FLAGS}
                 pvalues={currentValues}
                 updateValues={(nv:Record<string, any>)=>{
                     const newOptions:Record<string, any> = {
                         buttons:{}
                     }
                     newOptions.buttons[pageButton.name] = nv;
-                    layouthandler.updateLayoutOtions(newOptions);
+                    return layouthandler.updateLayoutOptions(newOptions);
                 }}
                 parameters={editPageparameters}
                 />)

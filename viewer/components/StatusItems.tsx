@@ -22,11 +22,12 @@
  #
  ###############################################################################
  */
-import Button, {ButtonEventHandler} from "./Button";
+import Button from "./Button";
 import React from 'react';
 import Helper from "../util/helper";
 import ButtonDefs from "./ButtonDefs";
 import {StatusIcon, StatusIconType} from "./Icons";
+import {ButtonEventHandler} from "./Button.types";
 
 const statusIcons:Record<string, StatusIconType> = {
     INACTIVE: 'grey',

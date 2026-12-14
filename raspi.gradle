@@ -26,7 +26,7 @@ def BASE='raspberry'
 def LEGACY="$BASE/legacy"
 def versionFileName="raspi.version"
 task build_raspi(type: Deb) {
-    group taskgroup
+    group = taskgroup
     doFirst{
         assert project.hasProperty('avnavVersion'),"please provide the package version via -PavnavVersion=xxx"
         version=project.avnavVersion
@@ -60,13 +60,13 @@ task build_raspi(type: Deb) {
     user='root'
     into ('/usr/lib/avnav/raspberry') {
         from(BASE){
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
             include 'sound.sh'
             include 'setup-helper.sh'
             include 'uart_control'
         }
         from(LEGACY){
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
             include 'prestart.sh'
             include 'settime.sh'
             include 'hostapd'
@@ -84,11 +84,11 @@ task build_raspi(type: Deb) {
             include 'avnav_server.xml'
             include 'ntp.conf'
             include 'avnav.conf'
-            fileMode 0644
+            filePermissions(rootProject.FILE_PERMISSIONS_0644)
         }
         from('linux'){
             include 'patchServerConfig.py'
-            fileMode 0755
+            filePermissions(rootProject.FILE_PERMISSIONS_0755)
         }
     }
     into('/usr/lib/avnav/raspberry/xui'){
@@ -172,4 +172,3 @@ task build_raspi(type: Deb) {
     preInstall file('raspberry/preinstall')
 
 }
-

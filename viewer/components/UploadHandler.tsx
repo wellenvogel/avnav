@@ -23,16 +23,18 @@
  ###############################################################################
  */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import Button, {ButtonEventHandler} from "./Button";
+import Button from "./Button";
 import Requests, {prepareUrl} from "../util/requests";
 import AndroidEventHandler from "../util/androidEventHandler";
-import {IDialogContext, useDialogContext} from "./DialogContext";
+import {useDialogContext} from "./DialogContext";
 import base from "../base";
 // @ts-ignore
 import {createItemActions} from './FileDialog';
 import {ItemType} from "../util/itemFunctions";
 import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
+import {ButtonEventHandler} from "./Button.types";
+import {IDialogContext} from "./DialogContext.types";
 
 
 const MAXUPLOADSIZE=100000;
@@ -150,7 +152,7 @@ const UploadHandler = (props:UploadHandlerProps) => {
         total?:number;
     }>({});
     const error = useCallback((err:any) => {
-        props.errorCallback && props.errorCallback(err);
+        if(props.errorCallback) props.errorCallback(err);
         setStateHelper({});
     }, [props.errorCallback]);
     const checkName= async (file:File):Promise<CheckNameReturn>=>{
@@ -296,7 +298,7 @@ const UploadHandler = (props:UploadHandlerProps) => {
             } else {
                 //done, error already reported from java side
                 setStateHelper({});
-                props.doneCallback && props.doneCallback({name: androidCopyParam.current.name});
+                if(props.doneCallback) props.doneCallback({name: androidCopyParam.current.name});
                 androidCopyParam.current = undefined;
             }
         }

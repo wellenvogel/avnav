@@ -1,3 +1,8 @@
+plugins{
+    id 'groovy'
+    id 'groovy-gradle-plugin'
+}
+
 repositories {
     mavenCentral()
 }
@@ -7,5 +12,3 @@ dependencies{
     implementation 'com.github.mwiede:jsch:0.1.61'
     implementation 'org.commonmark:commonmark:0.33.0'
 }
-
-apply plugin: "groovy"

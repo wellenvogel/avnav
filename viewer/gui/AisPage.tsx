@@ -22,16 +22,18 @@ import ButtonList from "../components/ButtonList";
 import {SelectDialog, ValueDialog} from "../components/BasicDialogs";
 import {useHistory} from "../components/HistoryProvider";
 import {PAGEIDS} from "../util/pageids";
-import {IDialogContext, useDialogContext} from "../components/DialogContext";
+import {useDialogContext} from "../components/DialogContext";
 import {scrollInContainer} from "../util/UiHelper";
 // @ts-ignore
 import cloneDeep from "clone-deep";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import AisPageButtons from "./AisPageButtons";
-import {ButtonDef, ButtonEvent, updateButtons} from "../components/Button";
+import {ButtonDef,  updateButtons} from "../components/Button";
 import { AisProxyItem } from '../nav/aistypes';
 import {StoreKeys} from "../api/api.interface";
 import {getPageTitle} from "../components/pagetitles";
+import {ButtonEvent} from "../components/Button.types";
+import {IDialogContext} from "../components/DialogContext.types";
 
 const aisInfos=[
     [ 'cpa', 'tcpa', 'bcpa', 'age'],

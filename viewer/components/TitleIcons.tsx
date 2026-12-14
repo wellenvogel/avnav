@@ -32,7 +32,7 @@ import globalstore from "../util/globalstore";
 import {showDialog, showPromiseDialog} from "./OverlayDialog";
 import globalStore from "../util/globalstore";
 import {ConfirmDialog} from "./BasicDialogs";
-import Helper, {reloadPage} from "../util/helper";
+import Helper from "../util/helper";
 // @ts-ignore
 import LeaveHandler from "../util/leavehandler"
 import {useDialogContext} from "./DialogContext";
@@ -40,6 +40,7 @@ import {SaveSettingsDialog} from "./Settings";
 import propertyhandler from "../util/propertyhandler";
 import {Icon,iconClasses} from "./Icons";
 import ButtonDefs from "./ButtonDefs";
+import {reloadPage} from "../util/windowHelper";
 
 export interface TitleIconsProps {
     rightOffset?: number;

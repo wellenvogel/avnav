@@ -35,7 +35,7 @@ import React, {SyntheticEvent} from "react";
 import {Drawing} from "../map/drawing";
 // @ts-ignore
 import mapholder, {LOCK_MODES} from "../map/mapholder";
-import ItemList, {Item} from "./ItemList";
+import ItemList, {ItemListEntry} from "./ItemList";
 import {DBCancel, DialogButtonDef, DialogButtons, DialogFlexInner, DialogFrame, DialogRow} from "./OverlayDialog";
 import Helper from "../util/helper";
 import {useDialogContext} from "./DialogContext";
@@ -87,8 +87,7 @@ export const storeKeys={
 const createItem=(config:DisplayItem,mmsi:string)=>{
     let cl="aisData";
     if (config.addClass)cl+=" "+config.addClass;
-    // eslint-disable-next-line react/display-name
-    return (iprops:Item)=> {
+    return (iprops:ItemListEntry)=> {
         const sprops:FetchedItem=useStore({...iprops,storeKeys:storeKeys,updateFunction:createUpdateFunction(config,mmsi)});
         const key = sprops.name;
         if (! AisFormatter.shouldShow(key,sprops.current)){

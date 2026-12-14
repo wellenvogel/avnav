@@ -5,7 +5,6 @@
 import Button, {
     ButtonDef,
     ButtonLongText, buttonVisibleAndDisabled,
-    DynamicButtonProps,
     updateButtons
 } from '../components/Button';
 import ItemList from '../components/ItemList';
@@ -30,6 +29,7 @@ import {ListItem, ListMainSlot, ListSlot} from "../components/ListItems";
 import buttonDefs from "../components/ButtonDefs";
 import {useDialogContext} from "../components/DialogContext";
 import {getPageTitle} from "../components/pagetitles";
+import {DynamicButtonProps} from "../components/Button.types";
 
 interface CreateButtonProps extends DynamicButtonProps{
     text?:  string,
@@ -91,10 +91,13 @@ export const AddonConfigPage = (props: PageProps) => {
     const [uploadImages]=useStoreState(keys.gui.capabilities.uploadImages);
     const [uploadUser]=useStoreState(keys.gui.capabilities.uploadUser);
     const history = useHistory();
-    const [addons, setAddons] = React.useState(getAddonsForDisplay());
+    const [addons, setAddons] = React.useState(()=>getAddonsForDisplay());
     const [scrollProps, scrollTo, visible] = useScrollHelper(0);
     const [uploadPropsUser, uploadActionUser] = useUploadHelper('user');
     const [uploadPropsImages, uploadActionImages] = useUploadHelper('images');
+    const readAddons = () => {
+        setAddons(getAddonsForDisplay());
+    }
     useStoreHelper(()=>readAddons(),keys.gui.global.addonsChanged);
     const numViews = 3;
     const currentButtons = useRef<ButtonDef[]>();
@@ -127,9 +130,6 @@ export const AddonConfigPage = (props: PageProps) => {
         }
     }
 
-    const readAddons = () => {
-        setAddons(getAddonsForDisplay());
-    }
 
     const buttons = InjectMainMenu(PAGEIDS.ADDCFG, updateButtons(AddOnConfigPageButtons, buttonActions));
     currentButtons.current = buttons;

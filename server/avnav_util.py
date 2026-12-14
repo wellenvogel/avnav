@@ -1069,7 +1069,7 @@ class AVNDownload(object):
         while True:
             toread = maxread
             if maxlen is not None:
-                if (maxlen - numread) > maxread:
+                if (maxlen - numread) < maxread:
                     toread = maxlen - numread
             buf = fh.read(toread) if toread else None
             if buf is None or len(buf) == 0:
@@ -1175,7 +1175,7 @@ class AVNFileDownload(AVNDownload):
         if handler is None:
             self.mimeType="application/octet-stream"
         else:
-            self.mimeType=handler.guess_type(self.filename)
+            self.mimeType=handler.getMimeType(self.filename)
         return self.mimeType
 
     def _openStream(self):

@@ -25,7 +25,8 @@ import keys from './keys';
 import globalstore from "./globalstore";
 import base from "../base";
 
-class ResponseError extends Error {
+export const DEFAULT_NAVURL='/api';
+export class ResponseError extends Error {
     code: number;
     txt: string;
     constructor(response:{status: number, statusText: string}) {
@@ -160,8 +161,8 @@ const prepareInternal=
 
 
 export const fetchWithTimeout=(url:string|URL,options?:FetchOptions)=>{
-    const timeout=(options||{}).timeout;
-    if (timeout === undefined){
+    const timeout=options?.timeout;
+    if (!timeout){
         return fetch(url,options);
     }
     const foptions={...options};

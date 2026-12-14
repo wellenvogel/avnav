@@ -6,7 +6,8 @@ import LatLon from 'geodesy/latlon-spherical';
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import base from "../base";
-import {NM} from "./aistypes";
+
+import {NM} from "./navHelper";
 let NavCompute={
 };
 
@@ -225,17 +226,7 @@ NavCompute.etaFromDiff=function(tdiff){
 }
 NavCompute.NM=NM; //m per NM
 
-export const unitToFactor=(unit)=>{
-    if (unit == 'ft') return 1/3.280839895; // feet
-    if (unit == 'yd') return 3/3.280839895; // yards
-    if (unit == 'km') return 1000.0;
-    if (unit == 'nm') return NavCompute.NM;
-    return 1.0;
-}
-export const DEPTH_UNITS=['nm','m','km','ft','yd'];
 
-NavCompute.unitToFactor=unitToFactor;
-NavCompute.DEPTH_UNITS=DEPTH_UNITS;
 export default NavCompute;
 
 

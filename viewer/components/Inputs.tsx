@@ -5,7 +5,7 @@ import Toast from "./Toast";
 import {SelectDialog} from "./BasicDialogs";
 import Helper from "../util/helper";
 import {useDialogContext} from "./DialogContext";
-import {SelectListEntry} from "../util/EditableParameter";
+import {SelectListEntry} from "../util/EditableParameter.types";
 import {Icon,iconClasses} from "./Icons";
 
 /**

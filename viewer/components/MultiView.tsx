@@ -262,23 +262,24 @@ export const MultiView = (props: MultiViewProps) => {
     const onScroll=useCallback(() => {
         reportVisibility();
     },[reportVisibility]);
-    let idx=-1;
+    let idx=0;
     return <div className={Helper.concatsp("multiView","outer",(maxNumber<2)? "single":"multi")}
                 ref={outerRef}
                 onScroll={onScroll}>
         {props.views.map((view)=> {
             if (!view) return null;
+            const viewIndex=idx++;
             return <View
-                key={idx++}
+                key={viewIndex}
                 className="leftView"
                 width={itemWidth}
-                scrollInto={(idx === visibleNumber)?(props.visibleNumberSequence||1):0}
+                scrollInto={(viewIndex === visibleNumber)?(props.visibleNumberSequence||1):0}
             >
                 <MvContext.Provider value={{
                     numViews:numViews,
                     minVisible:minVisible,
                     maxVisible:maxVisible,
-                    currentView:idx,
+                    currentView:viewIndex,
                     scrollTo:scrollTo
                 }}>
                 {view}

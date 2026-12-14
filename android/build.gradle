@@ -1,29 +1,26 @@
 import java.text.SimpleDateFormat
-
-def taskgroup = 'avnav'
-buildscript {
-    repositories {
-        mavenCentral()
-        maven {
-            url 'https://maven.google.com/'
-            name 'Google'
-        }
-
-    }
+import com.android.build.api.artifact.SingleArtifact
+/*buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:8.12.3'
     }
+}*/
+plugins {
+    id 'com.android.application' version '8.12.3'
+    id 'asset-sharing'
 }
+
+def taskgroup = 'avnav'
+
 repositories{
     mavenCentral()
-    maven { url "https://jitpack.io" }
+    maven { url = "https://jitpack.io" }
     maven {
-        url 'https://maven.google.com/'
-        name 'Google'
+        url = 'https://maven.google.com/'
+        name = 'Google'
     }
 }
 
-apply plugin: 'com.android.application'
 
 dependencies {
     //implementation fileTree(dir: 'libs', include: '*.jar')
@@ -56,8 +53,8 @@ dependencies {
 
 }
 
-File srcBase = new File(project.rootDir, "src" + File.separator + "main")
-File assetsDir = new File(project.rootDir, "assets")
+File srcBase = new File(project.projectDir, "src" + File.separator + "main")
+File assetsDir = new File(project.projectDir, "assets")
 if (! project.hasProperty('packageVersion')){
     SimpleDateFormat f=new SimpleDateFormat('yyyyMMdd')
     project.ext.avnavVersion=f.format(new Date())
@@ -70,17 +67,17 @@ else{
 android {
     namespace="de.wellenvogel.avnav.main"
     defaultConfig{
-        applicationId "de.wellenvogel.avnav.main"
-        versionName "avnav-$avnavVersion"
-        versionCode Integer.parseInt(project.avnavVersion)
-        manifestPlaceholders(['label':'avNav'])
-        targetSdkVersion 36
-        multiDexEnabled true //https://stackoverflow.com/questions/60919046/how-to-fix-build-gradle
-        minSdkVersion 19
+        applicationId = "de.wellenvogel.avnav.main"
+        versionName = "avnav-$avnavVersion"
+        versionCode = Integer.parseInt(project.avnavVersion)
+        manifestPlaceholders = ['label':'avNav']
+        targetSdkVersion = 36
+        multiDexEnabled = true //https://stackoverflow.com/questions/60919046/how-to-fix-build-gradle
+        minSdkVersion = 24
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
     }
     //original:
-    compileSdkVersion 36
+    compileSdkVersion = 36
 
     sourceSets {
         main {
@@ -105,9 +102,9 @@ android {
         release.setRoot('build-types/release')
     }
     compileOptions {
-        coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
     signingConfigs {
 
@@ -120,19 +117,19 @@ android {
     if (ks != null && kspw != null && kalias != null && kpw != null) {
         hasCfg=true
         config {
-            storeFile file(ks)
-            storePassword kspw
-            keyAlias kalias
-            keyPassword kpw
+            storeFile = file(ks)
+            storePassword = kspw
+            keyAlias = kalias
+            keyPassword = kpw
         }
     }
     if(ksbeta != null && kspw != null && kalias != null && kpw != null) {
         hasCfg=true
         create("beta") {
-            storeFile file(ksbeta)
-            storePassword kspw
-            keyAlias kalias
-            keyPassword kpw
+            storeFile = file(ksbeta)
+            storePassword = kspw
+            keyAlias = kalias
+            keyPassword = kpw
         }
     }
     if (!hasCfg){
@@ -143,12 +140,12 @@ android {
     buildTypes {
         release {
             if (System.getenv("ANDROID_KEYSTORE") != null) {
-                signingConfig signingConfigs.config
+                signingConfig = signingConfigs.config
             }
             manifestPlaceholders.suffix=""
         }
         debug {
-            applicationIdSuffix ".debug"
+            applicationIdSuffix = ".debug"
             manifestPlaceholders.label='avNav-debug';
             manifestPlaceholders.suffix=".debug"
         }
@@ -156,28 +153,29 @@ android {
             def jksbeta=System.getenv("ANDROID_KEYSTORE_BETA")
             if (jksbeta != null) {
                 logger.lifecycle("using keystore $jksbeta for beta")
-                signingConfig signingConfigs.beta
+                signingConfig = signingConfigs.beta
             }
             else if (System.getenv("ANDROID_KEYSTORE") != null) {
-                signingConfig signingConfigs.config
+                signingConfig = signingConfigs.config
             }
             else{
-                signingConfig buildTypes.debug.signingConfig
+                signingConfig = buildTypes.debug.signingConfig
             }
-            applicationIdSuffix ".beta"
+            applicationIdSuffix = ".beta"
             manifestPlaceholders.label='avNav-beta'
             manifestPlaceholders.suffix=".beta"
         }
     }
     buildFeatures {
-        renderScript true
-        aidl true
+        renderScript = true
+        aidl = true
+        buildConfig = true
     }
     androidResources {
         noCompress '.json'
     }
     lint {
-        abortOnError false
+        abortOnError = false
     }
     applicationVariants.all { variant ->
         project.logger.lifecycle("Variant: " + variant.getName())
@@ -193,26 +191,7 @@ android {
     }
 }
 
-File viewerDir = new File(project.rootDir, ".." + File.separator + "viewer"+File.separator+"build")
 
-task buildViewerRelease(type: org.gradle.api.tasks.GradleBuild) {
-    group = taskgroup
-    setDir "../viewer"
-    setTasks(["release"])
-    startParameter.projectProperties.put("packageVersion",project.avnavVersion)
-}
-task buildViewerDebug(type: org.gradle.api.tasks.GradleBuild) {
-    group = taskgroup
-    setDir "../viewer"
-    setTasks(["debug"])
-    startParameter.projectProperties.put("packageVersion",project.avnavVersion)
-}
-
-task cleanViewer(type: GradleBuild){
-    group = taskgroup
-    setDir "../viewer"
-    setTasks(["clean"])
-}
 // The class must be 'abstract' and extends Gradle's native 'Copy' task
 abstract class CustomAssetCopyTask extends Copy {
 
@@ -234,25 +213,32 @@ abstract class CustomAssetCopyTask extends Copy {
     }
 }
 
-task copyToAssetsViewerDebug(type: CustomAssetCopyTask) {
+task copyToAssetsViewerDebug(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from("$viewerDir/debug")
+    from(sharedArtifacts.from(':viewer', "debug"))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()
         println("copying viewer debug to assets, $ddir")
     }
-    dependsOn(buildViewerDebug)
 }
-task copyToAssetsViewerRelease(type: CustomAssetCopyTask) {
+task copyToAssetsViewerRelease(type: CustomAssetCopyTask) { task ->
     group = taskgroup
-    from("$viewerDir/release")
+    from(sharedArtifacts.from(':viewer', "release"))
     subdir.set("viewer")
     doLast {
         def ddir=destinationDir.getAbsolutePath()
         println("copying viewer release to assets, $ddir")
     }
-    dependsOn(buildViewerRelease)
+}
+task copyToAssetsViewerBeta(type: CustomAssetCopyTask) { task ->
+    group = taskgroup
+    from(project.addViewerFlex(task))
+    subdir.set("viewer")
+    doLast {
+        def ddir=destinationDir.getAbsolutePath()
+        println("copying viewer to assets, $ddir")
+    }
 }
 
 
@@ -289,6 +275,8 @@ abstract class GenerateShortcutsTask extends DefaultTask {
 androidComponents {
     def copySoundsP = tasks.named("copySounds")
     onVariants(selector().all()) { variant ->
+        def apkDirProvider = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
+        sharedArtifacts.publishArtifact("apk${variant.name}", apkDirProvider)
         def shortcutsP = tasks.register("generateShortcuts${variant.name.capitalize()}", GenerateShortcutsTask) {
             it.template.set(layout.projectDirectory.file("shortcuts/shortcuts.xml"))
             it.appId.set(variant.applicationId)
@@ -307,6 +295,14 @@ androidComponents {
                     CustomAssetCopyTask::getOutputFolder
             )
         }
+        else if (variant.getName().equals("beta")) {
+            def copyViewerP = tasks.named("copyToAssetsViewerBeta")
+            println("adding viewer beta to assets")
+            variant.sources.assets.addGeneratedSourceDirectory(
+                    copyViewerP,
+                    CustomAssetCopyTask::getOutputFolder
+            )
+        }
         else  {
             def copyViewerP = tasks.named("copyToAssetsViewerRelease")
             println("adding viewer release to assets")
@@ -318,7 +314,4 @@ androidComponents {
     }
 }
 
-//clean.delete.add "assets/viewer"
-clean.dependsOn cleanViewer
-
-
+clean.dependsOn ':viewer:clean'

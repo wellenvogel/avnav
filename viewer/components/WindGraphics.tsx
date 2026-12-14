@@ -9,8 +9,8 @@ import {getWindData, WindStoreKeys} from "./WindWidget";
 import {WidgetFrame} from "./WidgetBase";
 import globalstore from "../util/globalstore";
 import {IWidgetProps} from "../util/types";
-import Helper from "../util/helper";
 import base from "../base";
+import {getColor} from "../util/UiHelper";
 
 const EDITABLES={
     scaleStart: {default: 20, type:'NUMBER',displayName:'red/green start',
@@ -205,11 +205,11 @@ const WindGraphics = (props:WindGraphicsProps) => {
     const animAngle=useRef<AnimAngle>(undefined);
     const getColors=(night?:boolean)=>{
         const defaults=night?nightColors:normalColors;
-        const red:string=Helper.getColor(leftRef.current,defaults.red);
-        const green=Helper.getColor(rightRef.current,defaults.green);
-        const circle=Helper.getColor(circleRef.current,defaults.circle);
-        const bottom=Helper.getColor(bottomRef.current,defaults.bottom);
-        const main=Helper.getColor(hiddenRef.current,defaults.text);
+        const red:string=getColor(leftRef.current,defaults.red);
+        const green=getColor(rightRef.current,defaults.green);
+        const circle=getColor(circleRef.current,defaults.circle);
+        const bottom=getColor(bottomRef.current,defaults.bottom);
+        const main=getColor(hiddenRef.current,defaults.text);
         const rt:DrawingColors={
             red:red,
             green:green,

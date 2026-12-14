@@ -9,13 +9,15 @@ import Formatter from '../util/formatter';
 import NavCompute from './navcompute';
 import Toast from '../components/Toast';
 import globalStore from '../util/globalstore';
-import keys from '../util/keys';
+import keys, {KeyHelper} from '../util/keys';
 import RoutEdit from './routeeditor';
 import Requests from '../util/requests';
 import base from '../base';
 import LocalStorage, {STORAGE_NAMES} from '../util/localStorageManager';
 import LatLon from 'geodesy/latlon-spherical';
-import {valueof} from "../util/helper";
+
+import {valueof} from "../api/tshelper";
+import {ItemBaseInfoType, ItemInfoType, registerItemHandler} from "../util/itemFunctions";
 
 
 const activeRoute=new RoutEdit(RoutEdit.MODES.ACTIVE);
@@ -226,6 +228,12 @@ class  RouteData {
         }, editingRoute.getStoreKeys());
         this.lastLegSequence = globalStore.getData(keys.nav.gps.updateleg);
         this.currentRoutePage = undefined; //only if there is a page that handles a route we will query
+        registerItemHandler({
+            fetchItem: async (name: string)=>this.fetchRoute(name,true),
+            info: async (name: string)=>this.getInfo(name) as Promise<ItemInfoType>,
+            listItems: async ()=>this.listRoutes() as Promise<ItemBaseInfoType[]>,
+            getType:()=>'route'
+        })
     }
 
     /*---------------------------------------------------------
@@ -812,7 +820,7 @@ class  RouteData {
         const configKeys = ['useRhumbLine', 'nextWpMode', 'nextWpTime'];
         configKeys.forEach((k) => {
             if (serverData[k] !== undefined) {
-                globalStore.storeData(keys.nav.routeHandler[k], serverData[k]);
+                globalStore.storeData(KeyHelper.keyNodeToString(keys.nav.routeHandler,k), serverData[k]);
                 delete serverData[k];
             }
         })
@@ -1121,4 +1129,3 @@ class  RouteData {
 }
 
 export default RouteData;
-

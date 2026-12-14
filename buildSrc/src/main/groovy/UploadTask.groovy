@@ -3,8 +3,11 @@ import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPFile
 import org.apache.commons.net.ftp.FTPReply
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.ConfigurableFileTree
 import org.gradle.api.file.FileTree
 import org.gradle.api.file.FileVisitDetails
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.*
 
@@ -198,6 +201,13 @@ class UploadTask extends DefaultTask{
     @Internal
     boolean deleteTargetDir=false
 
+    @InputFile
+    @Optional
+    final RegularFileProperty inputFileP=project.objects.fileProperty()
+    @InputFiles
+    @Optional
+    final ConfigurableFileCollection inputFilesP=project.objects.fileCollection()
+
     @Internal
     def getRealBase(){
         def envBase=System.getenv("AVNAV_REPO_BASE");
@@ -205,8 +215,15 @@ class UploadTask extends DefaultTask{
         return (base+"/"+baseDir).replaceAll('[^/]*/+\\.\\./*','').replaceAll('/*$','')
     }
 
+
+
     @TaskAction
     public void exec(){
+        //logger.lifecycle("uload task, inputFile=${inputFile}, inputFiles=${inputFiles}, inputFileP=${inputFileP}, inputFilesP=${inputFilesP}")
+        if (inputFile == null ) inputFile = inputFileP.getOrNull()?.asFile
+        if (inputFile == null) {
+            if (inputFiles == null && !inputFilesP.isEmpty()) inputFiles = inputFilesP.asFileTree
+        }
         assert (inputFile!=null || inputFiles!=null),"missing task parameter inputFile(s)"
         logger.info("uploading to $server")
         def ftp=new FTPClient();

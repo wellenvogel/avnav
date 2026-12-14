@@ -1,12 +1,12 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import Button, {ButtonDef, ButtonEvent, DynamicButtonProps} from './Button';
+import Button from './Button';
 import {dynamicWrapper, useStore} from '../hoc/Dynamic';
 import keys, {ButtonFontSizeFactor} from '../util/keys';
 import ItemList from './ItemList';
 import Helper from "../util/helper";
-import {PageType} from "../util/pageids";
 import {addonViewManager} from "./AddonView";
 import ButtonDefs from "./ButtonDefs";
+import {ButtonDescription, ButtonEvent, ButtonListProps} from "./Button.types";
 
 const storeKeys={
     maxButtons: keys.properties.maxButtons,
@@ -17,15 +17,6 @@ const storeKeys={
     buttonCols: keys.properties.buttonCols,
     isEditing: keys.gui.global.layoutEditing,
     showShade:keys.properties.showButtonShade
-}
-export type ButtonDescription=ButtonDef|DynamicButtonProps;
-export interface ButtonListProps{
-    page?: PageType;
-    itemList: ButtonDescription[];
-    widthChanged?: (width:number)=>void;
-    className?: string;
-    buttonsHidden?: boolean;
-    shadeCallback?: ()=>void;
 }
 
 type ButtonListPropsI=ButtonListProps & Record<keyof typeof storeKeys,any>;

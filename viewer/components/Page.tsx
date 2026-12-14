@@ -20,10 +20,10 @@ import {useTimer} from "../util/UiHelper";
 import Helper from "../util/helper";
 import {useStore, useStoreState} from "../hoc/Dynamic";
 import {DialogDisplay} from "./OverlayDialog";
-import {ButtonDef, DynamicButtonProps} from "./Button";
-import {IHistory} from "../util/history";
+import {ButtonDef} from "./Button";
 import {PageType} from "../util/pageids";
 import {addonViewManager} from "./AddonView";
+import {DynamicButtonProps} from "./Button.types";
 
 export interface PageFrameProps{
     className?: string;
@@ -61,7 +61,6 @@ export interface PageProps extends PageBaseProps{
     style?: Record<string, any>;
     buttonWidthChanged?: ()=>void;
     autoHideButtons?: number; //ms or undefined
-    history: IHistory
 }
 
 

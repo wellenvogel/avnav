@@ -24,8 +24,9 @@ import React, {ReactNode} from 'react';
 import {useDialogContext} from "./DialogContext";
 import {DBCancel, DialogButtons, DialogFrame} from "./OverlayDialog";
 import {ListFrame} from "./ListItems";
-import {ButtonEvent, ButtonRow, DynamicButtonProps} from "./Button";
+import {ButtonRow} from "./Button";
 import Helper from "../util/helper";
+import {ButtonEvent, DynamicButtonProps} from "./Button.types";
 
 export interface ActionDialogProps{
     actionButtons:DynamicButtonProps[]

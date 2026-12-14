@@ -29,7 +29,7 @@ import PluginsPageButtons from "./PluginsPageButtons";
 import ButtonList from "../components/ButtonList";
 import {DownloadItemList} from "../components/DownloadItemList";
 import {UploadProgress, useUploadHelper} from "../components/UploadHandler";
-import ItemList, {Item} from "../components/ItemList";
+import ItemList, {ItemListEntry} from "../components/ItemList";
 import {ChildStatus, ChildStatusProps} from "../components/StatusItems";
 import {useTimer} from "../util/UiHelper";
 import Requests, {buildProxyUrl} from "../util/requests";
@@ -50,7 +50,7 @@ import {
     DialogRow,
     showPromiseDialogTrue
 } from "../components/OverlayDialog";
-import {listItems} from "../util/itemFunctions";
+import {ItemBaseInfoType, listItems} from "../util/itemFunctions";
 import DialogButton from "../components/DialogButton";
 import {ConfirmDialog} from "../components/BasicDialogs";
 import base from "../base";
@@ -60,7 +60,7 @@ const PLUGINSTAB="plugins";
 interface InfoCacheEntry{
     status:ChildStatusProps;
     element: ReactElement,
-    item:Item
+    item:ItemListEntry
 }
 interface PluginCatalogProps{
     url: string|URL,
@@ -104,7 +104,7 @@ interface CatalogEntry extends Record<string, any> {
         en?:string,
     };
     available?:Record<string, any>;
-    _localItem?:Item,
+    _localItem?:ItemBaseInfoType,
     _updateOptions:UpdateOptions;
     _selectCallback?:(name:string)=>void;
     _startDownloadCallback?:(name:string,id:number)=>void;
@@ -115,7 +115,7 @@ const versionCompare=(a:string|number,b:string|number)=>{
     return a> b;
 }
 
-const buildUpdateOptions=(catalogEntry:CatalogEntry,localEntry?:Item)=>{
+const buildUpdateOptions=(catalogEntry:CatalogEntry,localEntry?:ItemBaseInfoType)=>{
     const updateOptions:UpdateOptions={};
     if (catalogEntry.type == 'zip'){
         if (! localEntry){
@@ -239,7 +239,7 @@ const PluginCatalog=(props:PluginCatalogProps)=>{
     //const dialogContext=useDialogContext();
     const [loading,setLoading]=useState(LD_CAT|LD_PI);
     const [catalog,setCatalog]=useState<CatalogEntry[]>([])
-    const [existing,setExisting]=useState<Record<string,Item>>({})
+    const [existing,setExisting]=useState<Record<string,ItemBaseInfoType>>({})
     const [platform,setPlatform]=useState<string>('unknown')
     useEffect(()=>{
         setLoading(LD_CAT | LD_PI|LD_PF);
@@ -266,9 +266,9 @@ const PluginCatalog=(props:PluginCatalogProps)=>{
                 setLoading((old)=>old & ~LD_PF);
                 if (err) Toast(err);
             })
-        listItems('plugins').then((plugins:Item[])=>{
+        listItems('plugins').then((plugins:ItemBaseInfoType[])=>{
             setLoading((old)=>old & ~LD_PI);
-            const newExisting:Record<string,Item>={};
+            const newExisting:Record<string,ItemBaseInfoType>={};
             for (const item of plugins){
                 newExisting[item.name]=item;
             }
@@ -279,7 +279,7 @@ const PluginCatalog=(props:PluginCatalogProps)=>{
                 if (err) Toast(err)
             })
     },[props.url])
-    const displayItems:Item[]=[];
+    const displayItems:ItemListEntry[]=[];
     for (const citem of catalog){
         const cplatform=citem.platform;
         if (!cplatform) continue;
@@ -445,7 +445,7 @@ export const PluginsPage = (props:PageProps) => {
             onClick:()=>{history.pop()}
         }
     }
-    const ItemStatus=useCallback((item:Item)=>{
+    const ItemStatus=useCallback((item:ItemListEntry)=>{
         //we use a cache to always return the same element to avoid redrawing
         //if there is no change in the status
         for (const st of statusRef.current){

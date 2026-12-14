@@ -11,6 +11,7 @@ import helper from '../util/helper';
 import base from '../base';
 // @ts-ignore
 import XmlWriter from "xml-writer";
+import {parseXml} from "../util/windowHelper";
 
 
 
@@ -411,7 +412,7 @@ export class Route {
      */
     fromXml(xml:string) {
         this.name = undefined;
-        const doc = helper.parseXml(xml);
+        const doc = parseXml(xml);
         const routes = doc.getElementsByTagName('rte');
         if (routes.length > 0) {
             return this.fromXmlNode(routes[0]);
@@ -445,7 +446,7 @@ export class Route {
     }
 
     parseRouteXml = (xmltext:string) => {
-        const doc = helper.parseXml(xmltext);
+        const doc = parseXml(xmltext);
         const routes = doc.getElementsByTagName('rte');
         const rt = [];
         for (let i = 0; i < routes.length; i++) {

@@ -1,4 +1,4 @@
-group 'de.wellenvogel.avnav'
+group = 'de.wellenvogel.avnav'
 apply plugin: 'java'
 
 def revision="4"
@@ -8,7 +8,7 @@ repositories {
     mavenCentral()
     maven {
         // required for javax.media:jai-core:1.1.3
-        url "https://repository.jboss.org/nexus/content/repositories/thirdparty-releases/"
+        url = "https://repository.jboss.org/nexus/content/repositories/thirdparty-releases/"
     }
 }
 dependencies{
@@ -101,5 +101,4 @@ task prepareTest(type: org.gradle.api.tasks.Copy){
 
 copyDefs.dependsOn classes
 jar.dependsOn copyDefs
-
 

@@ -35,7 +35,6 @@ import {
 } from "./OverlayDialog";
 import Requests from '../util/requests';
 import Toast from "./Toast";
-import Helper from "../util/helper";
 import navobjects from "../nav/navobjects";
 import NavCompute from "../nav/navcompute";
 import Formatter from '../util/formatter';
@@ -52,6 +51,7 @@ import {useHistory} from "./HistoryProvider";
 import {createItemActions} from "./FileDialog";
 import {useDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
+import {parseXml} from "../util/windowHelper";
 
 const RouteHandler=navdata.getRoutingHandler();
 
@@ -209,7 +209,7 @@ export const getTrackInfo = (trackItem,opt_point) => {
             .then((data) => {
                 let doc;
                 try {
-                    doc = Helper.parseXml(data);
+                    doc = parseXml(data);
                 } catch (e) {
                     reject("exception while parsing track file: " + e);
                     return;

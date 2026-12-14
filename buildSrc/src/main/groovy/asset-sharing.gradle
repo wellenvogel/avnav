@@ -1,0 +1,1 @@
+extensions.create('sharedArtifacts', ArtifactSharingExtension,project.path)

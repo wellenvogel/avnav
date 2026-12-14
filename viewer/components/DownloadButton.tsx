@@ -24,9 +24,10 @@
  */
 import React, {useRef} from 'react';
 import DB from './DialogButton';
-import Button, {ButtonEvent} from './Button';
+import Button from './Button';
 import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
+import {ButtonEvent} from "./Button.types";
 
 const toBase64=(val:any)=>{
     if (typeof(val) === 'string'){

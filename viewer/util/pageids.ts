@@ -1,4 +1,4 @@
-import {valueof} from "./helper";
+import {valueof} from "../api/tshelper";
 
 /**
  * # Copyright (c) 2012-2025 Andreas Vogel andreas@wellenvogel.net
@@ -72,4 +72,3 @@ export const PLUGINPAGES:Omit<typeof PAGEIDS,'INFO'|'WPA'|'DOWNLOAD'|'WARNING'|'
     ACTIONS: PAGEIDS.ACTIONS,
 }
 export type PluginPageType=valueof<typeof PLUGINPAGES>
-

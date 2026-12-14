@@ -5,11 +5,11 @@ import keys, {KeyHelper} from '../util/keys';
 import {Checkbox, InputSelect} from "./Inputs";
 import DialogButton from "./DialogButton";
 import {getav} from "../util/helper";
-import {SelectListEntry} from "../util/EditableParameter";
-import {IDialogContext} from "./DialogContext";
-import {ButtonEvent, DynamicButtonProps} from "./Button";
+import {SelectListEntry} from "../util/EditableParameter.types";
+import {ButtonEvent, DynamicButtonProps} from "./Button.types";
 import {useStoreState} from "../hoc/Dynamic";
 import ButtonDefs from "./ButtonDefs";
+import {IDialogContext} from "./DialogContext.types";
 
 
 export interface RemoteChannelProps {
@@ -25,7 +25,7 @@ const RemoteChannelDialogImpl=(props:RemoteChannelDialogProps)=> {
     const [channel,setChannel]=useState(props.channel);
     const [read,setRead]=useState(props.read);
     const [write,setWrite]=useState(props.write);
-    const selectList:SelectListEntry[]=KeyHelper.getKeyDescriptions(true)[keys.properties.remoteChannelName].values.map((x:string)=>{return {label:x,value:x}})
+    const selectList:SelectListEntry[]=KeyHelper.getPropertyDescriptions()[keys.properties.remoteChannelName].values.map((x:string)=>{return {label:x,value:x}})
     return <DialogFrame className="RemoteChannelDialog" title={"RemoteChannel"}>
         <InputSelect dialogRow={true}
                value={channel}

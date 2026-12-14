@@ -48,7 +48,7 @@ import mapholder from "./map/mapholder";
 import 'drag-drop-touch';
 import {ConfirmDialog} from "./components/BasicDialogs";
 import PropTypes from "prop-types";
-import Helper, {avNavVersion} from "./util/helper";
+import Helper from "./util/helper";
 import {HistoryContext, useHistory} from "./components/HistoryProvider";
 import {RouteSyncDialog} from "./components/RouteInfoHelper";
 import {PAGEIDS} from "./util/pageids";
@@ -65,7 +65,11 @@ import {PluginsPage} from "./gui/PluginsPage";
 import {RemotePage} from "./gui/RemotePage";
 import LoadingPage from "./gui/LoadingPage";
 import {CL_BUTTON_TEXT, CL_MAINBT_TEXT} from "./components/ButtonDefs";
-import GpsPageButtons, {pageButtons} from "./gui/GpsPageButtons";
+import {pageButtons} from "./gui/GpsPageButtons";
+import avNavVersion from "./util/avnavVersion";
+import imageConfigUrl from './static/images.json?url';
+import keyConfigUrl from './static/keys.json?url';
+import {reloadPage} from "./util/windowHelper";
 
 const DynamicSound=Dynamic(SoundHandler);
 
@@ -170,7 +174,7 @@ const Router = (props) => {
             : null}
         <Page
             id={props.location}
-            history={history}
+            //history={history}
             style={style}
             options={props.options}
             location={props.location}
@@ -329,7 +333,7 @@ class App extends React.Component {
 
         NavData.startQuery();
         this.pendingActions=[];
-        this.pendingActions.push(Requests.getJson("images.json", {useNavUrl: false, checkOk: false})
+        this.pendingActions.push(Requests.getJson(imageConfigUrl, {useNavUrl: false, checkOk: false})
             .then((data) => {
                 MapHolder.setImageStyles(data);
             })
@@ -345,7 +349,7 @@ class App extends React.Component {
                     if (canConnect !== false) Toast("unable to load user image definitions: " + error);
                 }))
         );
-        this.pendingActions.push(Requests.getJson("keys.json", {useNavUrl: false, checkOk: false})
+        this.pendingActions.push(Requests.getJson(keyConfigUrl, {useNavUrl: false, checkOk: false})
             .then(
                 (json) => {
                     KeyHandler.registerMappings(json);
@@ -602,7 +606,7 @@ class App extends React.Component {
             " to "+newVersion+". Would you like to reload?"} title={"Server version change"}/>)
             .then(()=>{
                 LeaveHandler.stop();
-                Helper.reloadPage();
+                reloadPage();
             })
             .catch(()=>this.serverVersion=newVersion);
     }
@@ -616,7 +620,7 @@ class App extends React.Component {
                 <h1>Internal Error</h1>
                 <button
                     className="button"
-                    onClick={()=>Helper.reloadPage()}
+                    onClick={()=>reloadPage()}
                     >
                     Reload App
                 </button>

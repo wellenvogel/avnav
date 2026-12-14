@@ -1,18 +1,16 @@
-import {SyntheticEvent, useEffect, useRef, useState} from "react";
+import {SyntheticEvent, useEffect, useMemo, useRef, useState} from "react";
 import shallowcompare from './compare';
 import KeyHandler from './keyhandler';
-import Requests from './requests';
-import base from "../base";
 // @ts-ignore
 import cloneDeep from "clone-deep";
 import globalstore from "./globalstore";
-import {StoreKeys} from "../api/api.interface";
-import {DataChangedFunction} from "./store";
+import {DataChangedFunction, StoreCallback, StoreKeyType} from "./store";
+import tinycolor from "tinycolor2";
 
-export type TimerCallback=(sequence:number)=>void
+export type TimerCallback=(sequence:number,timer:Timer|null)=>void
 export interface Timer{
-    startTimer:(sequence:number)=>void;
-    stopTimer:(sequence:number)=>void;
+    startTimer:(sequence?:number)=>void;
+    stopTimer:(sequence?:number)=>void;
     setTimeout:(newInterval:number,opt_stop?:boolean)=>void;
     currentSequence:()=>number;
     guardedCall:(sequence:number,callback:TimerCallback)=>void;
@@ -24,16 +22,17 @@ export interface Timer{
  * @param interval
  * @param [opt_autostart]
  * @param opt_immediate
- * @returns {{guardedCall: ((function(*, *): (boolean))|*), setTimeout: *, startTimer: (function(*): boolean), currentSequence: (function(): number), stopTimer: (function(*): boolean)}}
+ * @returns Timer
  */
 export const useTimer=(
     timercallback:TimerCallback,
     interval:number,
     opt_autostart?:boolean,
-    opt_immediate?:boolean)=>{
+    opt_immediate?:boolean): Timer=>{
     const timer=useRef(undefined);
     const currentSequence=useRef(0);
     const currentInterval=useRef(interval);
+    const timerApiRef=useRef<Timer|null>(null);
     //we must wrap this into a ref to ensure that always the current callback
     //with an up to date closure is called
     const callbackHandler=useRef(timercallback);
@@ -48,7 +47,7 @@ export const useTimer=(
         timer.current=window.setTimeout(()=>{
             if (currentSequence.current !== startSequence) return;
             timer.current=undefined;
-            callbackHandler.current(startSequence);
+            callbackHandler.current(startSequence,timerApiRef.current);
         },currentInterval.current);
         return true;
     }
@@ -60,18 +59,7 @@ export const useTimer=(
             timer.current=undefined;
         }
     }
-    useEffect(() => {
-        if (opt_immediate && currentSequence.current ===0 ){
-            callbackHandler.current(currentSequence.current);
-        }
-        if (opt_autostart){
-            startTimer(); //we are symmetrical - stop when done, start here
-        }
-        return ()=>{
-            stopTimer();
-        }
-    }, []);
-    return {
+    const timerApi=useMemo<Timer>(()=>({
         startTimer:(sequence?:number)=>startTimer(sequence),
         stopTimer:(sequence?:number)=>stopTimer(sequence),
         setTimeout:(newInterval:number,opt_stop?:boolean)=>{
@@ -79,9 +67,9 @@ export const useTimer=(
             currentInterval.current=newInterval;
         },
         currentSequence:()=>currentSequence.current,
-        guardedCall:(sequence:number,callback:(seqeunce:number)=>void)=>{
+        guardedCall:(sequence:number,callback:TimerCallback)=>{
             if (sequence !== undefined && sequence !== currentSequence.current) return false;
-            callback(currentSequence.current);
+            callback(currentSequence.current,timerApiRef.current);
             return true;
         },
         restart(opt_withCallback?:boolean){
@@ -90,14 +78,27 @@ export const useTimer=(
                 const sequence=currentSequence.current;
                 window.setTimeout(()=>{
                     if (currentSequence.current !== sequence) return;
-                    callbackHandler.current(currentSequence.current);
+                    callbackHandler.current(currentSequence.current,timerApiRef.current);
                 },0)
             }
             else{
                 startTimer(currentSequence.current);
             }
         }
-    }
+    }),[]);
+    timerApiRef.current=timerApi;
+    useEffect(() => {
+        if (opt_immediate && currentSequence.current ===0 ){
+            callbackHandler.current(currentSequence.current,timerApiRef.current);
+        }
+        if (opt_autostart){
+            startTimer(); //we are symmetrical - stop when done, start here
+        }
+        return ()=>{
+            stopTimer();
+        }
+    }, [opt_autostart,opt_immediate]);
+    return timerApi;
 }
 
 export enum ScrollType{
@@ -192,22 +193,6 @@ export const useKeyEventHandlerPlain=(
     })
 }
 
-export const getServerCommand=(name:string)=>{
-    return Requests.getJson({
-        request:'api',
-        type:'command',
-        command:'list'
-    })
-        .then((data:any)=> {
-            if (!data.data) return;
-            for (let i=0;i<data.data.length;i++){
-                if (data.data[i].name === name){
-                    return data.data[i];
-                }
-            }
-        })
-        .catch(()=>base.log("unable to query server command "+name));
-}
 
 /**
  * helper for the react callback issue
@@ -300,18 +285,18 @@ export const useStateObject=(
     }
 }
 
-export const useStoreHelper=(callback:DataChangedFunction,storeKeys:StoreKeys,callImmediate?:boolean,beforeRender?:boolean)=>{
-    const setter=useRef<DataChangedFunction>();
+export const useStoreHelper=(callback:DataChangedFunction,storeKeys:StoreKeyType,callImmediate?:boolean,beforeRender?:boolean)=>{
+    const setter=useRef<StoreCallback>();
     if (beforeRender){
-        useState(()=>setter.current=globalstore.register(callback,storeKeys) as DataChangedFunction);
+        if (!setter.current) setter.current=globalstore.register(callback,storeKeys);
     }
     useEffect(() => {
         if (! beforeRender){
-            setter.current=globalstore.register(callback,storeKeys) as DataChangedFunction;
+            setter.current=globalstore.register(callback,storeKeys);
         }
         return ()=>{globalstore.deregister(setter.current)};
 
-    }, [callback]);
+    }, [beforeRender, callback, storeKeys]);
     if (callImmediate) callback([]);
 }
 
@@ -360,4 +345,21 @@ export class CustomSyntheticEvent implements SyntheticEvent {
         if (this.nativeEvent) {this.nativeEvent.stopPropagation()}
     }
 
+}
+
+export const getColor = (element: HTMLElement,
+                         defaultv?: string,
+                         omitOpacity?: boolean) => {
+    if (!element) return defaultv;
+    const color = window.getComputedStyle(element).color;
+    if (omitOpacity) return color;
+    const opacity = window.getComputedStyle(element).opacity;
+    if (opacity == '') return color;
+    const onumber = Number(opacity);
+    if (onumber == 1) return color;
+    const cv = tinycolor(color);
+    const newAlpha = cv.getAlpha() * onumber;
+    cv.setAlpha(newAlpha);
+    if (newAlpha == 1) return cv.toHexString();
+    return cv.toRgbString();
 }

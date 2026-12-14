@@ -13,7 +13,7 @@
 import React, {useEffect, useRef} from 'react';
 import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame} from "../hoc/Sortable";
 import Helper, {getav} from "../util/helper";
-import {ButtonEvent, ButtonEventHandler} from "./Button";
+import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
 export type KeyFunction=(p:Record<string, any>)=>string
 
@@ -27,7 +27,9 @@ const getKey=(obj:Record<string,any>,opt_keyFunction?:KeyFunction)=>{
     return rt;
 };
 
-export interface Item extends Record<string, any> {}
+export interface ItemListEntry extends Record<string,any>{
+    name?:string
+}
 
 interface ContentProps{
     className?:string
@@ -35,8 +37,8 @@ interface ContentProps{
     onClick?:ButtonEventHandler
     onItemClick?: ButtonEventHandler
     itemClass?: React.ElementType                           //one of itemClass or itemCreator must be set
-    itemCreator?: (item:Item)=>React.ElementType
-    itemList: Item[],
+    itemCreator?: (item:ItemListEntry)=>React.ElementType
+    itemList: ItemListEntry[],
     scrollable?: boolean
     hideOnEmpty?: boolean
     listRef?: (el:HTMLElement) => void
@@ -176,12 +178,11 @@ const ItemList = (props:ItemListProps) => {
 
     })
 
-    if (props.hideOnEmpty && itemList.length < 1) return null;
     let className = "listContainer";
     if (props.scrollable) className += " scrollable";
     if (props.className) className += " " + props.className;
     if (props.horizontal) className += " horizontal";
-    const style = props.style || {};
+    const style = {...props.style};
     if (props.fontSize) {
         style.fontSize = props.fontSize;
     }
@@ -201,6 +202,7 @@ const ItemList = (props:ItemListProps) => {
         if (!selectedItem) return;
         selectedItem.scrollIntoView({behavior: "smooth",block:"nearest",inline:"nearest"});
     },[selectedIndex,props.scrollSelected]);
+    if (props.hideOnEmpty && itemList.length < 1) return null;
     if (props.scrollable) {
         return (
             <div onClick={props.onClick} className={className} style={style} ref={(el) => {

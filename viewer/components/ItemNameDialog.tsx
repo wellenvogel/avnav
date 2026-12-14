@@ -38,7 +38,7 @@ import Helper from "../util/helper";
 import formatter from "../util/formatter";
 import {useDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
-import {Item} from "../util/itemFunctions";
+import { ItemBaseInfoType} from "../util/itemFunctions";
 
 export const nameProposal=(prefix?:string)=>{
     const dt=new Date();
@@ -99,9 +99,6 @@ export const ItemNameDialog = ({iname, resolveFunction, fixedExt,
         if (typeof(mandatory) === 'function') mandatoryFunction=mandatory;
         else mandatoryFunction=(name:string)=>(name === undefined || name === null || ! name);
     }
-    useEffect(() => {
-        checkNameAndSet(name,allowOverwrite);
-    }, []);
     const checkResult=useCallback((res?:CheckNameResult)=>{
         if (! res){
             setError(undefined);
@@ -144,6 +141,11 @@ export const ItemNameDialog = ({iname, resolveFunction, fixedExt,
         }
         cr.then(()=>checkResult(),(err)=>checkResult(err));
     },[checkName,checkResult]);
+    useEffect(() => {
+        checkNameAndSet(name,allowOverwrite);
+    }, []);
+
+
     let buttonList:DialogButtonDef[]=[
         {
             ...ButtonDefs.DBClear,
@@ -217,8 +219,8 @@ export const TMP_PRFX="__avn.";
  * @returns {{proposal: *, error: string}} - returns an object with name only if ok
  */
 export const checkName=(name:string,
-                        itemList?:Item[],
-                        opt_idx?:string|((item:Item) => string),
+                        itemList?:ItemBaseInfoType[],
+                        opt_idx?:string|((item:ItemBaseInfoType) => string),
                         opt_checkAllowed?:boolean,
                         opt_notEmpty?:boolean): CheckNameResult=>{
     if (opt_notEmpty){
@@ -259,15 +261,15 @@ export const checkName=(name:string,
     return rt;
 }
 
-const checkNameList=(name:string,itemList?:Item[],opt_idxfct?:((item:Item)=>string)|string):CheckNameResult=>{
+const checkNameList=(name:string,itemList?:ItemBaseInfoType[],opt_idxfct?:((item:ItemBaseInfoType)=>string)|string):CheckNameResult=>{
     if (! (itemList instanceof Array)) return;
     let exists=false;
     let maxNum=1;
     const [fn,ext]=Helper.getNameAndExt(name);
     if (! fn) return;
-    let idfct:(item:Item)=>string;
+    let idfct:(item:ItemBaseInfoType)=>string;
     if (!opt_idxfct) {
-        idfct = ((data: Item) => data ? data.name : undefined)
+        idfct = ((data: ItemBaseInfoType) => data ? data.name : undefined)
     }
     else{
         if (typeof(opt_idxfct) === "string"){

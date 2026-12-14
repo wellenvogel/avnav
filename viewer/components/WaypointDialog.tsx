@@ -14,6 +14,7 @@ import ButtonDefs from "./ButtonDefs";
 // @ts-ignore
 import navcompute from '../nav/navcompute';
 import {setav} from "../util/helper";
+import {ButtonEvent} from "./Button.types";
 
 const strLonToLon=(val:string|number)=>{
     if (val === undefined) return;
@@ -100,7 +101,7 @@ const WaypointDialog=(props:WaypointDialogProps)=> {
         for (const bt of props.addonButtons){
             addonButtons.push({
                 ...bt,
-                onClick:(ev)=>{
+                onClick:(ev:ButtonEvent)=>{
                     if (! bt.onClick) return;
                     const wp=okFunction(); //do not close
                     if (! wp) return;

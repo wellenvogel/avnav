@@ -21,7 +21,7 @@
  #
  */
  import React, {SyntheticEvent, useRef} from 'react';
-import {getItemIconProperties, Item, listItems} from "../util/itemFunctions";
+import {getItemIconProperties, ItemBaseInfoType, listItems} from "../util/itemFunctions";
 import {Icon, ListItem, ListMainSlot, ListSlot, useDialogContext, useStoreState} from "./exports";
 import Helper, {avitem, concatsp, setav} from "../util/helper";
 import {useKeyEventHandlerPlain, useTimer} from "../util/UiHelper";
@@ -41,7 +41,7 @@ import {DialogKeyComponents} from "../util/keyhandler";
 
 const ITEM_TYPE='chart'
 
-export interface ChartItemProps extends Item{
+export interface ChartItemProps extends ItemBaseInfoType{
     actions:any,
     onClick:(ev:SyntheticEvent) => void,
     overlayClick?:(ev:SyntheticEvent) => void,
@@ -90,7 +90,7 @@ export const ChartItemList=(props:ChartItemListProps)=>{
     const [selected,setSelected]=React.useState(props.selected);
     const [loading,setLoading]=React.useState(true);
     const selectedIndex=useRef(-1);
-    const [itemList,setItemList]=React.useState<Item[]>([]);
+    const [itemList,setItemList]=React.useState<ItemBaseInfoType[]>([]);
     const selectHandler=useRef(null);
     selectHandler.current=(change:number)=>{
         if (selectedIndex.current < 0) return;
@@ -120,8 +120,8 @@ export const ChartItemList=(props:ChartItemListProps)=>{
     useKeyEventHandlerPlain('select',COMPONENT,()=>{
         selectHandler.current(0);
     })
-    const timer=useTimer((seq:number)=>{
-        listItems(ITEM_TYPE).then((charts:Item[])=>{
+    useTimer((seq:number,handler)=>{
+        listItems(ITEM_TYPE).then((charts:ItemBaseInfoType[])=>{
             if (!Array.isArray(charts)){
                 setItemList([]);
 
@@ -142,11 +142,11 @@ export const ChartItemList=(props:ChartItemListProps)=>{
                     setLoading(false);
                 }
             }
-            if (props.autoreload){ timer.startTimer(seq)}
+            if (props.autoreload){ handler.startTimer(seq)}
         },
             (e)=>{
                 Toast(e);
-                if (props.autoreload){ timer.startTimer(seq)}
+                if (props.autoreload){ handler.startTimer(seq)}
             })
     },props.autoreload||3000,true,true);
     if (loading){
@@ -170,7 +170,7 @@ export const ChartItemList=(props:ChartItemListProps)=>{
     />
 }
 export interface ChartSelectDialogProps {
-    resolveFunction:(item:Item)=>void;
+    resolveFunction:(item:ItemBaseInfoType)=>void;
     selected?:string;
     className?:string;
     title?:React.ReactNode;

@@ -13,7 +13,7 @@ buildscript {
 repositories {
     mavenCentral()
     maven{
-        url "https://oss.sonatype.org/content/repositories/snapshots"
+        url = "https://oss.sonatype.org/content/repositories/snapshots"
     }
 }
 dependencies{
@@ -23,4 +23,3 @@ dependencies{
     testCompile "junit:junit:4.12"
     //compile files("../../selendroid/selendroid-standalone-0.17.0-with-dependencies.jar")
 }
-

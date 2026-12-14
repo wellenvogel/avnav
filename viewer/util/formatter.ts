@@ -2,10 +2,9 @@
  * Created by andreas on 04.05.14.
  */
 
-// @ts-ignore
-import navcompute, { unitToFactor} from '../nav/navcompute';
-import Helper, {stringEnumValues} from "./helper";
 import {ParametersWithName} from "../api/api.interface";
+import {degrees, NM, to180, to360, unitToFactor} from "../nav/navHelper";
+import {stringEnumValues} from "../api/tshelper";
 
 export type AxisType='lat'|'lon';
 export type CoordinateFormat='DDM'|'DD'|'DMS';
@@ -50,7 +49,7 @@ const formatLonLatsDecimal=function(coordinate:number,axis:AxisType,format:Coord
       if(format=='DMS') str=padDef(4)+"\u00B0"+padDef(2)+"'"+padDef(2)+"."+digitHyphen+'"';
       return hemFirst?'X'+str:str+'X';
     }
-    coordinate = Helper.to180(coordinate); // normalize to ±180°
+    coordinate = to180(coordinate); // normalize to ±180°
     const deg = Math.abs(coordinate);
     let padding = 2;
     let str = coordPrfx;
@@ -300,7 +299,7 @@ const formatSpeed:TFormatSpeed=function(speed,opt_unit,opt_numdigits,opt_zeros){
     let number=Number(speed);
     if (speed == null || isNaN(number)) return padDef(3); //2 spaces
     if (opt_unit == 'bft') {
-        const v=number*3600/navcompute.NM;
+        const v=number*3600/NM;
         if(v<=1)  return ' 0';
         if(v<=3)  return ' 1';
         if(v<=6)  return ' 2';
@@ -315,7 +314,7 @@ const formatSpeed:TFormatSpeed=function(speed,opt_unit,opt_numdigits,opt_zeros){
         if(v<=63) return '11';
         return '12';
     }
-    let factor=3600/navcompute.NM;
+    let factor=3600/NM;
     if (opt_unit == TSPEED_UNITS.MS) factor=1;
     if (opt_unit == TSPEED_UNITS.KMH) factor=3.6;
     number=number*factor;
@@ -345,8 +344,8 @@ export type TFormatDirection=FormatterBase &{
 }
 const formatDirection:TFormatDirection=function(dir,opt_rad,opt_180,opt_lz){
     if (dir == null || isNaN(Number(dir))) return padDef(3);
-    dir=opt_rad ? Helper.degrees(dir) : dir;
-    dir=opt_180 ? Helper.to180(dir) : Helper.to360(dir);
+    dir=opt_rad ? degrees(dir) : dir;
+    dir=opt_180 ? to180(dir) : to360(dir);
     return formatDecimal(dir,3,0,(!!opt_lz && !!opt_180),!!opt_lz);
 };
 formatDirection.parameters=[

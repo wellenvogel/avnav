@@ -1,35 +1,19 @@
-import java.text.SimpleDateFormat
-
-buildscript {
-    repositories {
-        maven {
-            url "https://plugins.gradle.org/m2/"
-        }
-    }
-
-}
-
-apply plugin: 'java'
-
-project.ext.avnavVersion=null
-task pkgVersion {
-    doFirst{	
-	    if (!project.hasProperty('packageVersion')) {
-		SimpleDateFormat f = new SimpleDateFormat('yyyyMMdd')
-		project.avnavVersion="dev-"+f.format(new Date())
-	    } else {
-		project.avnavVersion = packageVersion
-	    }
-	}
+plugins{
+    id 'java'
+    id 'asset-sharing'
 }
 
 
 task runBuild(type: org.gradle.api.tasks.Exec){
-    workingDir="service"
-    dependsOn pkgVersion
+    workingDir = "service"
+    def buildDirProvider=layout.buildDirectory
+    def version=project.avnavVersion
+    def outfile=buildDirProvider.file("avnav-service-${version}.exe")
+    sharedArtifacts.publishArtifact("installer",outfile,it)
+    outputs.file(outfile)
     doFirst{
-        commandLine=['./build-installer.sh',"-DVERSION=${project.avnavVersion}"]
-        if (! project.buildDir.isDirectory()) project.buildDir.mkdirs()
+        commandLine=['./build-installer.sh',"-DVERSION=${version}"]
+        if (! buildDirProvider.get().asFile.isDirectory()) buildDirProvider.get().asFile.mkdirs()
     }
 
 }

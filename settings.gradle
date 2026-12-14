@@ -1,0 +1,50 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+gradle.beforeProject { project ->
+    //avoid an error:
+    // Class org.bouncycastle.asn1.bc.BCObjectIdentifiers does not have member field 'org.bouncycastle.asn1.ASN1ObjectIdentifier xmss_SHAKE128_512ph'
+   //coming from org.bouncycastle:bcprov-jdk15on:1.70 (included by redline rpm from ospackage)
+    // 1. Replace on buildscript / plugin classpaths for root and all subprojects
+    project.buildscript.configurations.all {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'org.bouncycastle' && details.requested.name.endsWith('-jdk15on')) {
+                def newName = details.requested.name.replace('-jdk15on', '-jdk18on')
+                details.useTarget "org.bouncycastle:${newName}:1.79"
+                details.because 'Unify Bouncy Castle plugin dependencies on jdk18on:1.79'
+            }
+        }
+    }
+    /*
+    // 2. Replace on project / app / test configurations for root and all subprojects
+    project.configurations.all {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'org.bouncycastle' && details.requested.name.endsWith('-jdk15on')) {
+                def newName = details.requested.name.replace('-jdk15on', '-jdk18on')
+                details.useTarget "org.bouncycastle:${newName}:1.79"
+                details.because 'Unify Bouncy Castle project dependencies on jdk18on:1.79'
+            }
+        }
+    }
+     */
+}
+
+
+rootProject.name = 'avnav'
+include ':android'
+include ':viewer'
+include ':windows'

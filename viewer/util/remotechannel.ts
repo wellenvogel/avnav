@@ -30,11 +30,11 @@ import base from "../base";
 // @ts-ignore
 import PubSub from "PubSub";
 import androidEventHandler from "./androidEventHandler";
-import dimhandler from "./dimhandler";
 import Requests from './requests';
 
 const PSTOPIC="remote.";
 export enum COMMANDS{
+    any='__any', //newver send - only used to trigger locally on any received
     setPage='CP', //str page
     key='K', //str key
     setChart= 'CM', //json chartEntry
@@ -60,8 +60,11 @@ class RemoteChannel{
         this.pubsub=new PubSub();
         this.channel=globalstore.getData(keys.properties.remoteChannelName,'0');
         this.channelChanged=this.channelChanged.bind(this);
-        // @ts-ignore
-        this.android=window.avnavAndroid;
+        this.android=undefined;
+        if (base.hasWindow()) {
+            // @ts-ignore
+            this.android = window.avnavAndroid;
+        }
         if (this.android){
             androidEventHandler.subscribe('remoteMessage',()=>{
                 window.setTimeout(()=>{
@@ -133,7 +136,7 @@ class RemoteChannel{
     }
     isActive(){
         return globalstore.getData(keys.gui.capabilities.remoteChannel) &&
-            globalstore.getData(keys.gui.global.remoteChannelActive)
+            globalstore.getData(keys.gui.global.remoteChannelActive) && base.hasWindow();
     }
     timerCall(){
         if (this.websocket === undefined && (this.androidChannel < 0)){
@@ -153,6 +156,7 @@ class RemoteChannel{
         })
     }
     start(){
+        if (! base.hasWindow()) return;
         if (window.WebSocket === undefined && ! this.android) return;
         globalstore.register(this.channelChanged,[keys.properties.remoteChannelName]);
         this.channel=globalstore.getData(keys.properties.remoteChannelName,'0');
@@ -173,8 +177,10 @@ class RemoteChannel{
         if (Object.values(COMMANDS).indexOf(parts[0] as COMMANDS) < 0 ) return;
         data=data.replace(/^[^ ]* */,'');
         window.setTimeout(()=> {
-            dimhandler.trigger(); //get us out of dim mode
-            this.pubsub.publish(PSTOPIC + parts[0], data);
+            if (parts[0] !== COMMANDS.any) {
+                this.pubsub.publish(PSTOPIC+COMMANDS.any,undefined);
+                this.pubsub.publish(PSTOPIC + parts[0], data);
+            }
         },0);
     }
     openWebSocket(){

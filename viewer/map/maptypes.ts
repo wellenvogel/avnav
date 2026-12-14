@@ -166,6 +166,10 @@ export interface MapHolder {
     userAction(opt_map?: boolean): boolean;
 }
 
+export interface WithInit{
+    initFunction?(mapholder:MapHolder):void
+}
+
 export interface DrawingPositionConverter {
     coordToPixel(point: number[]): number[] | undefined;
     pixelToCoord(pixel: number[]): number[];
