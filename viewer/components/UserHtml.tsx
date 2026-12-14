@@ -23,10 +23,13 @@
 
 import React from "react";
 // @ts-ignore
-import ReactHtmlParser,{convertNodeToElement} from 'react-html-parser/dist/react-html-parser.min.js';
+import parserModule,{convertNodeToElement} from 'react-html-parser/dist/react-html-parser.min.js';
 // @ts-ignore
 import base from '../base.ts';
 import {ErrorBoundary} from "./ErrorBoundary";
+
+// Vite can expose the bundled parser as a CommonJS exports object.
+const ReactHtmlParser = typeof parserModule === 'function' ? parserModule : parserModule.default;
 
 const REACT_EVENTS=('onCopy onCut onPaste onCompositionEnd onCompositionStart onCompositionUpdate onKeyDown onKeyPress onKeyUp'+
     ' onFocus onBlur onChange onInput onInvalid onReset onSubmit onError onLoad onClick onContextMenu onDoubleClick onDrag onDragEnd onDragEnter onDragExit'+
