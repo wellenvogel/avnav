@@ -26,3 +26,23 @@ If the user documentation is concerned either directly provide some changes to f
 
 ## Explanations
 Keep the explanations short and focus on readability for humans. If some sepcial algorithms are used provide some links that explain them.
+
+## Bug fixes
+
+When the PR is adressing an issue being reported the following hints should be considered:
+
+ * start with a root cause analysis and provide a short explanation of the root cause in the PR description
+ * this typically needs to include a "real world scenario" that will trigger the issue
+ * to decide about possible fix options consider the rules in [Agents.md](Agents.md).
+   This means especially that fixes should try to simplify the code and avoid extra pathes.
+ * When looking for fixing options it is always important to check if similar problems could occur in other parts of the code and 
+   if the fix should be applied there as well.
+ * If the fix requires some restructuring - see above, get in contact first for architectural decisions.
+ * A fix should at first address the root cause. There could be other fixes to make code more robust or to avoid similar problems in the future. 
+   Those should be considered as additional fixes and not as part of the root cause fix.
+   Example: if an error occurs during reading of a file that has been created by AvNav itself it's very
+   likely that the root cause is not in the reading part but in the writing part. 
+   So the fix should address the writing part and not the reading part. 
+   The reading part could be made more robust as an additional fix.
+ * provide a short description of the fix and how it addresses the root cause
+ * provide compact tests that trigger the error and verify the correction
