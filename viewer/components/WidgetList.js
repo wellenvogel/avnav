@@ -17,7 +17,7 @@ import AlarmWidget from './AlarmWidget.tsx';
 import RoutePointsWidget from './RoutePointsWidget.jsx';
 import DateTimeWidget from './DateTimeWidget.jsx';
 import {GaugeRadial} from './CanvasGauges.jsx';
-import UndefinedWidget from './UndefinedWidget.jsx';
+import UndefinedWidget from './UndefinedWidget';
 import {SKPitchWidget, SKRollWidget} from "./SKWidgets";
 import {CombinedWidget} from "./CombinedWidget";
 import Formatter from "../util/formatter";

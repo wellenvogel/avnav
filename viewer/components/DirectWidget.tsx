@@ -5,12 +5,21 @@
 import React from "react";
 import PropTypes from 'prop-types';
 import Value from './Value';
-import {WidgetFrame} from "./WidgetBase";
+import {WidgetFrame, WidgetFrameProps} from "./WidgetBase";
 import {useStringsChanged} from "../hoc/Resizable";
 import {WidgetProps} from "../util/types";
 
 const finalDefault='---';
-const DirectWidget=(wprops)=>{
+export interface DirectWidgetProps extends WidgetFrameProps, Record<string, unknown> {
+    value?: unknown;
+    default?: string;
+    minValue?: number;
+    maxValue?: number;
+    formatter?: (value:unknown)=>string;
+    translateFunction?: (props:DirectWidgetProps)=>Partial<DirectWidgetProps>;
+}
+
+const DirectWidget=(wprops:DirectWidgetProps)=>{
     let props;
     try {
         props = wprops.translateFunction ? {...wprops, ...wprops.translateFunction({...wprops})} : wprops;
@@ -18,7 +27,7 @@ const DirectWidget=(wprops)=>{
         props={...wprops,value:'Error: '+e}
     }
     let val;
-    let vdef=props.default;
+    const vdef=props.default;
     if (props.value !== undefined) {
         const nval=Number(props.value);
         if (props.minValue != null && nval < props.minValue) {

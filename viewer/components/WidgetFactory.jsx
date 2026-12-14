@@ -2,7 +2,7 @@ import React, {useRef} from "react";
 import assign from "object-assign";
 import widgetList from './WidgetList';
 import {useStore} from '../hoc/Dynamic.tsx';
-import DirectWidget from './DirectWidget.jsx';
+import DirectWidget from './DirectWidget';
 import Formatter, {findParamValue} from '../util/formatter';
 import ExternalWidget from './ExternalWidget.jsx';
 import keys from '../util/keys.ts';

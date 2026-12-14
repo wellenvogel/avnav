@@ -10,6 +10,7 @@ import parameterUIFactory, {
 } from "@/components/EditableParameterUI";
 import type {SelectListEntry} from "@/util/EditableParameter.types";
 import {getav} from "@/util/helper";
+import ButtonDefs from "@/components/ButtonDefs.ts";
 
 const dialog = vi.hoisted(() => ({showDialog: vi.fn()}));
 vi.mock("@/components/DialogContext", () => ({useDialogContext: () => dialog}));
@@ -49,7 +50,7 @@ describe("editable parameter UI", () => {
         expect(input.closest(".editParam")).toHaveClass("changed");
         fireEvent.change(input, {target: {value: "new"}});
         expect(onChange).toHaveBeenLastCalledWith({title: "new"});
-        fireEvent.click(container.querySelector(".paramButtons .smallButton")!);
+        fireEvent.click(container.querySelector("."+ButtonDefs.DefaultValue.name)!);
         expect(onChange).toHaveBeenLastCalledWith({title: "default"});
     });
 

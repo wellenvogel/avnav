@@ -3,10 +3,10 @@
  */
 
 import React from "react";
-import {WidgetFrame} from "./WidgetBase";
+import {WidgetFrame, WidgetFrameProps} from "./WidgetBase";
 import {WidgetProps} from "../util/types";
 
-const UndefinedWidget=(props)=>{
+const UndefinedWidget=(props:WidgetFrameProps)=>{
     return (
         <WidgetFrame {...props} addClass="undefinedWidget" caption="Undefined Widget">
             <div className='widgetData'>
