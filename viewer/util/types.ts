@@ -36,7 +36,7 @@ export interface DynamicWidgetProps extends Partial<SortableProps>{
     visible?:boolean,
     onClick?:(ev:SyntheticEvent)=>void
 }
-export type RenderWidget=(props:DynamicWidgetProps)=>JSX.Element;
+export type RenderWidget=(props:DynamicWidgetProps)=>React.ReactElement;
 export interface IWidgetProps extends SortableProps {
     onClick?: (ev: SyntheticEvent) => void,
     style?: Record<string, any>,

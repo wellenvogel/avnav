@@ -1,18 +1,35 @@
-import React from "react";
+import React, {useEffect, useState} from "react";
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
+import {userEvent} from "@testing-library/user-event";
 import {afterEach, describe, expect, test, vi} from "vitest";
 import WidgetFactory, {filterByEditables, getFormatterParameters} from "@/components/WidgetFactory";
 import {EditableKeyParameter, EditableStringParameter} from "@/util/EditableParameter";
 import type {EditableParameterUI} from "@/components/EditableParameterUI";
+import keys from "@/util/keys.ts";
+
 
 const mocks = vi.hoisted(() => ({storeOptions: vi.fn(), storeData: {}}));
-vi.mock("@/components/WidgetList", () => ({
+vi.mock("@/components/WidgetList", () => {
+    const StateWidget=(props:any)=>{
+        const [id,setId]=useState<number>(0);
+        return <div className={"stateWidget"}
+                    data-unit={props.unit}
+                    data-caption={props.caption}
+                    data-name={props.name}
+                    data-storekeys={JSON.stringify(props.storeKeys||{})}
+                    data-state={id}
+                    onClick={()=>setId((id)=>id+1)}
+        >{props.caption},{id}</div>
+    }
+    return {
     default: [
         {name: "test-speed", caption: "Speed", formatter: "formatSpeed",
             formatterParameters: ["kn", 3], storeKeys: {value: "test.speed"}},
         {name: "test-default"},
+        {name: "test-state",wclass:StateWidget},
     ]
-}));
+    }
+});
 vi.mock("@/hoc/Dynamic", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/hoc/Dynamic")>(),
     useStore: (props, options) => {
@@ -21,7 +38,7 @@ vi.mock("@/hoc/Dynamic", async (importOriginal) => ({
     }
 }));
 vi.mock("@/components/DirectWidget", () => ({
-    default: Object.assign((props) => <div data-testid="direct" data-unit={props.unit}>{props.formatter?.(10)}</div>, {
+    default: Object.assign((props) => <div data-testid="direct" data-unit={props.unit} data-mode={props.mode}>{props.formatter?.(10)}</div>, {
         editableParameters: {caption: true, unit: true, formatter: true, formatterParameters: true, value: true}
     })
 }));
@@ -171,3 +188,138 @@ describe("widget factory", () => {
         }
     });
 });
+
+describe("widget component lifecycle", () => {
+    type TWidgetBase=Record<string, unknown> & {
+        name:string;
+    }
+    interface DynamicListProps<T> {
+        items?: readonly T[];
+        factory: (item: T) => ((props:Record<string,any>)=>React.ReactNode);
+        className?: string;
+        addParam?:Record<string, any>
+    }
+    function DynamicList<T extends TWidgetBase>({
+                                                    items = [],
+                                                    factory,
+                                                    className = 'dynamic-list',
+                                                    addParam
+                                                }: DynamicListProps<T>): React.JSX.Element {
+        return (
+            <div className={className}>
+                {items.map((item, idx) => {
+                    //const key = `${idx}:${item.key ?? serializeItemKey(item)}`;
+                    const key=`${idx}`
+                    const render=factory(item);
+                    return <div key={key} data-key={key}>{render({...addParam,_pos:key})}</div>;
+                })}
+            </div>
+        );
+    }
+    const user=userEvent.setup()
+    test("instantiate the state widget and renders 2x",async ()=>{
+        const createSpy=vi.spyOn(WidgetFactory,'createWidget');
+        const wlist1=[
+            {
+                name:"test-state",
+                storeKeys: {
+                    value:keys.nav.gps.lon
+                }
+            }
+        ]
+        const wlist2=[
+            {
+                name:"DirectWidget",
+                storeKeys: {
+                    value:keys.nav.gps.lon
+                }
+            }
+        ]
+        const {container, rerender} = render(<DynamicList addParam={{mode:'test'}} factory={WidgetFactory.createWidget} items={wlist1}/>)
+        screen.debug()
+        let stateWidget=container.querySelector('.stateWidget')
+        expect(stateWidget).not.toBeNull()
+        expect(stateWidget.getAttribute('data-state')).toEqual("0")
+        expect(createSpy).toHaveBeenCalledTimes(1)
+        expect(createSpy.mock.calls[0][0]).toMatchObject({name:"test-state"})
+        await user.click(stateWidget)
+        console.log("second")
+        rerender(<DynamicList addParam={{mode:'test'}} factory={WidgetFactory.createWidget} items={[...wlist1,...wlist2]
+        }/>)
+        expect(createSpy).toHaveBeenCalledTimes(2)
+        expect(createSpy.mock.calls[1][0]).toMatchObject({name:"test-state"})
+        stateWidget=container.querySelector('.stateWidget')
+        expect(stateWidget).not.toBeNull()
+        expect(stateWidget.getAttribute('data-state')).toEqual("1")
+        screen.debug()
+
+    })
+})
+
+describe("Playground",()=>{
+    type KeyableItem = Record<string, unknown> & {
+        key?: string | number;
+    };
+    interface DynamicListProps<T extends KeyableItem> {
+        items?: readonly T[];
+        factory: (item: T,key?:string|number) => ((props:Record<string,any>)=>React.ReactNode);
+        className?: string;
+    }
+    function serializeItemKey(item:KeyableItem){
+        return item.key||(new Date().getTime()).toString();
+    }
+    function DynamicList<T extends KeyableItem>({
+                                                           items = [],
+                                                           factory,
+                                                           className = 'dynamic-list',
+                                                       }: DynamicListProps<T>): React.JSX.Element {
+        return (
+            <div className={className}>
+                {items.map((item, idx) => {
+                    //const key = `${idx}:${item.key ?? serializeItemKey(item)}`;
+                    const key=`${idx}`
+                    const render=factory(item);
+                    return <div key={key} data-key={key}>{render({runtime:key})}</div>;
+                })}
+            </div>
+        );
+    }
+    function TestItem(item):React.ReactNode{
+        const [id,setId]=useState<number>(0);
+        return <div
+            className="testitem"
+            onClick={() => {
+                setId((id) => id + 1)
+                console.log("testitem click", id);
+            }}
+            data-id={id}
+            data-runtime={item.runtime}>
+            {item.label}</div>
+    }
+    function factory(item:KeyableItem):((props:Record<string,any>)=>React.ReactNode) {
+        const Default=(item)=><div>{item.label+""}</div>;
+        if (item.type ==='div') return ()=><div>{item.label+""}</div>
+        else if (item.type === 'span') return ()=><span>{item.label+""}</span>
+        else if (item.type === 'test') return ({runtime})=><TestItem {...item} runtime={runtime}></TestItem>
+        else return ()=><Default  {...item}/>
+    }
+    const list1=[
+        {type:'div',label:'d1'},
+        {type:'div',label:'d2'},
+        {type:'span',label:'s1'},
+        {type:'invalid',label:'i1'},
+        {type:'test',label:'t1'},
+    ]
+    test("dynlist1",async ()=>{
+        const {container, rerender} = render(<DynamicList factory={factory} items={list1}/>)
+        screen.debug()
+        expect(screen.queryByText("d1")).toBeInTheDocument()
+        expect(screen.queryByText("s1")).toBeInTheDocument()
+        expect(screen.queryByText("i1")).toBeInTheDocument()
+        const ti=screen.queryByText("t1")
+        expect(ti).toBeInTheDocument()
+        ti.click()
+        rerender(<DynamicList factory={factory} items={list1}/>)
+        screen.debug()
+    })
+})
