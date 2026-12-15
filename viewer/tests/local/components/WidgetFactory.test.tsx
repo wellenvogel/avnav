@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from "react";
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {userEvent} from "@testing-library/user-event";
-import {afterEach, describe, expect, test, vi} from "vitest";
+import {afterEach, describe, expect, onTestFinished, test, vi} from "vitest";
 import WidgetFactory, {filterByEditables, getFormatterParameters} from "@/components/WidgetFactory";
 import {EditableKeyParameter, EditableStringParameter} from "@/util/EditableParameter";
 import type {EditableParameterUI} from "@/components/EditableParameterUI";
@@ -20,6 +20,9 @@ vi.mock("@/components/WidgetList", () => {
                     data-state={id}
                     onClick={()=>setId((id)=>id+1)}
         >{props.caption},{id}</div>
+    }
+    StateWidget.editableParameters= {
+        caption: {}
     }
     return {
     default: [
@@ -68,7 +71,7 @@ describe("widget factory", () => {
         render(React.createElement(fallback, {}));
         expect(screen.getByTestId("undefined")).toHaveTextContent("unknown");
         expect(WidgetFactory.getAvailableWidgets().map((entry) => entry.name))
-            .toEqual(["test-speed", "test-default"]);
+            .toEqual(["test-speed", "test-default","test-state"]);
     });
 
     test("filters editable values and preserves mapped store keys", () => {
@@ -197,19 +200,20 @@ describe("widget component lifecycle", () => {
         items?: readonly T[];
         factory: (item: T) => ((props:Record<string,any>)=>React.ReactNode);
         className?: string;
-        addParam?:Record<string, any>
+        addParam?:Record<string, any>,
+        keyFunction?:(idx:number,item:T) => string;
     }
     function DynamicList<T extends TWidgetBase>({
                                                     items = [],
                                                     factory,
                                                     className = 'dynamic-list',
-                                                    addParam
+                                                    addParam,keyFunction,
                                                 }: DynamicListProps<T>): React.JSX.Element {
         return (
             <div className={className}>
                 {items.map((item, idx) => {
                     //const key = `${idx}:${item.key ?? serializeItemKey(item)}`;
-                    const key=`${idx}`
+                    const key=keyFunction?keyFunction(idx,item):`${idx}`
                     const render=factory(item);
                     return <div key={key} data-key={key}>{render({...addParam,_pos:key})}</div>;
                 })}
@@ -217,26 +221,30 @@ describe("widget component lifecycle", () => {
         );
     }
     const user=userEvent.setup()
-    test("instantiate the state widget and renders 2x",async ()=>{
+    const wlist1=[
+        {
+            name:"test-state",
+            caption:'test state',
+            storeKeys: {
+                value:keys.nav.gps.lon
+            }
+        }
+    ]
+    const wlist2=[
+        {
+            name:"DirectWidget",
+            storeKeys: {
+                value:keys.nav.gps.lon
+            }
+        }
+    ]
+    test("instantiate the state widget and render 2x - ensure state is kept",async ()=>{
         const createSpy=vi.spyOn(WidgetFactory,'createWidget');
-        const wlist1=[
-            {
-                name:"test-state",
-                storeKeys: {
-                    value:keys.nav.gps.lon
-                }
-            }
-        ]
-        const wlist2=[
-            {
-                name:"DirectWidget",
-                storeKeys: {
-                    value:keys.nav.gps.lon
-                }
-            }
-        ]
+        onTestFinished(()=>{
+            createSpy.mockReset()
+        })
         const {container, rerender} = render(<DynamicList addParam={{mode:'test'}} factory={WidgetFactory.createWidget} items={wlist1}/>)
-        screen.debug()
+        //screen.debug()
         let stateWidget=container.querySelector('.stateWidget')
         expect(stateWidget).not.toBeNull()
         expect(stateWidget.getAttribute('data-state')).toEqual("0")
@@ -246,13 +254,49 @@ describe("widget component lifecycle", () => {
         console.log("second")
         rerender(<DynamicList addParam={{mode:'test'}} factory={WidgetFactory.createWidget} items={[...wlist1,...wlist2]
         }/>)
-        expect(createSpy).toHaveBeenCalledTimes(2)
+        expect(createSpy).toHaveBeenCalledTimes(3)
         expect(createSpy.mock.calls[1][0]).toMatchObject({name:"test-state"})
         stateWidget=container.querySelector('.stateWidget')
         expect(stateWidget).not.toBeNull()
         expect(stateWidget.getAttribute('data-state')).toEqual("1")
-        screen.debug()
+        //screen.debug()
 
+    })
+    test("change parameters for a widget and expect it to be recreated when the key changes",async ()=>{
+        const createSpy=vi.spyOn(WidgetFactory,'createWidget');
+        onTestFinished(()=>{
+            createSpy.mockReset()
+        })
+        const updatedList=[
+            {...wlist1[0],
+                caption:'test state updated',
+            }
+        ]
+        //the keyFunction changes the key whenever important parameters are changing - here the caption
+        const List=<T extends TWidgetBase> ({items}:{items:T[]}) => <DynamicList
+            factory={WidgetFactory.createWidget}
+            className={"testlist"} items={items}
+            keyFunction={(idx:number,item:T) => `${idx}${item.caption||""}`}
+        />
+        const {container, rerender} = render(<List items={wlist1}/>)
+        //screen.debug()
+        let stateWidget=container.querySelector('.stateWidget')
+        expect(stateWidget).not.toBeNull()
+        expect(stateWidget.getAttribute('data-state')).toEqual("0")
+        expect(createSpy).toHaveBeenCalledTimes(1)
+        expect(createSpy.mock.calls[0][0]).toMatchObject({name:"test-state"})
+        expect(stateWidget.getAttribute('data-caption')).toEqual("test state")
+        await user.click(stateWidget)
+        //console.log("second")
+        rerender(<List
+            items={updatedList        }/>)
+        expect(createSpy).toHaveBeenCalledTimes(2)
+        expect(createSpy.mock.calls[1][0]).toMatchObject({name:"test-state"})
+        stateWidget=container.querySelector('.stateWidget')
+        expect(stateWidget).not.toBeNull()
+        expect(stateWidget.getAttribute('data-caption')).toEqual("test state updated")
+        expect(stateWidget.getAttribute('data-state')).toEqual("0")
+        //screen.debug()
     })
 })
 
