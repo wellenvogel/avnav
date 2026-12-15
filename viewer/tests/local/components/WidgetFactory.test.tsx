@@ -67,7 +67,7 @@ describe("widget factory", () => {
 
     test("creates direct widgets with merged store keys and configured formatter", () => {
         const Widget = WidgetFactory.createWidget({name: "test-speed"}, {storeKeys: {extra: "test.extra"}});
-        render(React.createElement(Widget, {}));
+        render(<Widget/>);
         expect(screen.getByTestId("direct")).toHaveTextContent("19.4");
         expect(screen.getByTestId("direct")).toHaveAttribute("data-unit", "kn");
         expect(mocks.storeOptions).toHaveBeenLastCalledWith(expect.objectContaining({

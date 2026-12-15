@@ -24,14 +24,8 @@ import type {SyntheticEvent} from "react";
 import {ButtonBase, UserButton} from "../api/api.interface";
 import type {DynamicProps, Options} from "../hoc/Dynamic";
 import {PageType} from "../util/pageids";
-import {IDialogContext} from "./DialogContext.types";
 
-export interface ButtonEventBase extends SyntheticEvent ,Record<string, any>{}
-export interface ButtonEvent extends ButtonEventBase {
-    avnav?:{
-        dialogContext: IDialogContext;
-    }
-}
+export type ButtonEvent = SyntheticEvent
 export type ButtonEventHandler=((ev:ButtonEvent)=>void)|((ev:ButtonEvent) => Promise<void>);
 export enum ButtonAddonType{
     NONE='none',

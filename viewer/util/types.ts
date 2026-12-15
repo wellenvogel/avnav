@@ -27,6 +27,16 @@ import {SyntheticEvent} from "react";
 export type InternalWidgetDefinition = Record<string, any>
 
 export type WidgetMode='horizontal'|'gps'
+
+/**
+ * the widget properties that can be set dynamically at render
+ */
+export interface DynamicWidgetProps extends Partial<SortableProps>{
+    mode?:boolean,
+    visible?:boolean,
+    onClick?:(ev:SyntheticEvent)=>void
+}
+export type RenderWidget=(props:DynamicWidgetProps)=>JSX.Element;
 export interface IWidgetProps extends SortableProps {
     onClick?: (ev: SyntheticEvent) => void,
     style?: Record<string, any>,

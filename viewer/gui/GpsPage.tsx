@@ -34,6 +34,7 @@ import GpsPageButtons, {pageButtons} from "./GpsPageButtons";
 import {MultiView, useScrollHelper} from "../components/MultiView";
 import ButtonDefs from "../components/ButtonDefs";
 import {ButtonEvent, DynamicButtonProps} from "../components/Button.types";
+import {DynamicWidgetProps} from "../util/types.ts";
 
 const PAGE=PAGEIDS.GPS;
 const PANEL_LIST=['left','m1','m2','m3','right'];
@@ -52,9 +53,9 @@ const widgetCreator=(widget:WidgetProps,weightSum:number):React.ElementType=>{
     const height=weight/weightSum*100;
     const Widget=WidgetFactory.createWidget(widgetProps,{mode:'gps'});
     // eslint-disable-next-line react/display-name
-    return (props:WidgetProps)=><div className={'widgetWeight'} style={{height:height+"%"}}>
-        <Widget {...props}/>
-    </div>
+    return (props:DynamicWidgetProps)=> <div className={'widgetWeight'} style={{height:height+"%"}}>
+            <Widget {...props}/>
+        </div>
 };
 
 const getLayoutPage=(pageNum:number)=>{

@@ -4,8 +4,7 @@ import React, {
     ReactNode,
     SyntheticEvent,
     useCallback,
-    useEffect,
-    useRef,
+    useEffect, useRef,
     useState
 } from 'react';
 import Headline from './Headline';
@@ -128,7 +127,7 @@ export const PageFrame=
 export const PageLeft=
     ({className,title,children,id}:PageLeftProps)=>{
     useStoreState(keys.gui.global.addonViewChanged);
-    const Alarm=useCallback(WidgetFactory.createWidget({name:'Alarm'}),[])
+    const Alarm=WidgetFactory.createWidget({name:'Alarm'})
     const AddOn=addonViewManager.getPageAddon(id);
     return <div className={Helper.concatsp("leftPart","dialogAnchor", className)}
             >

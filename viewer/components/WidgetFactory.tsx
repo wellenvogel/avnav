@@ -29,6 +29,7 @@ import {shallowEqual, shallowEqualArrays} from "shallow-equal";
 import Helper from "../util/helper";
 import {SortablePropsFlags} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
+import {DynamicWidgetProps, RenderWidget} from "../util/types.ts";
 
 interface WidgetDescription extends Properties {
     name?: string;
@@ -238,7 +239,7 @@ const defaultWidgetParameters:Record<string,EditableParameter>={
 }
 
 
-export const getFormatterParameters=(widget:Properties)=>{
+export const getFormatterParameters=(widget:WidgetDescription)=>{
     if (! widget) return;
     let formatter = widget.formatter;
     if (formatter) {
@@ -260,11 +261,11 @@ export const getFormatterParameters=(widget:Properties)=>{
  * all of those must be passed during create (or via the store)
  * @type {{}}
  */
-const allowedDynamicProps={
+const allowedDynamicProps:Required<DynamicWidgetProps>={
     ...SortablePropsFlags,
     mode: true,
     visible: true,
-    onClick: true
+    onClick: ()=>{}
 }
 
 const forbiddenEditables={
@@ -490,7 +491,7 @@ class WidgetFactory{
         }
     }
 
-    createWidget(props:Properties, opt_properties?:Properties) {
+    createWidget(props:WidgetDescription, opt_properties?:Properties):RenderWidget {
         if (!props.name) return;
         const e = this.findWidget(props.name, true);
         if (!e) {
@@ -501,7 +502,7 @@ class WidgetFactory{
         if (editables) {
             filteredProps = filterByEditables(editables, props);
         }
-        const RenderWidget = e.wclass;
+        const WigdetForRender = e.wclass;
         const mergedProps = {...e, ...filteredProps, ...opt_properties};
         mergedProps.className=Helper.concatsp(e?.className,filteredProps?.className,opt_properties?.className);
         //we need a special handling for the store keys as the simple assign above will not merge them
@@ -552,8 +553,8 @@ class WidgetFactory{
         }
         mergedProps.className=Helper.concatsp(mergedProps.className,props.name);
         Object.assign(mergedStoreKeys,fixedStoreKeys);
-        return (wprops:DynamicProps)=><DynamicWidget
-            Widget={RenderWidget}
+        return (wprops:DynamicWidgetProps)=><DynamicWidget
+            Widget={WigdetForRender}
             wprops={{...mergedProps,...Helper.filteredAssign(allowedDynamicProps,wprops) }}
             storeKeys={mergedStoreKeys}
         />
