@@ -288,24 +288,25 @@ export const EditWidgetDialogWithFunc=({widgetItem,pageWithOptions,panelname,opt
                 addMode=opt_options.beginning?ADD_MODES.beginning:ADD_MODES.end;
             }
             LayoutHandler.withTransaction(pageWithOptions,(handler)=> {
-                handler.replaceItem(pageWithOptions, newPanel, index, filterObject(selected), addMode);
+                return handler.replaceItem(pageWithOptions, newPanel, index, filterObject(selected), addMode);
             });
         }}
         removeCallback={widgetItem?()=>{
             LayoutHandler.withTransaction(pageWithOptions,(handler)=> {
-                handler.replaceItem(pageWithOptions, panelname, index);
+                return handler.replaceItem(pageWithOptions, panelname, index);
             });
         }:undefined}
         updateCallback={widgetItem?(changes,newPanel)=>{
             if (newPanel !== panelname){
                 LayoutHandler.withTransaction(pageWithOptions,(handler)=>{
-                    handler.replaceItem(pageWithOptions,panelname,index);
-                    handler.replaceItem(pageWithOptions,newPanel,1,filterObject(changes),ADD_MODES.end);
+                    let rt=handler.replaceItem(pageWithOptions,panelname,index);
+                    rt = rt || handler.replaceItem(pageWithOptions,newPanel,1,filterObject(changes),ADD_MODES.end);
+                    return rt
                 })
             }
             else{
                 LayoutHandler.withTransaction(pageWithOptions,(handler)=>{
-                    handler.replaceItem(pageWithOptions,panelname,index,filterObject(changes));
+                    return handler.replaceItem(pageWithOptions,panelname,index,filterObject(changes));
                 })
             }
         }:undefined}
