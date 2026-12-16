@@ -233,14 +233,6 @@ export default defineConfig(({command, mode}) => {
             format:'es'
         },
         publicDir: false, //command === "serve" ? false : "static",
-        optimizeDeps: {
-            rolldownOptions: {
-                // @ts-expect-error Preserve the existing loader setting during migration.
-                loader: {
-                    ".js": "jsx"
-                }
-            }
-        },
         server: {
             host: devHost,
             port: Number.isNaN(devPort) ? 5173 : devPort,
