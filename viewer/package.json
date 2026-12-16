@@ -96,7 +96,7 @@
     "prismjs": "^1.29.0",
     "PubSub": "^4.0.0",
     "react": "^18.3.1",
-    "react-html-parser": "git+https://github.com/wellenvogel/react-html-parser.git#av-20240619",
+    "react-html-parser": "git+https://github.com/wellenvogel/react-html-parser.git#av-20261216",
     "shallow-equal": "^3.1.0",
     "tinycolor2": "^1.6.0",
     "xml-utils": "^1.10.1",

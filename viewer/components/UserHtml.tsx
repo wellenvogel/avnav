@@ -23,7 +23,7 @@
 
 import React from "react";
 // @ts-ignore
-import ReactHtmlParser,{convertNodeToElement} from 'react-html-parser/dist/react-html-parser.min.js';
+import ReactHtmlParser,{convertNodeToElement} from 'react-html-parser';
 // @ts-ignore
 import base from '../base.ts';
 import {ErrorBoundary} from "./ErrorBoundary";
@@ -50,6 +50,7 @@ const transform=(context:TUSerContext,node:any,index:number):any=>{
                 const evstring=node.attribs[k];
                 if (!context.eventHandler || ! context.eventHandler[evstring]) {
                     base.log("external widget, no event handler for "+evstring);
+                    delete node.attribs[k];
                     continue;
                 }
                 const translated=EVENT_TRANSLATIONS[k];
