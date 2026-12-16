@@ -6,8 +6,7 @@ import widgetList from './WidgetList';
 import {useStore} from '../hoc/Dynamic.tsx';
 import DirectWidget from './DirectWidget';
 import Formatter, {findParamValue} from '../util/formatter';
-// @ts-ignore ExternalWidget is not yet migrated.
-import ExternalWidget from './ExternalWidget.jsx';
+import ExternalWidget from './ExternalWidget';
 import keys from '../util/keys.ts';
 import base from '../base.ts';
 // @ts-ignore CanvasGauges is not yet migrated.

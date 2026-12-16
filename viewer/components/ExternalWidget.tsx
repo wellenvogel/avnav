@@ -4,26 +4,38 @@
 
 import React, {useEffect, useRef, useState} from "react";
 import PropTypes from 'prop-types';
-import ReactHtmlParser from 'react-html-parser/dist/react-html-parser.min.js';
 import base from '../base.ts';
-import {WidgetFrame} from "./WidgetBase";
+import {WidgetFrame, WidgetFrameProps} from "./WidgetBase";
 import Helper from "../util/helper";
 import {ErrorBoundary} from "./ErrorBoundary";
 import {UserHtml} from "./UserHtml";
 import {WidgetProps} from "../util/types";
+import {WidgetContext} from "../api/api.interface";
 
+interface ExternalWidgetContext extends WidgetContext {
+    eventHandler: Record<string,(event:Event)=>void>;
+    triggerResize: ()=>void;
+}
 
-export const ExternalWidget =(props)=>{
-    let [,setUpdateCount]=useState(1);
+export interface ExternalWidgetProps extends WidgetFrameProps, Record<string, any> {
+    renderHtml?: (this:ExternalWidgetContext, props:Record<string, any>, context:ExternalWidgetContext)=>string|null;
+    renderCanvas?: (this:ExternalWidgetContext, canvas:HTMLCanvasElement, props:Record<string, any>, context:ExternalWidgetContext)=>void;
+    initFunction?: (this:ExternalWidgetContext, context:ExternalWidgetContext, props:Record<string, any>)=>void;
+    finalizeFunction?: (this:ExternalWidgetContext, context:ExternalWidgetContext, props:Record<string, any>)=>void;
+    translateFunction?: (props:ExternalWidgetProps)=>Partial<ExternalWidgetProps>;
+}
+
+export const ExternalWidget =(props:ExternalWidgetProps)=>{
+    const [,setUpdateCount]=useState(1);
     const initialCalled=useRef(false);
-    const canvasRef=useRef(null);
+    const canvasRef=useRef<HTMLCanvasElement>(null);
     const resizeSequence=useRef(0);
     const getProps=()=>{
         if (props.translateFunction) return {...props,...props.translateFunction({...props})};
         return props;
     };
-    const userData=useRef( {
-        eventHandler: [],
+    const userData=useRef<ExternalWidgetContext>( {
+        eventHandler: {},
         triggerRedraw: () => {
             setUpdateCount((previousCount)=>previousCount+1)
         },
@@ -52,19 +64,19 @@ export const ExternalWidget =(props)=>{
         }
     })
     
-        let convertedProps=getProps();
-        let innerHtml=null;
-        if (props.renderHtml){
-            try {
-                innerHtml = props.renderHtml.apply(userData.current,[convertedProps,userData.current]);
-            }catch (e){
-                base.log("External Widget: render error "+e);
-                innerHtml="<p>render error </p>";
-            }
-            if (innerHtml == null){
-                return null;
-            }
+    const convertedProps=getProps();
+    let innerHtml:string|null=null;
+    if (props.renderHtml){
+        try {
+            innerHtml = props.renderHtml.apply(userData.current,[convertedProps,userData.current]);
+        }catch (e){
+            base.log("External Widget: render error "+e);
+            innerHtml="<p>render error </p>";
         }
+        if (innerHtml == null){
+            return null;
+        }
+    }
     return (
         <ErrorBoundary fallback={"render error in widget"}>
             <WidgetFrame {...convertedProps} addClass={Helper.concatsp("externalWidget", props.className)}

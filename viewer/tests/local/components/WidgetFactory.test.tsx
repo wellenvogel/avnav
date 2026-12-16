@@ -48,7 +48,7 @@ vi.mock("@/components/DirectWidget", () => ({
 vi.mock("@/components/UndefinedWidget", () => ({
     default: (props) => <div data-testid="undefined">{props.name}</div>
 }));
-vi.mock("@/components/ExternalWidget.jsx", () => ({default: () => null}));
+vi.mock("@/components/ExternalWidget", () => ({default: () => null}));
 vi.mock("@/components/CanvasGauges.jsx", () => ({GaugeRadial: () => null, GaugeLinear: () => null}));
 vi.mock("@/components/MapWidget", () => ({default: () => null}));
 vi.mock("@/components/OverlayDialog", () => ({}));
