@@ -128,3 +128,11 @@ ExternalWidget.editableParameters={
 };
 
 export default ExternalWidget;
+
+/* to ensure that userjs/plugin updates always create new objects
+   this wrapper will be in the widget list for any external widget
+   As this is each a new component it will be distinct for any external widget
+ */
+export const createExternalWidgetWrapper=()=>{
+    return (props:ExternalWidgetProps) => <ExternalWidget {...props}/>
+}

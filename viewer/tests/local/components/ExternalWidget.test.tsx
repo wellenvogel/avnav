@@ -1,7 +1,7 @@
 import React from "react";
 import {cleanup, render, screen} from "@testing-library/react";
 import {afterEach, describe, expect, test, vi} from "vitest";
-import ExternalWidget from "@/components/ExternalWidget";
+import ExternalWidget, {createExternalWidgetWrapper, ExternalWidgetProps} from "@/components/ExternalWidget";
 import type {WidgetFrameProps} from "@/components/WidgetBase";
 import {userEvent} from "@testing-library/user-event";
 
@@ -111,3 +111,46 @@ describe("external widget rendering", () => {
         expect(container.querySelector("[data-testid=widget-frame]")).toBeNull();
     });
 });
+describe("multiple external widgets lifecycle",()=>{
+    test("create 2 wrappers and use the second at rerender - expect new init",async ()=> {
+        const renderHtml1 = vi.fn((_: any, ctx: any) => `hello1 ${ctx.count}`);
+        const init1 = vi.fn((ctx) => {
+            ctx.count = 0
+        });
+        const finalize1 = vi.fn()
+        const description1: ExternalWidgetProps = {
+            name: "html1",
+            renderHtml: renderHtml1,
+            initFunction: init1,
+            finalizeFunction: finalize1,
+        }
+        const renderHtml2 = vi.fn((_: any, ctx: any) => `hello2 ${ctx.count}`);
+        const init2 = vi.fn((ctx) => {
+            ctx.count = 0
+        });
+        const finalize2 = vi.fn()
+        const description2: ExternalWidgetProps = {
+            name: "html2",
+            renderHtml: renderHtml2,
+            initFunction: init2,
+            finalizeFunction: finalize2,
+        }
+        const W1 = createExternalWidgetWrapper();
+        const W2 = createExternalWidgetWrapper();
+        const {container, rerender, unmount} = render(<W1 {...description1}/>)
+        expect(init1).toHaveBeenCalledOnce()
+        expect(renderHtml1).toHaveBeenCalledTimes(1)
+        expect(screen.getByTestId("user-html")).toHaveTextContent("hello1 0")
+        rerender(<W1 {...description1}/>)
+        expect(renderHtml1).toHaveBeenCalledTimes(2)
+        expect(init1).toHaveBeenCalledOnce()
+        expect(screen.getByTestId("user-html")).toHaveTextContent("hello1 0")
+        rerender(<W2 {...description2}/>)
+        expect(renderHtml1).toHaveBeenCalledTimes(2)
+        expect(init1).toHaveBeenCalledOnce()
+        expect(finalize1).toHaveBeenCalledOnce()
+        expect(init2).toHaveBeenCalledOnce()
+        expect(renderHtml2).toHaveBeenCalledTimes(1)
+        expect(screen.getByTestId("user-html")).toHaveTextContent("hello2 0")
+    })
+})
