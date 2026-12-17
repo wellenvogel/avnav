@@ -82,7 +82,7 @@ const setShown=(setName:string,type:string)=>{
 
 
 
-const widgetCreator=(widget:Record<string,any>,mode:string)=>{
+const widgetCreator= (widget: ItemListEntry, mode: string)=>{
     let rt=WidgetFactory.createWidget(widget,{mode:mode,handleVisible:!globalStore.getData(keys.gui.global.layoutEditing)});
     if (widget.name=='CenterDisplay'){
         rt=Dynamic(Visible(rt),{

@@ -39,8 +39,12 @@ import {KeyMappings} from "../util/keyhandler";
 import {PropertyValue} from "../util/keys.types";
 import { DynamicButtonProps} from "../components/Button.types";
 
-
-export type FormatterFunction=(value:any,...args: any[])=>string;
+export type FormatterParams = {
+    parameters?:ParametersWithName[]
+}
+export type FormatterFunction=FormatterParams & {
+    (value: any, ...args: any[]):string;
+}
 export type PredefinedFormatters=
     'formatDateTime'|
     'formatClock' |

@@ -495,7 +495,7 @@ const OverlayContent=(props:OverlayContentProps)=>{
         <ItemList
             className={'mapWidgetContainer widgetContainer'}
             itemCreator={(widget)=>{
-                const widgetConfig=WidgetFactory.findWidget(widget) || {};
+                const widgetConfig=WidgetFactory.findWidget(widget);
                 const key=widget.key;
                 return WidgetFactory.createWidget(widget,
                     {
@@ -504,7 +504,7 @@ const OverlayContent=(props:OverlayContentProps)=>{
                             PAGENAME,
                             {
                                 name: key,
-                                storeKeys: widgetConfig.storeKeys
+                                storeKeys: widgetConfig?.storeKeys
                             },callback),
                         triggerRender: ()=>MapHolder.triggerRender()
                     }

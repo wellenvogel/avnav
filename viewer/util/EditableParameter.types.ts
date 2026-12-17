@@ -22,11 +22,12 @@
  */
 
 import type {ReactNode} from "react";
+import {FormatterWithUnits} from "./formatter.ts";
 
 export type Properties =Record<string,any>;
 export type ScalarValue =string|number|boolean;
 export type Value =ScalarValue|ScalarValue[];
-export type ValueContainer =Value|Record<string,string>;
+export type ValueContainer =Value|Record<string,string>|FormatterWithUnits;
 export type Values =Record<string, ValueContainer>;
 export type Condition=Value|((value:ValueContainer,values:Values)=>boolean);
 export type Conditions =Record<string,Condition>;

@@ -6,6 +6,7 @@ import WidgetFactory, {filterByEditables, getFormatterParameters} from "@/compon
 import {EditableKeyParameter, EditableStringParameter} from "@/util/EditableParameter";
 import type {EditableParameterUI} from "@/components/EditableParameterUI";
 import keys from "@/util/keys.ts";
+import {FormatterFunction, ParametersWithName, WidgetDefinition} from "@/api/api.interface.ts";
 
 
 const mocks = vi.hoisted(() => ({storeOptions: vi.fn(), storeData: {}}));
@@ -48,7 +49,7 @@ vi.mock("@/components/DirectWidget", () => ({
 vi.mock("@/components/UndefinedWidget", () => ({
     default: (props) => <div data-testid="undefined">{props.name}</div>
 }));
-vi.mock("@/components/ExternalWidget", () => ({default: () => null}));
+//vi.mock("@/components/ExternalWidget", () => ({default: () => null}));
 vi.mock("@/components/CanvasGauges.jsx", () => ({GaugeRadial: () => null, GaugeLinear: () => null}));
 vi.mock("@/components/MapWidget", () => ({default: () => null}));
 vi.mock("@/components/OverlayDialog", () => ({}));
@@ -100,68 +101,6 @@ describe("widget factory", () => {
         expect(WidgetFactory.getEditableWidgetParameters("test-speed")).toBe(parameters);
     });
 
-    test("renders formatter parameters and propagates changes as an array", () => {
-        const params = getFormatterParameters({formatter: "formatSpeed"});
-        expect(params.length).toBeGreaterThan(0);
-        const param = WidgetFactory.getEditableWidgetParameters("test-speed")
-            .find((item) => item.name === "formatterParameters") as EditableParameterUI;
-        const onChange = vi.fn();
-        const Render = param.render;
-        const {container} = render(<Render currentValues={{formatter: "formatSpeed", formatterParameters: ["kn", 3]}}
-            onChange={onChange}/>);
-        const number = container.querySelector("input[type=number]");
-        expect(number).not.toBeNull();
-        fireEvent.change(number, {target: {value: "4"}});
-        expect(onChange).toHaveBeenCalledWith({formatterParameters: ["kn", 4]});
-        expect(param.setValue({}, "kn,4")).toEqual({formatterParameters: ["kn", "4"]});
-        expect(param.isChanged({formatterParameters: ["kn", 3]}, {formatterParameters: ["kn", 3]})).toBe(false);
-        expect(param.isChanged({formatterParameters: ["kn", 4]}, {formatterParameters: ["kn", 3]})).toBe(true);
-    });
-
-    test("read-only formatter parameters cannot be changed or reset", () => {
-        const param = WidgetFactory.getEditableWidgetParameters("test-speed")
-            .find((item) => item.name === "formatterParameters").clone({readOnly: true}) as EditableParameterUI;
-        const values = {formatterParameters: ["kn", 3]};
-        expect(param.setValue(values, ["ms", 4])).toEqual({formatterParameters: ["kn", 3]});
-        expect(param.setValue(values, undefined)).toEqual({formatterParameters: ["kn", 3]});
-        expect(param.reset(values)).toEqual({formatterParameters: ["kn", 3]});
-        const onChange = vi.fn();
-        const Render = param.render;
-        const {container, rerender} = render(<Render currentValues={{...values, formatter: "formatSpeed"}} onChange={onChange}/>);
-        expect(container.querySelector("input")).toBeNull();
-        expect(container.querySelector(".paramButtons .DefaultValue")).toBeNull();
-        expect(screen.getByText("kn")).toBeInTheDocument();
-        expect(screen.getByText("3")).toBeInTheDocument();
-        rerender(<Render currentValues={values} onChange={onChange}/>);
-        expect(screen.getByText("kn,3")).toBeInTheDocument();
-        expect(container.querySelector("input")).toBeNull();
-        expect(onChange).not.toHaveBeenCalled();
-    });
-
-    test("retains a formatter child parameter's own read-only setting", () => {
-        const formatterName = "test-readonly-child";
-        const formatter = Object.assign((value:unknown) => String(value), {
-            parameters: [
-                {name: "locked", type: "STRING", readOnly: true},
-                {name: "editable", type: "STRING"}
-            ]
-        });
-        try {
-            WidgetFactory.registerFormatter(formatterName, formatter);
-            const param = WidgetFactory.getEditableWidgetParameters("test-speed")
-                .find((item) => item.name === "formatterParameters");
-            const Render = param.render;
-            const onChange = vi.fn();
-            render(<Render currentValues={{formatter: formatterName, formatterParameters: ["fixed", "open"]}}
-                onChange={onChange}/>);
-            expect(screen.getByText("fixed")).toBeInTheDocument();
-            fireEvent.change(screen.getByDisplayValue("open"), {target: {value: "changed"}});
-            expect(onChange).toHaveBeenCalledWith({formatterParameters: ["fixed", "changed"]});
-        } finally {
-            WidgetFactory.deregisterFormatter(formatterName);
-        }
-    });
-
     test("filters reserved properties returned by update functions", () => {
         const Widget = WidgetFactory.createWidget({name: "test-default"}, {
             updateFunction: () => ({name: "changed", nightMode: false, editing: false, value: 5})
@@ -189,6 +128,135 @@ describe("widget factory", () => {
             WidgetFactory.deregisterWidget(widgetName);
             WidgetFactory.deregisterFormatter(formatterName);
         }
+    });
+});
+
+describe("formatter parameter editor", () => {
+    const getParameter = () => WidgetFactory.getEditableWidgetParameters("test-speed")
+        .find((item) => item.name === "formatterParameters") as EditableParameterUI;
+
+    describe("formatter definitions", () => {
+        test("renders editable fields for a named formatter and emits updates as an array", () => {
+            const parameters = getFormatterParameters({formatter: "formatSpeed"});
+            expect(parameters.map((parameter) => parameter.name)).toEqual(["unit", "numDigits", "prefixZero"]);
+
+            const param = getParameter();
+            const onChange = vi.fn();
+            const Render = param.render;
+            const {container} = render(<Render
+                currentValues={{formatter: "formatSpeed", formatterParameters: ["kn", 3, false]}}
+                onChange={onChange}
+            />);
+
+            const number = container.querySelector("input[type=number]");
+            expect(number).not.toBeNull();
+            fireEvent.change(number, {target: {value: "4"}});
+            expect(onChange).toHaveBeenCalledWith({formatterParameters: ["kn", 4, false]});
+        });
+
+        test("uses parameters attached to a formatter function", () => {
+            const parameters:ParametersWithName[]=[
+                {name: "suffix", type: "STRING"},
+                {name: "precision", type: "NUMBER"}
+            ]
+            const formatter:FormatterFunction = Object.assign((value: unknown) => String(value), {
+                parameters: parameters
+            });
+            expect(getFormatterParameters({formatter}).map((parameter) => parameter.name))
+                .toEqual(["suffix", "precision"]);
+
+            const param = getParameter();
+            const onChange = vi.fn();
+            const Render = param.render;
+            const {container} = render(<Render
+                currentValues={{formatter, formatterParameters: ["kn", 3]}}
+                onChange={onChange}
+            />);
+            fireEvent.change(container.querySelector("input[type=number]"), {target: {value: "4"}});
+            expect(onChange).toHaveBeenCalledWith({formatterParameters: ["kn", 4]});
+        });
+
+        test("normalizes comma-separated values and detects changes", () => {
+            const param = getParameter();
+            expect(param.setValue({}, "kn,4")).toEqual({formatterParameters: ["kn", "4"]});
+            expect(param.isChanged({formatterParameters: ["kn", 3]}, {formatterParameters: ["kn", 3]})).toBe(false);
+            expect(param.isChanged({formatterParameters: ["kn", 4]}, {formatterParameters: ["kn", 3]})).toBe(true);
+        });
+    });
+
+    describe("read-only parameters", () => {
+        test("does not allow values to be set or reset", () => {
+            const param = getParameter().clone({readOnly: true}) as EditableParameterUI;
+            const values = {formatterParameters: ["kn", 3]};
+
+            expect(param.setValue(values, ["ms", 4])).toEqual({formatterParameters: ["kn", 3]});
+            expect(param.setValue(values, undefined)).toEqual({formatterParameters: ["kn", 3]});
+            expect(param.reset(values)).toEqual({formatterParameters: ["kn", 3]});
+        });
+
+        test("renders formatter fields without editable controls or change callbacks", () => {
+            const param = getParameter().clone({readOnly: true}) as EditableParameterUI;
+            const onChange = vi.fn();
+            const Render = param.render;
+            const {container} = render(<Render
+                currentValues={{formatter: "formatSpeed", formatterParameters: ["kn", 3, false]}}
+                onChange={onChange}
+            />);
+
+            expect(container.querySelector("input")).toBeNull();
+            expect(container.querySelector(".paramButtons .DefaultValue")).toBeNull();
+            expect(screen.getByText("kn")).toBeInTheDocument();
+            expect(screen.getByText("3")).toBeInTheDocument();
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
+        test("retains a formatter child's own read-only setting", () => {
+            const parameters:ParametersWithName[]=[
+                {name: "locked", type: "STRING", readOnly: true},
+                {name: "editable", type: "STRING"}
+            ]
+            const formatter:FormatterFunction = Object.assign((value: unknown) => String(value), {
+                parameters:parameters
+            });
+            const param = getParameter();
+            const Render = param.render;
+            const onChange = vi.fn();
+
+            render(<Render currentValues={{formatter, formatterParameters: ["fixed", "open"]}}
+                onChange={onChange}/>);
+            expect(screen.getByText("fixed")).toBeInTheDocument();
+            expect(screen.queryByDisplayValue("fixed")).not.toBeInTheDocument();
+            fireEvent.change(screen.getByDisplayValue("open"), {target: {value: "changed"}});
+            expect(onChange).toHaveBeenCalledWith({formatterParameters: ["fixed", "changed"]});
+        });
+
+        test("shows comma-separated read-only values when no formatter is selected", () => {
+            const param = getParameter().clone({readOnly: true}) as EditableParameterUI;
+            const values = {formatterParameters: ["kn", 3]};
+            const onChange = vi.fn();
+            const Render = param.render;
+            const {container, rerender} = render(<Render
+                currentValues={{...values, formatter: "formatSpeed"}}
+                onChange={onChange}
+            />);
+            rerender(<Render currentValues={values} onChange={onChange}/>);
+            expect(screen.getByText("kn,3")).toBeInTheDocument();
+            expect(container.querySelector("input")).toBeNull();
+            expect(onChange).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("validation", () => {
+        test("reports invalid formatter child values", () => {
+            const param = getParameter();
+            const validValues = {formatter: "formatSpeed", formatterParameters: ["kn", 3, false]};
+            const invalidValues = {formatter: "formatSpeed", formatterParameters: ["kn", "not-a-number", false]};
+
+            expect(param.hasError(validValues)).toBe(false);
+            expect(param.hasError(invalidValues)).toBe(true);
+            expect(() => param.setValue(validValues, invalidValues.formatterParameters, true))
+                .toThrow("invalid value");
+        });
     });
 });
 
@@ -244,7 +312,6 @@ describe("widget component lifecycle", () => {
             createSpy.mockReset()
         })
         const {container, rerender} = render(<DynamicList addParam={{mode:'test'}} factory={WidgetFactory.createWidget} items={wlist1}/>)
-        //screen.debug()
         let stateWidget=container.querySelector('.stateWidget')
         expect(stateWidget).not.toBeNull()
         expect(stateWidget.getAttribute('data-state')).toEqual("0")
@@ -259,7 +326,6 @@ describe("widget component lifecycle", () => {
         stateWidget=container.querySelector('.stateWidget')
         expect(stateWidget).not.toBeNull()
         expect(stateWidget.getAttribute('data-state')).toEqual("1")
-        //screen.debug()
 
     })
     test("change parameters for a widget and expect it to be recreated when the key changes",async ()=>{
@@ -279,7 +345,6 @@ describe("widget component lifecycle", () => {
             keyFunction={(idx:number,item:T) => `${idx}${item.caption||""}`}
         />
         const {container, rerender} = render(<List items={wlist1}/>)
-        //screen.debug()
         let stateWidget=container.querySelector('.stateWidget')
         expect(stateWidget).not.toBeNull()
         expect(stateWidget.getAttribute('data-state')).toEqual("0")
@@ -296,7 +361,55 @@ describe("widget component lifecycle", () => {
         expect(stateWidget).not.toBeNull()
         expect(stateWidget.getAttribute('data-caption')).toEqual("test state updated")
         expect(stateWidget.getAttribute('data-state')).toEqual("0")
-        //screen.debug()
+
+    })
+    test("expect a re-registered widget to be handled as a new instance",async ()=>{
+        const createSpy=vi.spyOn(WidgetFactory,'createWidget');
+        onTestFinished(()=>{
+            createSpy.mockReset()
+        })
+
+        const testWidget:WidgetDefinition={
+            name:'lifecycle',
+            caption:'lt1',
+            renderHtml:vi.fn(()=>"text1"),
+            initFunction:vi.fn()
+        }
+        const testWidget2:WidgetDefinition={
+            name:'lifecycle',
+            caption:'lt2',
+            renderHtml:vi.fn(()=>"text2"),
+            initFunction:vi.fn()
+        }
+        WidgetFactory.registerWidget(testWidget)
+        const list1=[
+            {
+                name:"lifecycle",
+            }
+        ]
+        //the keyFunction changes the key whenever important parameters are changing - here the caption
+        const List=<T extends TWidgetBase> ({items}:{items:T[]}) => <DynamicList
+            factory={WidgetFactory.createWidget}
+            className={"testlist"} items={items}
+            keyFunction={(idx:number,item:T) => `${idx}`}
+        />
+        const {container, rerender} = render(<List items={list1}/>)
+        expect(screen.getByText("text1")).toBeInTheDocument()
+        expect(testWidget.initFunction).toHaveBeenCalledOnce()
+        expect(testWidget.renderHtml).toHaveBeenCalledOnce()
+        rerender(<List items={list1}/>)
+        expect(screen.getByText("text1")).toBeInTheDocument()
+        expect(container.querySelector('.widget.lifecycle')).not.toBeNull()
+        expect(testWidget.initFunction).toHaveBeenCalledOnce()
+        expect(testWidget.renderHtml).toHaveBeenCalledTimes(2)
+        //now deregister and re-register
+        WidgetFactory.deregisterWidget(testWidget.name)
+        WidgetFactory.registerWidget(testWidget2)
+        rerender(<List items={list1}/>)
+        expect(screen.getByText("text2")).toBeInTheDocument()
+        expect(testWidget2.initFunction).toHaveBeenCalledOnce()
+        expect(testWidget2.renderHtml).toHaveBeenCalledOnce()
+
     })
 })
 
@@ -356,7 +469,7 @@ describe("Playground",()=>{
     ]
     test("dynlist1",async ()=>{
         const {container, rerender} = render(<DynamicList factory={factory} items={list1}/>)
-        screen.debug()
+        //screen.debug()
         expect(screen.queryByText("d1")).toBeInTheDocument()
         expect(screen.queryByText("s1")).toBeInTheDocument()
         expect(screen.queryByText("i1")).toBeInTheDocument()
@@ -364,6 +477,6 @@ describe("Playground",()=>{
         expect(ti).toBeInTheDocument()
         ti.click()
         rerender(<DynamicList factory={factory} items={list1}/>)
-        screen.debug()
+        //screen.debug()
     })
 })

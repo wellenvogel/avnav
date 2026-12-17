@@ -32,7 +32,7 @@ import {
     UserApp,
     UserButton,
     UserButtonBase,
-    UserMapLayerCallback
+    UserMapLayerCallback, WidgetDefinition
 } from '../api/api.interface';
 import React from "react";
 import ReactDOM from "react-dom";
@@ -49,7 +49,7 @@ export class ApiImpl implements ApiIntf {
         base.log("API: " + text);
     }
 
-    registerWidget(description: Record<string,any>, opt_editableParameters?:Record<string,any>): void {
+    registerWidget(description: WidgetDefinition, opt_editableParameters?:Record<string,any>): void {
         WidgetFactory.registerWidget(description, opt_editableParameters);
     }
 

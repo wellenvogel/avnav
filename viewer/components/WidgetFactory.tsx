@@ -5,8 +5,8 @@ import assign from "object-assign";
 import widgetList from './WidgetList';
 import {useStore} from '../hoc/Dynamic.tsx';
 import DirectWidget from './DirectWidget';
-import Formatter, {findParamValue} from '../util/formatter';
-import ExternalWidget from './ExternalWidget';
+import Formatter, {findParamValue, FormatterWithUnits} from '../util/formatter';
+import {createExternalWidgetWrapper} from './ExternalWidget';
 import keys from '../util/keys.ts';
 import base from '../base.ts';
 // @ts-ignore CanvasGauges is not yet migrated.
@@ -20,8 +20,8 @@ import editableParameterFactory, {
     EditableStringParameter
 } from "../util/EditableParameter";
 import editableParameterUI, {EditableParameterListUI, EditableParameterUI, getCommonParam} from "./EditableParameterUI";
-import {Properties, ScalarValue, Values} from "../util/EditableParameter.types";
-import {FormatterFunction, StoreKeys} from "../api/api.interface";
+import {Properties, ScalarValue, ValueContainer, Values} from "../util/EditableParameter.types";
+import {StoreKeys, WidgetDefinition,FormatterFunction} from "../api/api.interface";
 import {DynamicProps} from "../hoc/Dynamic";
 import {Input, InputReadOnly} from "./Inputs";
 import {shallowEqual, shallowEqualArrays} from "shallow-equal";
@@ -30,19 +30,12 @@ import {SortablePropsFlags} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
 import {DynamicWidgetProps, RenderWidget} from "../util/types.ts";
 
-interface WidgetDescription extends Properties {
-    name?: string;
-    caption?: string;
-    storeKeys?: StoreKeys;
-    editableParameters?: Record<string, boolean|Properties|EditableParameter>;
+interface WidgetDescription extends WidgetDefinition,Record<string,any> {
+    className?:string,
+    [key:string]:any
 }
 
-type WidgetReference = string|WidgetDescription;
-type FormatterWithMetadata = FormatterFunction & {
-    parameters?: (Properties & {name:string})[];
-    unitFromParameters?: (values:ScalarValue[])=>string;
-};
-const formatters:Record<string,FormatterWithMetadata>=Formatter;
+type WidgetReference = string|Partial<WidgetDescription>;
 
 export const filterByEditables=(editableParameters:EditableParameter[],values:Values)=>{
     const rt:Values={};
@@ -151,7 +144,7 @@ class FormatterParameterUI extends EditableParameter {
             return parameter;
 
         }
-        if (! definedParameter) {
+        if (!definedParameter || definedParameter.length === 0) {
             if (common.value instanceof Array) common.value=common.value.join(',');
             else if (common.value == undefined) common.value="";
             if (this.readOnly) {
@@ -237,22 +230,28 @@ const defaultWidgetParameters:Record<string,EditableParameter>={
         }})
 }
 
-
-export const getFormatterParameters=(widget:WidgetDescription)=>{
-    if (! widget) return;
-    let formatter = widget.formatter;
-    if (formatter) {
-        if (typeof (formatter) !== 'function') {
-            formatter = formatters[formatter];
-        }
-        if (formatter && Array.isArray(formatter.parameters)) {
-            const rt=[];
-            for (const p of formatter.parameters){
-                rt.push(editableParameterFactory.createParameterFromPlain(p));
-            }
-            return rt;
-        }
+const getFormatterFunction=(value:FormatterWithUnits|ValueContainer|null)=>{
+    let formatterFunction:FormatterWithUnits;
+    if (typeof (value) === 'function') {
+        formatterFunction = value;
     }
+    else{
+        formatterFunction = Formatter[value as string];
+    }
+    return formatterFunction;
+}
+
+export const getFormatterParameters = (widget: Values|Record<string,any>) => {
+    const formatterFunction: FormatterWithUnits = getFormatterFunction(widget?.formatter);
+    if (!formatterFunction) return []
+    if (Array.isArray(formatterFunction.parameters)) {
+        const rt = [];
+        for (const p of formatterFunction.parameters) {
+            rt.push(editableParameterFactory.createParameterFromPlain(p));
+        }
+        return rt;
+    }
+    return []
 }
 /**
  * the properties we allow to pass to the widget on render
@@ -305,13 +304,16 @@ const DynamicWidget=({Widget,wprops,storeKeys}:{Widget:React.ElementType,wprops:
     return <Widget {...forward}/>
 }
 
+function isCompleteWidgetDefinition(def:Partial<WidgetDefinition>): def is WidgetDefinition{
+    return typeof def.name === 'string'
+}
+
 class WidgetFactory{
-    formatter: Record<string,FormatterWithMetadata>;
     widgetDefinitions: WidgetDescription[];
     editableParametersCache: Record<string,EditableParameterUI[]>;
+    private registeredFormatters:Record<string,boolean>;
     constructor(){
         this.createWidget=this.createWidget.bind(this);
-        this.formatter=formatters;
         this.widgetDefinitions=[];
         //create a copy of the widget list for adding/removing
         for (let k=0;k<widgetList.length;k++){
@@ -319,6 +321,7 @@ class WidgetFactory{
         }
         this.getAvailableWidgets=this.getAvailableWidgets.bind(this);
         this.editableParametersCache={};
+        this.registeredFormatters={};
     }
     /**
      * find a complete widget description
@@ -331,7 +334,7 @@ class WidgetFactory{
         let e=this.findWidgetDefinition(widget);
         if ( !e ){
             if (! opt_fallback) return;
-            e= {wclass: UndefinedWidget};
+            e= {wclass: UndefinedWidget,name:null};
             if (typeof(widget)!=='object'){
                 e.name=widget;
             }
@@ -479,25 +482,31 @@ class WidgetFactory{
         else{
             if (replace) throw new Error("findWidgetdefinition needs object for replace");
         }
+        if (! search) return;
         for (let i=0;i<this.widgetDefinitions.length;i++) {
             const e = this.widgetDefinitions[i];
             if ((e.name !== undefined && e.name == search ) || (e.caption == search)) {
                 if (replace && typeof widget !== 'string'){
-                    this.widgetDefinitions[i]=widget;
+                    if (isCompleteWidgetDefinition(widget)) {
+                        this.widgetDefinitions[i] = widget;
+                    }
+                    else{
+                        throw new Error("findWidgetDefinition missing name for replace");
+                    }
                 }
                 return e;
             }
         }
     }
 
-    createWidget(props:WidgetDescription, opt_properties?:Properties):RenderWidget {
+    createWidget(props:Partial<WidgetDescription>, opt_properties?:Properties):RenderWidget {
         if (!props.name) return;
         const e = this.findWidget(props.name, true);
         if (!e) {
             return;
         }
         const editables = this.getEditableWidgetParameters(e);
-        let filteredProps = props;
+        let filteredProps:Partial<WidgetDescription> = props;
         if (editables) {
             filteredProps = filterByEditables(editables, props);
         }
@@ -514,13 +523,11 @@ class WidgetFactory{
         delete mergedProps.storeKeys;
         if (mergedProps.key === undefined) mergedProps.key = props.name;
         if (mergedProps.formatter) {
-            let ff = mergedProps.formatter;
-            if (typeof mergedProps.formatter === 'string') {
-                ff = this.formatter[mergedProps.formatter];
-                if (typeof ff !== 'function') {
+            let ff = getFormatterFunction(mergedProps.formatter);
+
+            if (typeof ff !== 'function') {
                     //return a string indicating a missing formatter
                     ff = () => '?#?#';
-                }
             }
             let param = mergedProps.formatterParameters;
             if (typeof (param) === 'string') {
@@ -546,7 +553,7 @@ class WidgetFactory{
                 }
             }
             mergedProps.formatter =  (v:unknown)=> {
-                return ff.apply(this.formatter, [v].concat(param));
+                return ff.apply(Formatter, [v].concat(param));
             }
 
         }
@@ -629,11 +636,11 @@ class WidgetFactory{
     getWidgetFromTypeName(typeName:string){
         switch(typeName){
             case 'radialGauge':
-                return GaugeRadial;
+                return (props:any)=> <GaugeRadial {...props}/>
             case 'linearGauge':
-                return GaugeLinear
+                return (props:any)=><GaugeLinear {...props}/>
             case 'map':
-                return MapWidget;
+                return (props:any)=><MapWidget {...props}/>;
         }
     }
     registerWidget(description:WidgetDescription,opt_editableParameters?:Record<string,boolean|Properties>){
@@ -667,7 +674,7 @@ class WidgetFactory{
                 if (internalDescription.renderCanvas && typeof(internalDescription.renderCanvas) !== 'function') {
                     throw new Error("renderCanvas must be a function");
                 }
-                internalDescription.wclass = ExternalWidget;
+                internalDescription.wclass = createExternalWidgetWrapper();
             }
             else {
                 if (!internalDescription.formatter) {
@@ -699,19 +706,24 @@ class WidgetFactory{
 
         return this.addWidget(internalDescription);
     }
-    registerFormatter(name:string,formatterFunction:FormatterWithMetadata){
+    registerFormatter(name:string,formatterFunction:FormatterFunction){
         if (! name) throw new Error("registerFormatter: missing parameter name");
         if (! formatterFunction || (typeof(formatterFunction) !== 'function')){
             throw new Error("registerFormatter("+name+"): missing or invalid formatterFunction");
         }
-        if (formatters[name]){
+        if (Formatter[name]){
             throw new Error("registerFormatter("+name+"): formatter already exists");
         }
-        formatters[name]=formatterFunction;
+        Formatter[name]=formatterFunction;
+        this.registeredFormatters[name]=true;
         return name;
     }
     deregisterFormatter(name:string){
-        delete formatters[name];
+        if (! this.registeredFormatters[name]){
+            throw new Error(`formatter ${name} has not been registered`)
+        }
+        delete this.registeredFormatters[name];
+        delete Formatter[name];
     }
 
 }

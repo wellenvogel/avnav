@@ -2,7 +2,7 @@
  * Created by andreas on 04.05.14.
  */
 
-import {ParametersWithName} from "../api/api.interface";
+import {ParametersWithName,FormatterFunction} from "../api/api.interface";
 import {degrees, NM, to180, to360, unitToFactor} from "../nav/navHelper";
 import {stringEnumValues} from "../api/tshelper";
 
@@ -96,11 +96,10 @@ export interface LonLatPoint{
  * @param {Point} lonlat
  * @returns {string}
  */
-export interface FormatterBase{
-    parameters?:ParametersWithName[]
+export interface FormatterWithUnits extends FormatterFunction{
     unitFromParameters?:(paramValues:any[])=>string;
 }
-export type TFormatLonLats = FormatterBase & {
+export type TFormatLonLats = FormatterWithUnits & {
     (lonlat:LonLatPoint,format?:CoordinateFormat,hemFirst?:boolean,breakRow?:boolean):string
 }
 const formatLonLats:TFormatLonLats=function(lonlat:LonLatPoint,format:CoordinateFormat='DDM',hemFirst:boolean=false,breakRow:boolean=false):string{
@@ -135,7 +134,7 @@ formatLonLats.parameters=[
  * @param prefixZero if set - use 0 instead of space to fill the fixed digits
  * @returns {string}
  */
-export type TFormatDecimal=FormatterBase & {
+export type TFormatDecimal=FormatterWithUnits & {
     (number:number|string,fix?:number,fract?:number,addSpace?:boolean,prefixZero?:boolean):string
 }
 const formatDecimal:TFormatDecimal=function(number:number|string,fix?:number,fract?:number,addSpace?:boolean,prefixZero?:boolean){
@@ -158,7 +157,7 @@ const decimalFormatterParameters:ParametersWithName[]=[
     {name:'prefixZero',type:'BOOLEAN',description:'add leading zeroes'}
 ];
 formatDecimal.parameters=decimalFormatterParameters;
-export type TFormatDecimalOpt= FormatterBase & {
+export type TFormatDecimalOpt= FormatterWithUnits & {
     (number:number|string,fix:number,fract:number,addSpace?:boolean,prefixZero?:boolean):string;
 }
 const formatDecimalOpt:TFormatDecimalOpt=function(number:number|string,fix:number,fract:number,addSpace?:boolean,prefixZero?:boolean):string{
@@ -190,7 +189,7 @@ function clamp(a:number,x:number,b:number) {
  * @param leadingZeroes = use leading zeroes instead of spaces
  * returns string with at least digits (+1 if digits<0) (+1 if maxFrac!=0) characters
  */
-export type TFormatFloat = FormatterBase &{
+export type TFormatFloat = FormatterWithUnits &{
     (number:number,digits:number,maxPlaces?:number,leadingZeroes?:boolean):string;
 }
 const formatFloat:TFormatFloat=function(number, digits, maxFrac, leadingZeroes=false) {
@@ -235,7 +234,7 @@ enum TDEPTH_UNITS {
     FT='ft',
     YD='yd'
 }
-type TFormatDistance=FormatterBase &{
+type TFormatDistance=FormatterWithUnits &{
     (distance:number,opt_unit?:TDEPTH_UNITS,opt_fixed?:number,opt_fillRight?:boolean,opt_prefixZero?:boolean):string
 }
 const formatDistance:TFormatDistance=function(distance,opt_unit,opt_fixed,opt_fillRight,opt_prefixZero){
@@ -292,7 +291,7 @@ export enum TSPEED_UNITS{
     KMH='kmh',
     BFT='bft'
 }
-export type TFormatSpeed=FormatterBase &{
+export type TFormatSpeed=FormatterWithUnits &{
     (speed:number,opt_unit?:TSPEED_UNITS,opt_numdigits?:number,opt_zeros?:boolean):string
 }
 const formatSpeed:TFormatSpeed=function(speed,opt_unit,opt_numdigits,opt_zeros){
@@ -339,7 +338,7 @@ formatSpeed.unitFromParameters=(paramValues:any[]):string=>{
     if (uv == TSPEED_UNITS.BFT) return 'bft';
 }
 
-export type TFormatDirection=FormatterBase &{
+export type TFormatDirection=FormatterWithUnits &{
     (dir:number,opt_rad?:boolean,opt_180?:boolean,opt_lz?:boolean):string
 }
 const formatDirection:TFormatDirection=function(dir,opt_rad,opt_180,opt_lz){
@@ -353,7 +352,7 @@ formatDirection.parameters=[
     {name:'range180',type:'BOOLEAN',default:false},
     {name:'leadingZero',type:'BOOLEAN',default: false,description:'show leading zeroes (012)'}
 ];
-export type TFormatDirection360 = FormatterBase &{
+export type TFormatDirection360 = FormatterWithUnits &{
     (dir:number,opt_lz?:boolean):string
 }
 const formatDirection360=function(dir:number,opt_lz?:boolean):string{
@@ -368,7 +367,7 @@ formatDirection360.parameters=[
  * @param {Date} curDate
  * @returns {string}
  */
-export type TFormatTime=FormatterBase &{
+export type TFormatTime=FormatterWithUnits &{
     (curDate:Date):string
 }
 const timeDefault=padDef(2)+":"+padDef(2)+":"+padDef(2);
@@ -419,7 +418,7 @@ const formatDate:TFormatTime=function(curDate){
 };
 formatDate.parameters=[];
 
-export type TFormatTimeDiff=FormatterBase &{
+export type TFormatTimeDiff=FormatterWithUnits &{
     (tdiff:number):string;  //tdiff in seconds
 }
 const formatTimeDiff:TFormatTimeDiff=function (tdiff:number):string{
@@ -432,7 +431,7 @@ const formatTimeDiff:TFormatTimeDiff=function (tdiff:number):string{
     const sec=Math.floor((tdiff-3600*hrs-60*min));
     return formatDecimal(hrs,2,0,false,true)+":"+formatDecimal(min,2,0,false,true)+":"+formatDecimal(sec,2,0,false,true);
 }
-export type TFormatString = FormatterBase &{
+export type TFormatString = FormatterWithUnits &{
     (data:string):string
 }
 const formatString:TFormatString=function(data){
@@ -444,7 +443,7 @@ export enum TPressure{
     HPA='hpa',
     BAR='bar'
 }
-export type TFormatPressure=FormatterBase & {
+export type TFormatPressure=FormatterWithUnits & {
     (data:number,opt_unit?:TPressure):string
 }
 const formatPressure:TFormatPressure=function(data,opt_unit){
@@ -468,7 +467,7 @@ export enum TTempUnit{
     K='kelvin',
     F='fahrenheit'
 }
-export type TFormatTemperature=FormatterBase &{
+export type TFormatTemperature=FormatterWithUnits &{
     (data:number,opt_unit?:TTempUnit,fract?:number):string
 }
 const KELVIN=273.15;
@@ -522,4 +521,4 @@ export default {
     skTemperature,
     skPressure,
     formatTimeDiff
-};
+} as Record<string, FormatterWithUnits>;

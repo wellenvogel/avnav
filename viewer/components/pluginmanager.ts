@@ -50,7 +50,7 @@ import {
     UserApp,
     UserButton,
     UserButtonBase,
-    UserMapLayerCallback
+    UserMapLayerCallback, WidgetDefinition
 } from "../api/api.interface";
 import addons from "../util/Addons";
 // @ts-ignore
@@ -83,7 +83,7 @@ class PluginApi extends ApiV2 {
         return this.#impl.getPluginName();
     }
 
-    override registerWidget(description:Record<string, any>,
+    override registerWidget(description:WidgetDefinition,
                             opt_editableParameters?:Record<string,any>) {
         this.#impl.registerWidget(description, opt_editableParameters);
     }
@@ -260,7 +260,7 @@ class Plugin extends ApiV2{
         return timestamp !== this.moduleTs;
     }
 
-    override registerWidget(description:Record<string, any>,
+    override registerWidget(description:WidgetDefinition,
                             opt_editableParameters?:Record<string, any>):void {
         if (this.disabled) throw new Error("disabled");
         const name=widgetFactory.registerWidget(description, opt_editableParameters);
