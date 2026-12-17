@@ -150,7 +150,7 @@ const DefaultSortContext:SortContextImplProps={
 }
 const SortContextImpl=createContext(DefaultSortContext);
 
-export const SortablePropsFlags:SortableProps={
+export const SortablePropsFlags:Required<SortableProps>={
     dragId: 1
 }
 

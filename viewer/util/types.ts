@@ -61,5 +61,5 @@ export const WidgetProps: Record<keyof IWidgetProps, any> = {
 }
 
 export interface SortableProps {
-    dragId: number
+    dragId?: number
 }

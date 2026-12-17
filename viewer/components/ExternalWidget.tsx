@@ -2,73 +2,104 @@
  * Created by andreas on 23.02.16.
  */
 
-import React, {useEffect, useRef, useState} from "react";
-import PropTypes from 'prop-types';
+import React, {useEffect, useRef, useState, useSyncExternalStore} from "react";
 import base from '../base.ts';
 import {WidgetFrame, WidgetFrameProps} from "./WidgetBase";
 import Helper from "../util/helper";
 import {ErrorBoundary} from "./ErrorBoundary";
 import {UserHtml} from "./UserHtml";
-import {WidgetProps} from "../util/types";
 import {WidgetContext} from "../api/api.interface";
 
-interface ExternalWidgetContext extends WidgetContext {
-    eventHandler: Record<string,(event:Event)=>void>;
-    triggerResize: ()=>void;
+interface ExternalStore<T>{
+    getSnapshot: () => T | null;
+    getServerSnapshot: () => null;
+    subscribe: (onStoreChange: () => void) => () => void;
+}
+function createExternalContext<T>(
+    setup:()=>T,
+    teardown:(instance:T)=>void,
+):ExternalStore<T>{
+    let current:T|null=null;
+    return {
+        getServerSnapshot(): null {
+            return null;
+        },
+        getSnapshot(): T | null {
+            return current;
+        },
+        subscribe(onStoreChange: () => void): () => void {
+            current=setup()
+            onStoreChange()
+            return ()=>{
+                if (current != null){
+                    teardown(current)
+                    current=null
+                }
+            }
+        }
+
+    }
 }
 
 export interface ExternalWidgetProps extends WidgetFrameProps, Record<string, any> {
-    renderHtml?: (this:ExternalWidgetContext, props:Record<string, any>, context:ExternalWidgetContext)=>string|null;
-    renderCanvas?: (this:ExternalWidgetContext, canvas:HTMLCanvasElement, props:Record<string, any>, context:ExternalWidgetContext)=>void;
-    initFunction?: (this:ExternalWidgetContext, context:ExternalWidgetContext, props:Record<string, any>)=>void;
-    finalizeFunction?: (this:ExternalWidgetContext, context:ExternalWidgetContext, props:Record<string, any>)=>void;
+    renderHtml?: (this:WidgetContext, props:Record<string, any>, context:WidgetContext)=>string|null;
+    renderCanvas?: (this:WidgetContext, canvas:HTMLCanvasElement, props:Record<string, any>, context:WidgetContext)=>void;
+    initFunction?: (this:WidgetContext, context:WidgetContext, props:Record<string, any>)=>void;
+    finalizeFunction?: (this:WidgetContext, context:WidgetContext, props:Record<string, any>)=>void;
     translateFunction?: (props:ExternalWidgetProps)=>Partial<ExternalWidgetProps>;
 }
-
+const getProps=(props:ExternalWidgetProps)=>{
+    if (props.translateFunction) return {...props,...props.translateFunction({...props})};
+    return props;
+};
 export const ExternalWidget =(props:ExternalWidgetProps)=>{
     const [,setUpdateCount]=useState(1);
-    const initialCalled=useRef(false);
-    const canvasRef=useRef<HTMLCanvasElement>(null);
-    const resizeSequence=useRef(0);
-    const getProps=()=>{
-        if (props.translateFunction) return {...props,...props.translateFunction({...props})};
-        return props;
-    };
-    const userData=useRef<ExternalWidgetContext>( {
-        eventHandler: {},
-        triggerRedraw: () => {
-            setUpdateCount((previousCount)=>previousCount+1)
-        },
-        triggerResize: ()=>{
-            resizeSequence.current++;
-            setUpdateCount((previousCount)=>previousCount+1)
-        }
-    });
-    if (! initialCalled.current && typeof (props.initFunction) === 'function') {
-        initialCalled.current=true;
-        props.initFunction.call(userData.current, userData.current, getProps());
-    }
-    //called once after mount/after unmount
-    useEffect(() => {
-        return ()=>{
-            if (initialCalled.current &&  typeof(props.finalizeFunction) === 'function'){
-                props.finalizeFunction.call(userData.current,userData.current,getProps());
+    const [resizeSequence,setResizeSequence]=useState(0);
+    const [userData]=useState(()=>
+        createExternalContext<WidgetContext>(
+            //setup called on subscribe
+            ()=>{
+                const userData: WidgetContext = {
+                    eventHandler: {},
+                    triggerRedraw: () => {
+                        setUpdateCount((previousCount) => previousCount + 1)
+                    },
+                    triggerResize: () => {
+                        setResizeSequence(prevCount => prevCount + 1);
+                        setUpdateCount((previousCount) => previousCount + 1)
+                    }
+                }
+                if (typeof (props.initFunction) === 'function') {
+                    props.initFunction.call(userData, userData, getProps(props));
+                }
+                return userData
+            },
+            //teardown called on unsubsribe
+            (instance)=>{
+                if (typeof(props.finalizeFunction) === 'function'){
+                    props.finalizeFunction.call(instance,instance,getProps(props));
+                }
             }
-            initialCalled.current=false;
-        }
-    }, []);
+        )
+    );
+    const canvasRef=useRef<HTMLCanvasElement>(null);
+    const resource = useSyncExternalStore(
+        userData.subscribe,
+        userData.getSnapshot,
+        userData.getServerSnapshot
+    );
     //called after every render
     useEffect(()=>{
         if (canvasRef.current && props.renderCanvas){
-            props.renderCanvas.apply(userData.current,[canvasRef.current,getProps(),userData.current]);
+            props.renderCanvas.apply(resource,[canvasRef.current,getProps(props),resource]);
         }
     })
-    
-    const convertedProps=getProps();
+    if (resource == null) return null;
+    const convertedProps=getProps(props);
     let innerHtml:string|null=null;
     if (props.renderHtml){
         try {
-            innerHtml = props.renderHtml.apply(userData.current,[convertedProps,userData.current]);
+            innerHtml = props.renderHtml.apply(resource,[convertedProps,resource]);
         }catch (e){
             base.log("External Widget: render error "+e);
             innerHtml="<p>render error </p>";
@@ -80,10 +111,10 @@ export const ExternalWidget =(props:ExternalWidgetProps)=>{
     return (
         <ErrorBoundary fallback={"render error in widget"}>
             <WidgetFrame {...convertedProps} addClass={Helper.concatsp("externalWidget", props.className)}
-                         onClick={props.onClick} resizeSequence={resizeSequence.current}>
+                         onClick={props.onClick} resizeSequence={resizeSequence}>
                 {props.renderCanvas ? <canvas className='widgetData' ref={canvasRef}></canvas> : null}
                 {(innerHtml != null) && <UserHtml
-                context={userData.current}
+                context={resource}
                 userHtml={innerHtml}
                 />}
             </WidgetFrame>
@@ -91,17 +122,6 @@ export const ExternalWidget =(props:ExternalWidgetProps)=>{
     );
 }
 
-ExternalWidget.propTypes={
-    ...WidgetProps,
-    name: PropTypes.string,
-    unit: PropTypes.string,
-    default: PropTypes.string,
-    renderHtml: PropTypes.func,
-    renderCanvas: PropTypes.func,
-    initFunction: PropTypes.func,
-    finalizeFunction: PropTypes.func,
-    translateFunction: PropTypes.func
-};
 ExternalWidget.editableParameters={
     caption:true,
     unit:true

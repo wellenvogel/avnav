@@ -101,11 +101,16 @@ export interface WidgetContext extends Record<string,any> {
     /**
      * a dictionary to register your event handlers for your html code
      */
-    eventHandler: object;
+    eventHandler: Record<string,(event:object)=>void>;
     /**
      * trigger a redraw of the widget
      */
     triggerRedraw: () => void;
+    /**
+     * trigger the font size re-computation
+     * on dashboard pages
+     */
+    triggerResize:()=>void;
 }
 
 /**
