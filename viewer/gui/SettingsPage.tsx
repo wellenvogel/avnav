@@ -46,8 +46,12 @@ sectionConditions.Remote=()=>globalStore.getData(keys.gui.capabilities.remoteCha
 interface SectionItemProps{
     className?:string;
     activeItem?:boolean;
-    onClick:ButtonEventHandler
+    onClick?:ButtonEventHandler
     name:string
+}
+interface SectionEntry {
+    name:string;
+    className:string;
 }
 const SectionItem=(props:SectionItemProps)=>{
     return(
@@ -78,13 +82,13 @@ const SectionList=(props:SectionListProps)=>{
             }
         })
     }
-    const sectionItems = [];
+    const sectionItems:SectionEntry[] = [];
     for (const s in settingsSections) {
         const sectionCondition = sectionConditions[s];
         if (sectionCondition !== undefined) {
             if (!sectionCondition()) continue;
         }
-        const item: Record<string, any> = {name: s,className:""};
+        const item: SectionEntry = {name: s,className:""};
         let isDefault=true;
         for (const key of settingsSections[s as SettingSectionKeys]) {
             if (key in layoutValues) {
@@ -106,7 +110,7 @@ const SectionList=(props:SectionListProps)=>{
         }
         sectionItems.push(item);
     }
-    return <ItemList
+    return <ItemList<SectionEntry>
         scrollable={true}
         className={'sectionList'}
         itemList={sectionItems}

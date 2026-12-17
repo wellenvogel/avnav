@@ -165,8 +165,8 @@ export const ShowAisItemInfo=(props:ShowAisItemInfoProps)=>{
         <DialogRow>
         <AisStatus {...props}/>
         </DialogRow>
-        <ItemList
-            itemCreator={(config:AisItem)=>{return createItem(config,props.mmsi)}}
+        <ItemList<DisplayItem>
+            itemCreator={(config)=>{return createItem(config,props.mmsi)}}
             itemList={displayItems}
             scrollable={props.scrollable}
             className={Helper.concatsp("infoList",props.className)}

@@ -190,7 +190,7 @@ const Summary=(iprops:SummaryProps)=>{
     );
 };
 
-const AisList=(iprops:Partial<ItemListProps>)=> {
+const AisList=(iprops:Partial<ItemListProps<AisProxyItem>>)=> {
     const props = useStore(iprops, {minTime: globalStore.getData(keys.properties.aisListUpdateTime, 1) * 1000});
     return <ItemList {...props}/>
 }

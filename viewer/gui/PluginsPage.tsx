@@ -29,7 +29,7 @@ import PluginsPageButtons from "./PluginsPageButtons";
 import ButtonList from "../components/ButtonList";
 import {DownloadItemList} from "../components/DownloadItemList";
 import {UploadProgress, useUploadHelper} from "../components/UploadHandler";
-import ItemList, {ItemListEntry} from "../components/ItemList";
+import ItemList from "../components/ItemList";
 import {ChildStatus, ChildStatusProps} from "../components/StatusItems";
 import {useTimer} from "../util/UiHelper";
 import Requests, {buildProxyUrl} from "../util/requests";
@@ -60,7 +60,7 @@ const PLUGINSTAB="plugins";
 interface InfoCacheEntry{
     status:ChildStatusProps;
     element: ReactElement,
-    item:ItemListEntry
+    item:CatalogEntry
 }
 interface PluginCatalogProps{
     url: string|URL,
@@ -279,7 +279,7 @@ const PluginCatalog=(props:PluginCatalogProps)=>{
                 if (err) Toast(err)
             })
     },[props.url])
-    const displayItems:ItemListEntry[]=[];
+    const displayItems:CatalogEntry[]=[];
     for (const citem of catalog){
         const cplatform=citem.platform;
         if (!cplatform) continue;
@@ -324,7 +324,7 @@ const PluginCatalog=(props:PluginCatalogProps)=>{
                     <dd className={'value'}>{platform}</dd>
                     </dl>
                 </DialogRow>
-                <ItemList itemList={displayItems} itemClass={CatalogItem} scrollable={true}/>
+                <ItemList<CatalogEntry> itemList={displayItems} itemClass={CatalogItem} scrollable={true}/>
                 </Fragment>
         }
         <DialogButtons buttonList={
@@ -445,7 +445,8 @@ export const PluginsPage = (props:PageProps) => {
             onClick:()=>{history.pop()}
         }
     }
-    const ItemStatus=useCallback((item:ItemListEntry)=>{
+    const ItemStatus=useCallback((baseItem:ItemBaseInfoType)=>{
+        const item=baseItem as CatalogEntry;
         //we use a cache to always return the same element to avoid redrawing
         //if there is no change in the status
         for (const st of statusRef.current){

@@ -43,9 +43,14 @@ const ITEM_TYPE='chart'
 
 export interface ChartItemProps extends ItemBaseInfoType{
     actions:any,
-    onClick:(ev:SyntheticEvent) => void,
+    onClick?:(ev:SyntheticEvent) => void,
     overlayClick?:(ev:SyntheticEvent) => void,
     hideErrors?:boolean, //hide chart when error is set , default true
+}
+interface ChartListItem extends ItemBaseInfoType {
+    actions: ReturnType<typeof createItemActions>;
+    overlayClick?: ChartItemProps["overlayClick"];
+    hideErrors?: boolean;
 }
 export const ChartItem=(props:ChartItemProps)=>{
     const iconProperties=getItemIconProperties(props);
@@ -90,7 +95,7 @@ export const ChartItemList=(props:ChartItemListProps)=>{
     const [selected,setSelected]=React.useState(props.selected);
     const [loading,setLoading]=React.useState(true);
     const selectedIndex=useRef(-1);
-    const [itemList,setItemList]=React.useState<ItemBaseInfoType[]>([]);
+    const [itemList,setItemList]=React.useState<ChartListItem[]>([]);
     const selectHandler=useRef(null);
     selectHandler.current=(change:number)=>{
         if (selectedIndex.current < 0) return;
@@ -127,18 +132,21 @@ export const ChartItemList=(props:ChartItemListProps)=>{
 
             }
             else {
+                const chartItems:ChartListItem[]=charts.map((chart)=>({
+                    ...chart,
+                    overlayClick:props.overlayClick,
+                    actions,
+                    hideErrors:props.hideErrors
+                }));
                 let idx=-1;
-                for (const chart of charts){
+                for (const chart of chartItems){
                     idx++;
                     if (selected && selected === chart.name){
                         selectedIndex.current=idx;
                     }
-                    chart.overlayClick=props.overlayClick;
-                    chart.actions=actions;
-                    chart.hideErrors=props.hideErrors;
                 }
-                setItemList(charts);
-                if (charts.length > 0){
+                setItemList(chartItems);
+                if (chartItems.length > 0){
                     setLoading(false);
                 }
             }

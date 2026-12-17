@@ -112,7 +112,7 @@ const layoutBaseParam={
     layoutHeight: 600,
     baseWidgetFontSize: 21, //font size for 600x600
 };
-interface Panel extends ItemListProps{
+interface Panel extends ItemListProps<WidgetProps>{
     name:string;
 }
 interface DashboardPanelProps{

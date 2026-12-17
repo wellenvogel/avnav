@@ -15,9 +15,24 @@ import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame} from "../hoc/Sorta
 import Helper, {getav} from "../util/helper";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
-export type KeyFunction=(p:Record<string, any>)=>string
+export type ItemListEntry<TData extends object=object> = TData & {
+    name?: string;
+    key?: string | number;
+    selected?: boolean;
+    className?: string;
+    index?: number;
+    dragId?: number;
+    onClick?: ButtonEventHandler;
+};
 
-const getKey=(obj:Record<string,any>,opt_keyFunction?:KeyFunction)=>{
+export type ProcessedItemListEntry<TData extends object=object> = ItemListEntry<TData> & {
+    index: number;
+    key: string | number;
+};
+
+export type KeyFunction<TData extends object=object> = (item: ItemListEntry<TData>) => string | number;
+
+const getKey=<TData extends object=object>(obj:ItemListEntry<TData>,opt_keyFunction?:KeyFunction<TData>)=>{
     if (opt_keyFunction){
         return opt_keyFunction(obj);
     }
@@ -27,18 +42,14 @@ const getKey=(obj:Record<string,any>,opt_keyFunction?:KeyFunction)=>{
     return rt;
 };
 
-export interface ItemListEntry extends Record<string,any>{
-    name?:string
-}
-
-interface ContentProps{
+interface ContentProps<TData extends object=object>{
     className?:string
-    style?:Record<string, any>
+    style?:React.CSSProperties
     onClick?:ButtonEventHandler
     onItemClick?: ButtonEventHandler
-    itemClass?: React.ElementType                           //one of itemClass or itemCreator must be set
-    itemCreator?: (item:ItemListEntry)=>React.ElementType
-    itemList: ItemListEntry[],
+    itemClass?: React.ElementType<ProcessedItemListEntry<TData>>
+    itemCreator?: (item:ProcessedItemListEntry<TData>)=>React.ElementType<ProcessedItemListEntry<TData>> | null | undefined
+    itemList: ProcessedItemListEntry<TData>[];
     scrollable?: boolean
     hideOnEmpty?: boolean
     listRef?: (el:HTMLElement) => void
@@ -48,7 +59,7 @@ interface ContentProps{
     reverse?: boolean                               //let the index count backwards
 }
 const SELECTED_CLASS='focusSelect';
-const Content=(props:ContentProps)=>{
+const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
     const sortFrameProps=useAvNavSortFrame();
     return (
         <div {...sortFrameProps}
@@ -64,7 +75,7 @@ const Content=(props:ContentProps)=>{
         >
             {props.itemList.map(function (entry) {
                 const itemProps={...entry};
-                let ItemClass;
+                let ItemClass:React.ElementType<ProcessedItemListEntry<TData>> | null | undefined;
                 if (props.itemCreator) {
                     ItemClass = props.itemCreator(entry);
                     if (!ItemClass) return null;
@@ -72,6 +83,7 @@ const Content=(props:ContentProps)=>{
                 else {
                     ItemClass = props.itemClass;
                 }
+                if (!ItemClass) return null;
                 let onClick;
                 const className=Helper.concatsp(itemProps.className,itemProps.selected?SELECTED_CLASS:undefined);
                 if (!itemProps.onClick && props.onItemClick) {
@@ -89,18 +101,19 @@ const Content=(props:ContentProps)=>{
                         props.onItemClick(data);
                     }
                 }
-                return <ItemClass
-                    onClick={onClick}
-                    key={itemProps.key}
-                    {...itemProps}
-                    className={className}
-                />
+                return React.createElement(ItemClass, {
+                    onClick,
+                    key: itemProps.key,
+                    ...itemProps,
+                    className
+                });
             })}
         </div>
     );
 };
 
-interface SortableContentProps extends ContentProps{
+interface SortableContentProps<TData extends object=object> extends Omit<ContentProps<TData>, 'itemList'>{
+    itemList: ProcessedItemListEntry<TData>[];
     horizontal?: boolean;
     allowOther?: boolean;
     dragFrame?: string|number;
@@ -109,8 +122,7 @@ interface SortableContentProps extends ContentProps{
 
 }
 
-const SortableContent =
-    (sprops:SortableContentProps) => {
+const SortableContent = <TData extends object=object>(sprops:SortableContentProps<TData>) => {
         if (sprops.dragdrop) {
             return (
                 <SortContext
@@ -127,25 +139,26 @@ const SortableContent =
         }
     };
 
-export interface ItemListProps extends SortableContentProps{
-    keyFunction?:KeyFunction;
+export interface ItemListProps<TData extends object=object> extends Omit<SortableContentProps<TData>, 'itemList'>{
+    itemList: readonly ItemListEntry<TData>[];
+    keyFunction?:KeyFunction<TData>;
     fontSize?: string|number;
     selectedKey?:string|number; //if set - select this item
                                 // only this one or selected index should be used
                                 //selected index will win
 }
 
-const ItemList = (props:ItemListProps) => {
+const ItemList = <TData extends object=object>(props:ItemListProps<TData>) => {
     const lastSelectedIndex=useRef<number>(undefined);
     const lastScrollSelected=useRef<number>(undefined);
     const outerRef=useRef<HTMLDivElement>();
-    const itemList:any[] = [];
+    const itemList:ProcessedItemListEntry<TData>[] = [];
     const existingKeys:Record<string,boolean> = {};
     let selectedIndex=props.selectedIndex;
     let idx = 0;
     const allitems = props.itemList || [];
     allitems.forEach((entry) => {
-        const itemProps = {...entry};
+        const itemProps = {...entry} as ProcessedItemListEntry<TData>;
         let key = getKey(entry,props.keyFunction);
         const isSelectedKey= (props.selectedKey === undefined)?false:
             key === props.selectedKey;

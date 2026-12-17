@@ -234,7 +234,7 @@ export const RouteSyncDialog=({deleteLocal,showEmpty}:RouteSyncDialogProps)=>{
             value={overwrite}
             onChange={(nv)=>setOverwrite(nv)}
         />
-        <ItemList
+        <ItemList<IRouteInfoWithStatus>
             itemList={list}
             itemClass={(item)=>{
                 return <RouteState
