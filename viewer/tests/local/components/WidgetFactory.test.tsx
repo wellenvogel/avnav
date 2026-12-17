@@ -419,7 +419,7 @@ describe("Playground",()=>{
     };
     interface DynamicListProps<T extends KeyableItem> {
         items?: readonly T[];
-        factory: (item: T,key?:string|number) => ((props:Record<string,any>)=>React.ReactNode);
+        factory: (item: T,key?:string|number) =>React.FunctionComponent;
         className?: string;
     }
     function serializeItemKey(item:KeyableItem){

@@ -47,8 +47,8 @@ interface ContentProps<TData extends object=object>{
     style?:React.CSSProperties
     onClick?:ButtonEventHandler
     onItemClick?: ButtonEventHandler
-    itemClass?: React.ElementType<ProcessedItemListEntry<TData>>
-    itemCreator?: (item:ProcessedItemListEntry<TData>)=>React.ElementType<ProcessedItemListEntry<TData>> | null | undefined
+    itemClass?: React.ElementType
+    itemCreator?: (item:ItemListEntry<TData>)=>React.FunctionComponent<ItemListEntry<TData>> | null | undefined
     itemList: ProcessedItemListEntry<TData>[];
     scrollable?: boolean
     hideOnEmpty?: boolean
@@ -74,16 +74,7 @@ const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
              }}
         >
             {props.itemList.map(function (entry) {
-                const itemProps={...entry};
-                let ItemClass:React.ElementType<ProcessedItemListEntry<TData>> | null | undefined;
-                if (props.itemCreator) {
-                    ItemClass = props.itemCreator(entry);
-                    if (!ItemClass) return null;
-                }
-                else {
-                    ItemClass = props.itemClass;
-                }
-                if (!ItemClass) return null;
+                const {key,...itemProps}=entry;
                 let onClick;
                 const className=Helper.concatsp(itemProps.className,itemProps.selected?SELECTED_CLASS:undefined);
                 if (!itemProps.onClick && props.onItemClick) {
@@ -101,12 +92,18 @@ const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
                         props.onItemClick(data);
                     }
                 }
-                return React.createElement(ItemClass, {
-                    onClick,
-                    key: itemProps.key,
-                    ...itemProps,
-                    className
-                });
+                if (props.itemCreator) {
+                    const render=props.itemCreator(entry);
+                    if (typeof render !== 'function') return null;
+                    return <React.Fragment key={key}>{render({...itemProps as TData,onClick:onClick})}</React.Fragment>
+                }
+                const ItemClass=props.itemClass;
+                if (!ItemClass) return null;
+                return <ItemClass
+                    onClick={onClick}
+                    key={key}
+                    {...itemProps}
+                    className={className}/>
             })}
         </div>
     );
