@@ -45,14 +45,14 @@ function resizeFont() {
 interface WidgetProps extends Record<string, any>{
     weight?:number;
 }
-const widgetCreator=(widget:WidgetProps,weightSum:number):React.ElementType=>{
-    if (! widget) return ()=>null;
+const widgetCreator=(widget:WidgetProps,weightSum:number)=>{
+    if (! widget) return ():null=>null;
     // eslint-disable-next-line prefer-const
     let {weight,...widgetProps}=widget;
     if (weight === undefined) weight=1;
     const height=weight/weightSum*100;
     const Widget=WidgetFactory.createWidget(widgetProps,{mode:'gps'});
-    // eslint-disable-next-line react/display-name
+
     return (props:DynamicWidgetProps)=> <div className={'widgetWeight'} style={{height:height+"%"}}>
             <Widget {...props}/>
         </div>
@@ -144,7 +144,7 @@ const DashboardPanel=(props:DashboardPanelProps)=>{
             dragFrame: panelData.name,
             allowOther: true,
             className: 'widgetContainer',
-            itemCreator: (widget:WidgetProps) => {
+            itemCreator: (widget) => {
                 return widgetCreator(widget, sum);
             },
             itemList: panelData.list,
@@ -178,7 +178,7 @@ const DashboardPanel=(props:DashboardPanelProps)=>{
         {panelList.map((panelProps) => {
             return (
                 <div className="hfield" style={{width: panelWidth + "%"}} key={panelProps.name}>
-                    <ItemList {...panelProps}/>
+                    <ItemList<WidgetProps> {...panelProps}/>
                 </div>
             )
         })}

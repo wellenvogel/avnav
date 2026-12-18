@@ -4,7 +4,6 @@
 import "@testing-library/jest-dom/vitest";
 import 'vitest/browser';
 import {Locator,locators} from 'vitest/browser'
-
 import '@/style/avnav_viewer_new.less'
 declare module 'vitest/browser'{
     interface LocatorSelectors{
@@ -24,6 +23,9 @@ locators.extend({
         return `.button.dialogButton.${name}`
     }
 })
-
-
+if (!import.meta.env.CI && typeof document !== 'undefined') {
+    const script = document.createElement('script')
+    script.src = 'http://localhost:8097'
+    document.head.appendChild(script)
+}
 

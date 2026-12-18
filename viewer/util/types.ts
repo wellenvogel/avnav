@@ -24,15 +24,14 @@
 import PropTypes from "prop-types";
 import {SyntheticEvent} from "react";
 
-export type InternalWidgetDefinition = Record<string, any>
 
-export type WidgetMode='horizontal'|'gps'
+export type WidgetMode='horizontal'|'gps'|'vertical'
 
 /**
  * the widget properties that can be set dynamically at render
  */
-export interface DynamicWidgetProps extends Partial<SortableProps>{
-    mode?:boolean,
+export interface DynamicWidgetProps extends Partial<InternalWidgetDefinition>{
+    mode?:WidgetMode,
     visible?:boolean,
     onClick?:(ev:SyntheticEvent)=>void
 }
@@ -47,6 +46,8 @@ export interface IWidgetProps extends SortableProps {
     nightMode?: boolean,
     unit?: string,
 }
+
+export type InternalWidgetDefinition = IWidgetProps & Record<string, any>
 
 export const WidgetProps: Record<keyof IWidgetProps, any> = {
     dragId: PropTypes.any,
