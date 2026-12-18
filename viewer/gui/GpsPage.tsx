@@ -51,10 +51,10 @@ const widgetCreator=(widget:WidgetProps,weightSum:number)=>{
     let {weight,...widgetProps}=widget;
     if (weight === undefined) weight=1;
     const height=weight/weightSum*100;
-    const Widget=WidgetFactory.createWidget(widgetProps,{mode:'gps'});
+    const Widget=WidgetFactory.createWidget(widgetProps);
 
     return (props:DynamicWidgetProps)=> <div className={'widgetWeight'} style={{height:height+"%"}}>
-            <Widget {...props}/>
+            <Widget {...props} mode={'gps'}/>
         </div>
 };
 

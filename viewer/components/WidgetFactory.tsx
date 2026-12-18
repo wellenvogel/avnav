@@ -283,26 +283,30 @@ const fixedStoreKeys={
     nightMode:keys.properties.nightMode,
     editing:keys.gui.global.layoutEditing
 }
+const createDynamicWidget=({Widget,wprops,storeKeys}:{Widget:React.ElementType,wprops:Omit<DynamicProps,"updateFunction">&{updateFunction?:(data:DynamicProps)=>DynamicProps},storeKeys:StoreKeys})=>{
+    const DynamicWidget=(dprops:DynamicWidgetProps)=> {
+        const props = useStore(wprops,
+            {
+                storeKeys: storeKeys,
+                updateFunction: wprops.updateFunction ? (data) => {
+                    const rt = wprops.updateFunction(data)
+                    //we keep some important parameters independent of the update function
+                    for (const k in fixedStoreKeys) {
+                        rt[k] = data[k];
+                    }
+                    for (const k in forbiddenEditables) {
+                        delete rt[k];
+                    }
+                    return rt;
+                } : undefined
+            });
+        const {handleVisible, ...forward} = props;
+        delete forward.key
+        if (handleVisible && !Helper.unsetorTrue(dprops.visible)) return null;
+        return <Widget {...forward} mode={dprops.mode} onClick={dprops.onClick} dragId={dprops.dragId}/>
+    }
+    return (dprops:DynamicWidgetProps)=><>{DynamicWidget(dprops)}</>
 
-const DynamicWidget=({Widget,wprops,storeKeys}:{Widget:React.ElementType,wprops:Omit<DynamicProps,"updateFunction">&{updateFunction?:(data:DynamicProps)=>DynamicProps},storeKeys:StoreKeys})=>{
-    const props=useStore(wprops,
-        {
-            storeKeys:storeKeys,
-            updateFunction:wprops.updateFunction?(data)=>{
-                const rt=wprops.updateFunction(data)
-                //we keep some important parameters independent of the update function
-                for (const k in fixedStoreKeys){
-                    rt[k]=data[k];
-                }
-                for (const k in forbiddenEditables){
-                    delete rt[k];
-                }
-                return rt;
-            }:undefined
-        });
-    const {visible,handleVisible,...forward}=props;
-    if (handleVisible && !Helper.unsetorTrue(visible)) return null;
-    return <Widget {...forward}/>
 }
 
 function isCompleteWidgetDefinition(def:Partial<WidgetDefinition>): def is WidgetDefinition{
@@ -560,11 +564,10 @@ class WidgetFactory{
         }
         mergedProps.className=Helper.concatsp(mergedProps.className,props.name);
         Object.assign(mergedStoreKeys,fixedStoreKeys);
-        return (wprops:DynamicWidgetProps)=><DynamicWidget
-            Widget={WigdetForRender}
-            wprops={{...mergedProps,...Helper.filteredAssign(allowedDynamicProps,wprops) }}
-            storeKeys={mergedStoreKeys}
-        />
+        return createDynamicWidget({
+            Widget:WigdetForRender,
+            wprops:mergedProps,
+            storeKeys:mergedStoreKeys})
     }
     getWidget(index:number):WidgetDescription{
         if (index < 0 || index >= this.widgetDefinitions.length) return undefined;
