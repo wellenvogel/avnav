@@ -52,11 +52,11 @@ export interface WidgetDisplayListProps{
 }
 
 function createWidget(widget:InternalWidgetDefinition):React.FunctionComponent {
-    const dynprops:DynamicWidgetProps=widget[DPKEY]||{};
+    const dynprops:DynamicWidgetProps= {...widget[DPKEY]};
     const createProps={...widget}
     delete createProps[DPKEY]
     const render=WidgetFactory.createWidget(createProps);
-    return ()=>render(dynprops);
+    return (rprops:DynamicWidgetProps)=>render({...dynprops,...rprops});
 }
 export const WidgetDisplayList=(props:WidgetDisplayListProps)=>{
     const className=Helper.concatsp(props.className,'widgetContainer')

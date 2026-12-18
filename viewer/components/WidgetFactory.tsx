@@ -259,7 +259,7 @@ export const getFormatterParameters = (widget: Values|Record<string,any>) => {
  * all of those must be passed during create (or via the store)
  * @type {{}}
  */
-const allowedDynamicProps:Required<DynamicWidgetProps>={
+export const allowedDynamicProps:Required<DynamicWidgetProps>={
     ...SortablePropsFlags,
     mode: "horizontal",
     visible: true,
@@ -289,7 +289,7 @@ interface WidgetWrapperProps{
     storeKeys:StoreKeys
     dynamic:DynamicWidgetProps;
 }
-const DynamicWidget=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
+const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
     const props=useStore(wprops,
         {
             storeKeys:storeKeys,
@@ -566,7 +566,7 @@ class WidgetFactory{
         mergedProps.className=Helper.concatsp(mergedProps.className,props.name);
         Object.assign(mergedStoreKeys,fixedStoreKeys);
         delete mergedProps.key
-        return (wprops:DynamicWidgetProps)=><DynamicWidget
+        return (wprops:DynamicWidgetProps)=><WidgetWrapper
             Widget={WigdetForRender}
             wprops={mergedProps}
             storeKeys={mergedStoreKeys}

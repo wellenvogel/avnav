@@ -576,7 +576,7 @@ class LayoutHandler{
     }
     setLayoutAndName(layout:LayoutData,name:string,opt_activate?:boolean){
         this.name=name;
-        this._setLayout(layout);
+        this._setLayout(cloneDeep(layout));
         if (opt_activate){
             this.activateLayout()
         }

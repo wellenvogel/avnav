@@ -35,6 +35,7 @@ export interface DynamicWidgetProps extends SortableProps{
     weightPercent?:number,
     visible?:boolean,
     onClick?:(ev:SyntheticEvent)=>void
+    [key:string]:any
 }
 export type RenderWidget=(props:DynamicWidgetProps)=>React.ReactElement;
 export interface IWidgetProps extends SortableProps {

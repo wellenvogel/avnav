@@ -144,4 +144,20 @@ describe("simple widget container", () => {
     })
 },5000)
 
+describe("editlayout widget container",()=>{
+    test("edit COG widget",async ()=>{
+        const TestFrame=new TestFrameHolder();
+        const name="user.editLayout"
+        Layouthandler.setLayoutAndName(LAYOUT1,name,true)
+        globalstore.storeData(keys.nav.gps.course,0)
+        const screen=await render(<TestFrame.Render>
+            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL1} />
+        </TestFrame.Render>)
+        const cog=screen.getByCss('.widget.COG')
+        await expect.element(cog).toBeInTheDocument()
+        Layouthandler.startEditing(name)
+
+    })
+},5000)
+
  

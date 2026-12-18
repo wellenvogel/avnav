@@ -73,12 +73,13 @@ Helper.getExt=(name:string|undefined)=>{
 Helper.filteredAssign=(...fargs:any[])=>{
     const args = Array.prototype.slice.call(fargs);
     const filter=args.shift();
+    const filterKeys=Object.keys(filter);
     const rt:Record<string, any> = {};
     for (const k in args){
         const o=args[k];
         if (! o) continue;
-        for (const ok in filter){
-            if (ok in o ) rt[ok]=o[ok];
+        for (const ok of Object.keys(o)){
+            if (filterKeys.includes(ok) ) rt[ok]=o[ok];
         }
     }
     return rt;
@@ -87,12 +88,13 @@ Helper.filteredAssign=(...fargs:any[])=>{
 Helper.blackListAssign=(...fargs:any[]    )=>{
     const args = Array.prototype.slice.call(fargs);
     const filter=args.shift();
+    const filterKeys=Object.keys(filter);
     const rt:Record<string, any> = {};
     for (const k in args){
         const o=args[k];
         if (! o) continue;
-        for (const ok in o){
-            if (! (ok in filter) ) rt[ok]=o[ok];
+        for (const ok of Object.keys(o)){
+            if (! filterKeys.includes(ok) ) rt[ok]=o[ok];
         }
     }
     return rt;
