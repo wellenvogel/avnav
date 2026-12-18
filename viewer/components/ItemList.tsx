@@ -15,7 +15,8 @@ import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame} from "../hoc/Sorta
 import Helper, {getav} from "../util/helper";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
-export type ItemListEntry<TData extends object=object> = TData & {
+export type EntryBase=Record<string,any>
+export type ItemListEntry<TData extends EntryBase=EntryBase> = TData & {
     name?: string;
     key?: string | number;
     selected?: boolean;
@@ -25,14 +26,15 @@ export type ItemListEntry<TData extends object=object> = TData & {
     onClick?: ButtonEventHandler;
 };
 
-export type ProcessedItemListEntry<TData extends object=object> = ItemListEntry<TData> & {
+export type ProcessedItemListEntry<TData extends EntryBase=EntryBase> = ItemListEntry<TData> & {
     index: number;
     key: string | number;
 };
 
-export type KeyFunction<TData extends object=object> = (item: ItemListEntry<TData>) => string | number;
 
-const getKey=<TData extends object=object>(obj:ItemListEntry<TData>,opt_keyFunction?:KeyFunction<TData>)=>{
+export type KeyFunction<TData extends EntryBase=EntryBase> = (item: ItemListEntry<TData>) => string | number;
+
+const getKey=<TData extends EntryBase=EntryBase>(obj:ItemListEntry<TData>,opt_keyFunction?:KeyFunction<TData>)=>{
     if (opt_keyFunction){
         return opt_keyFunction(obj);
     }
@@ -42,13 +44,13 @@ const getKey=<TData extends object=object>(obj:ItemListEntry<TData>,opt_keyFunct
     return rt;
 };
 
-interface ContentProps<TData extends object=object>{
+interface ContentProps<TData extends EntryBase=EntryBase>{
     className?:string
     style?:React.CSSProperties
     onClick?:ButtonEventHandler
     onItemClick?: ButtonEventHandler
     itemClass?: React.ElementType
-    itemCreator?: (item:ItemListEntry<TData>)=>React.FunctionComponent<ItemListEntry<TData>> | null | undefined
+    itemCreator?: (item:ProcessedItemListEntry<TData>)=>React.FunctionComponent<ProcessedItemListEntry<TData>> | null | undefined
     itemList: ProcessedItemListEntry<TData>[];
     scrollable?: boolean
     hideOnEmpty?: boolean
@@ -59,7 +61,7 @@ interface ContentProps<TData extends object=object>{
     reverse?: boolean                               //let the index count backwards
 }
 const SELECTED_CLASS='focusSelect';
-const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
+const Content=<TData extends EntryBase=EntryBase>(props:ContentProps<TData>)=>{
     const sortFrameProps=useAvNavSortFrame();
     return (
         <div {...sortFrameProps}
@@ -74,7 +76,9 @@ const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
              }}
         >
             {props.itemList.map(function (entry) {
-                const {key,...itemProps}=entry;
+                const itemProps={...entry};
+                const key=itemProps.key;
+                delete itemProps.key;
                 let onClick;
                 const className=Helper.concatsp(itemProps.className,itemProps.selected?SELECTED_CLASS:undefined);
                 if (!itemProps.onClick && props.onItemClick) {
@@ -95,7 +99,7 @@ const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
                 if (props.itemCreator) {
                     const render=props.itemCreator(entry);
                     if (typeof render !== 'function') return null;
-                    return <React.Fragment key={key}>{render({...itemProps as TData,onClick:onClick})}</React.Fragment>
+                    return <React.Fragment key={key}>{render({...itemProps,onClick:onClick})}</React.Fragment>
                 }
                 const ItemClass=props.itemClass;
                 if (!ItemClass) return null;
@@ -109,7 +113,7 @@ const Content=<TData extends object=object>(props:ContentProps<TData>)=>{
     );
 };
 
-interface SortableContentProps<TData extends object=object> extends Omit<ContentProps<TData>, 'itemList'>{
+interface SortableContentProps<TData extends EntryBase=EntryBase> extends Omit<ContentProps<TData>, 'itemList'>{
     itemList: ProcessedItemListEntry<TData>[];
     horizontal?: boolean;
     allowOther?: boolean;
@@ -119,7 +123,7 @@ interface SortableContentProps<TData extends object=object> extends Omit<Content
 
 }
 
-const SortableContent = <TData extends object=object>(sprops:SortableContentProps<TData>) => {
+const SortableContent = <TData extends EntryBase=EntryBase>(sprops:SortableContentProps<TData>) => {
         if (sprops.dragdrop) {
             return (
                 <SortContext
@@ -128,7 +132,7 @@ const SortableContent = <TData extends object=object>(sprops:SortableContentProp
                     allowOther={sprops.allowOther}
                     reverse={sprops.reverse}
                     mode={sprops.horizontal? SortModes.horizontal:SortModes.vertical}>
-                    <Content {...sprops}/>
+                    <Content<TData> {...sprops}/>
                 </SortContext>
             )
         } else {
@@ -136,7 +140,7 @@ const SortableContent = <TData extends object=object>(sprops:SortableContentProp
         }
     };
 
-export interface ItemListProps<TData extends object=object> extends Omit<SortableContentProps<TData>, 'itemList'>{
+export interface ItemListProps<TData extends EntryBase=EntryBase> extends Omit<SortableContentProps<TData>, 'itemList'>{
     itemList: readonly ItemListEntry<TData>[];
     keyFunction?:KeyFunction<TData>;
     fontSize?: string|number;
@@ -145,7 +149,7 @@ export interface ItemListProps<TData extends object=object> extends Omit<Sortabl
                                 //selected index will win
 }
 
-const ItemList = <TData extends object=object>(props:ItemListProps<TData>) => {
+const ItemList = <TData extends EntryBase=EntryBase>(props:ItemListProps<TData>) => {
     const lastSelectedIndex=useRef<number>(undefined);
     const lastScrollSelected=useRef<number>(undefined);
     const outerRef=useRef<HTMLDivElement>();
@@ -219,12 +223,12 @@ const ItemList = <TData extends object=object>(props:ItemListProps<TData>) => {
                 outerRef.current = el;
                 if (props.listRef) props.listRef(el)
             }}>
-                <SortableContent className="listScroll" {...props} itemList={itemList}/>
+                <SortableContent<TData> className="listScroll" {...props} itemList={itemList}/>
             </div>
         );
     } else {
         return (
-            <SortableContent className={className} {...props} itemList={itemList}
+            <SortableContent<TData> className={className} {...props} itemList={itemList}
                              style={style}/>
         );
     }
