@@ -20,17 +20,19 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import {describe, test, expect, vi, beforeEach} from 'vitest'
+import {describe, test, expect, vi, beforeEach, onTestFinished} from 'vitest'
 import {cleanup, render} from 'vitest-browser-react';
 import {WidgetContainer} from "@/components/WidgetContainer.tsx";
 import {TestFrame, TestFrameHolder} from "@/tests/browser/mocks.tsx";
 import Layouthandler from "@/util/layouthandler.ts";
-import {LayoutData} from "@/api/api.interface.ts";
+import {LayoutData, WidgetDefinition} from "@/api/api.interface.ts";
 import globalstore from "@/util/globalstore.ts";
 import keys from "@/util/keys.ts";
+import WidgetFactory from "@/components/WidgetFactory.tsx";
 
 const TESTPAGE='test1'
 const TEST_PANEL1='panel1'
+const TEST_PANEL_CUSTOM='custom'
 const LAYOUT1:LayoutData={
     layoutVersion:'1',
     widgets:{
@@ -44,6 +46,15 @@ const LAYOUT1:LayoutData={
                     name:'SOG',
                     weight: 2
                 }
+            ],
+            [TEST_PANEL_CUSTOM]:[
+                {
+                    name:'custom',
+                    weight: 3
+                },
+                {
+                    name:'SOG'
+                }
             ]
         }
     }
@@ -51,7 +62,9 @@ const LAYOUT1:LayoutData={
 
 beforeEach(async ()=>{
     await cleanup()
+    globalstore["clear"]()
 })
+
 
 
 
@@ -98,5 +111,37 @@ describe("simple widget container", () => {
         globalstore.storeData(keys.nav.gps.course,100)
         await expect.element(cog).toHaveTextContent("100")
     })
+    test("do not recreate widgets on re-render",async ()=>{
+        const customWidget:WidgetDefinition={
+            name:'custom',
+            renderHtml:(_props,ctx)=>`Custom ${ctx.value}`,
+            initFunction:vi.fn((ctx)=>{ctx.value=42}),
+            finalizeFunction:vi.fn()
+        }
+        onTestFinished(()=>{
+            WidgetFactory.deregisterWidget(customWidget.name)
+        })
+        const TestFrame=new TestFrameHolder();
+        Layouthandler.setLayoutAndName(LAYOUT1,"testlayout",true)
+        globalstore.storeData(keys.nav.gps.course,0)
+        WidgetFactory.registerWidget(customWidget)
+        const screen=await render(<TestFrame.Render>
+            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL_CUSTOM} mode={'gps'} useWeight={true}/>
+        </TestFrame.Render>)
+        const custom=screen.getByCss('.widget.custom')
+        await expect.element(custom).toBeInTheDocument()
+        await expect.element(custom.getByText("Custom 42")).toBeInTheDocument()
+        expect(customWidget.initFunction).toHaveBeenCalledOnce()
+        await screen.rerender(<TestFrame.Render>
+            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL_CUSTOM} mode={'gps'} useWeight={true}/>
+        </TestFrame.Render>)
+        const custom2=screen.getByCss('.widget.custom')
+        await expect.element(custom2).toBeInTheDocument()
+        await expect.element(custom2.getByText("Custom 42")).toBeInTheDocument()
+        expect(customWidget.initFunction).toHaveBeenCalledOnce()
+        await screen.unmount()
+        expect(customWidget.finalizeFunction).toHaveBeenCalledOnce()
+    })
 },5000)
+
  

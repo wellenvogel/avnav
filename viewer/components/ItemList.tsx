@@ -15,7 +15,7 @@ import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame} from "../hoc/Sorta
 import Helper, {getav} from "../util/helper";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
-export type EntryBase=Record<string,any>
+export type EntryBase=object
 export type ItemListEntry<TData extends EntryBase=EntryBase> = TData & {
     name?: string;
     key?: string | number;

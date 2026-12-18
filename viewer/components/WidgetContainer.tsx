@@ -36,17 +36,27 @@ import {useDialogContext} from "./exports.ts";
 import {EditWidgetDialogWithFunc} from './EditWidgetDialog.jsx';
 
 
+const DPKEY=Symbol('DPKEY')
+
 
 
 export interface WidgetDisplayListProps{
     className?: string,
-    itemCreator: (widget:InternalWidgetDefinition) => React.FunctionComponent<DynamicWidgetProps>,
+    itemCreator: (widget:InternalWidgetDefinition) => React.FunctionComponent,
     itemList: InternalWidgetDefinition[],
     fontSize?: number
     onItemClick?: (ev:ButtonEvent) => void
     onClick?: (ev:ButtonEvent) => void
     dragdrop?: boolean
     onSortEnd?: (oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => void,
+}
+
+function createWidget(widget:InternalWidgetDefinition):React.FunctionComponent {
+    const dynprops:DynamicWidgetProps=widget[DPKEY]||{};
+    const createProps={...widget}
+    delete createProps[DPKEY]
+    const render=WidgetFactory.createWidget(createProps);
+    return ()=>render(dynprops);
 }
 export const WidgetDisplayList=(props:WidgetDisplayListProps)=>{
     const className=Helper.concatsp(props.className,'widgetContainer')
@@ -77,7 +87,7 @@ export interface WidgetContainerProps{
     mode?:WidgetMode
     handledOptions?: LAYOUT_OPTIONS[]
 }
-const WEIGHT_PERCENT='__weight'
+
 export const WidgetContainer=(props:WidgetContainerProps)=>{
     const [isEditing]=useStoreState(keys.gui.global.layoutEditing)
     useStoreState(keys.gui.global.layoutSequence)
@@ -89,14 +99,16 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
     const displayList:InternalWidgetDefinition[]=[]
     for (const widget of itemList){
         const displayWidget={...widget}
+        const dynamic:DynamicWidgetProps={}
         if (props.useWeight && weightSum != 0){
-            displayWidget[WEIGHT_PERCENT]=weightAsFloat(widget)*100/weightSum;
+            dynamic.weightPercent=weightAsFloat(widget)*100/weightSum;
         }
-        displayWidget.mode=props.mode||'horizontal'
+        dynamic.mode=props.mode||'horizontal'
+        displayWidget[DPKEY]=dynamic
         displayList.push(displayWidget);
     }
     return <WidgetDisplayList
-        itemCreator={WidgetFactory.createWidget}
+        itemCreator={createWidget}
         itemList={displayList}
         onClick={() => {
             if (!isEditing) return;

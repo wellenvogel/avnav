@@ -30,8 +30,9 @@ export type WidgetMode='horizontal'|'gps'|'vertical'
 /**
  * the widget properties that can be set dynamically at render
  */
-export interface DynamicWidgetProps extends Partial<InternalWidgetDefinition>{
+export interface DynamicWidgetProps extends SortableProps{
     mode?:WidgetMode,
+    weightPercent?:number,
     visible?:boolean,
     onClick?:(ev:SyntheticEvent)=>void
 }
@@ -47,7 +48,7 @@ export interface IWidgetProps extends SortableProps {
     unit?: string,
 }
 
-export type InternalWidgetDefinition = IWidgetProps & Record<string, any>
+export type InternalWidgetDefinition = IWidgetProps & Record<(string|symbol), any>;
 
 export const WidgetProps: Record<keyof IWidgetProps, any> = {
     dragId: PropTypes.any,

@@ -261,8 +261,9 @@ export const getFormatterParameters = (widget: Values|Record<string,any>) => {
  */
 const allowedDynamicProps:Required<DynamicWidgetProps>={
     ...SortablePropsFlags,
-    mode: true,
+    mode: "horizontal",
     visible: true,
+    weightPercent:1,
     onClick: ()=>{}
 }
 
