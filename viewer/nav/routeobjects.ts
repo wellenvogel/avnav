@@ -7,7 +7,6 @@ import { LatLon } from '../api/geo';
 // @ts-ignore
 import NavCompute from './navcompute' ;
 import Formatter from '../util/formatter' ;
-import helper from '../util/helper';
 import base from '../base';
 // @ts-ignore
 import XmlWriter from "xml-writer";
@@ -27,8 +26,8 @@ export const SERVER_PREFIX:string="";
 
 export const nameToBaseName=(name:string)=>{
     if (!name) return;
-    if (LOCAL_PREFIX && helper.startsWith(name,LOCAL_PREFIX)) return name.substring(LOCAL_PREFIX.length);
-    if (SERVER_PREFIX && helper.startsWith(name,SERVER_PREFIX)) return name.substring(SERVER_PREFIX.length);
+    if (LOCAL_PREFIX && name.startsWith(LOCAL_PREFIX)) return name.substring(LOCAL_PREFIX.length);
+    if (SERVER_PREFIX && name.startsWith(SERVER_PREFIX)) return name.substring(SERVER_PREFIX.length);
     return name;
 }
 

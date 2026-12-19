@@ -14,16 +14,6 @@ import {UserButtonBase} from "../api/api.interface";
 const Helper=function(){};
 
 
-
-Helper.endsWith=function(str:string, suffix:string) {
-    return str.indexOf(suffix, str.length - suffix.length) !== -1;
-};
-
-Helper.startsWith=function(str:string, prefix:string) {
-    if (! str) return false;
-    return (str.indexOf(prefix, 0) === 0);
-};
-
 Helper.addEntryToListItem=function(list:any[],keyname:string ,keyvalue:any,key:string,value:any){
   list.forEach(function(item){
       if(item[keyname] === keyvalue){

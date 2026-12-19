@@ -503,7 +503,7 @@ const UserAppDialog = (props:UserAppDialogProps) => {
                         if (e) Toast(e);
                     }
                 },
-                visible: !!currentAddon.url && Helper.startsWith(currentAddon.url + "", "/user/viewer") &&
+                visible: !!currentAddon.url && (currentAddon.url + "").startsWith( "/user/viewer") &&
                     currentAddon.canDelete && canEdit && currentAddon.internal
             },
             {

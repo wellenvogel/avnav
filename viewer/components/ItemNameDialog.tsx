@@ -231,7 +231,7 @@ export const checkName=(name:string,
     if (! name) return;
     let rt:CheckNameResult=undefined;
     if (opt_checkAllowed !== false){
-        if (Helper.startsWith(name,TMP_PRFX)){
+        if (name.startsWith(TMP_PRFX)){
             rt= {
                 error: `name must not start with ${TMP_PRFX}`,
                 proposal: name.substring(TMP_PRFX.length)
@@ -284,7 +284,7 @@ const checkNameList=(name:string,itemList?:ItemBaseInfoType[],opt_idxfct?:((item
     for (let i=0;i<itemList.length;i++) {
         const v=idfct(itemList[i]);
         if (! v) continue;
-        if (Helper.startsWith(v,prfx) && Helper.endsWith(v,ext)){
+        if (name.startsWith(prfx) && v.endsWith(ext)){
             const n=parseInt(v.substring(prfx.length));
             if (!isNaN(n) && n >= maxNum) maxNum=n+1;
         }

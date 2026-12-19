@@ -1,4 +1,3 @@
-import Helper from './helper';
 import {KeyHelper} from './keys';
 import shallowCompare from './compare';
 import {NestedStringObject} from "../api/api.interface";
@@ -31,7 +30,7 @@ class CallbackDescriptor {
         const keyNodeStr:string=KeyHelper.keyNodeToString(keys);
         if (keyNodeStr) {
             this.keys = [keyNodeStr];
-            this.equalsFunction=(val:string,cmp:string) =>Helper.startsWith(cmp,val);
+            this.equalsFunction=(val:string,cmp:string) =>cmp?.startsWith(val);
         } else {
             this.keys = keys as string[];
             this.equalsFunction=(val, cmp) => val === cmp;

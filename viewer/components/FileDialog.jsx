@@ -796,7 +796,7 @@ export class ItemActions extends CopyAware {
         if (this.hasScope) {
             name = name.replace(/^user\./, '').replace(/^system\./, '').replace(/^plugin\.[^.]*[.]*/, '');
         }
-        if (this.fixedExtension && Helper.endsWith(name.toLowerCase(), "." + this.fixedExtension)) {
+        if (this.fixedExtension && name.toLowerCase().endsWith("." + this.fixedExtension)) {
             name = name.substring(0, name.length - this.fixedExtension.length - 1);
         }
         return name;
@@ -1356,7 +1356,7 @@ class RouteItemActions extends ItemActions{
     }
 
     nameToBaseName(name) {
-        if (this.fixedExtension && Helper.endsWith(name.toLowerCase(),"."+this.fixedExtension)){
+        if (this.fixedExtension && name.toLowerCase().endsWith("."+this.fixedExtension)){
             name=name.substring(0,name.length-this.fixedExtension.length-1);
         }
         return routeobjects.nameToBaseName(name);

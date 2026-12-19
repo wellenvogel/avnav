@@ -19,7 +19,7 @@ const LayoutFinishedDialog=(props)=>{
                 if (LayoutHandler.isEditing()) {
                     LayoutHandler.activateLayout();
                     let name = LayoutHandler.getName();
-                    if (! Helper.startsWith(name,layoutLoader.getUserPrefix())){
+                    if (! name?.startsWith(layoutLoader.getUserPrefix())){
                         throw new Error("invalid layout name for editing "+name);
                     }
                     name=name.substring(layoutLoader.getUserPrefix().length);

@@ -114,7 +114,7 @@ export const readImportExtensions=()=>{
 export const checkExt=(ext,extensionList)=>{
     if (!ext || ! extensionList) return {allow:false,subdir:false}
     ext=ext.toUpperCase();
-    if (! helper.startsWith(ext,'.')) ext='.'+ext;
+    if (! ext.startsWith('.')) ext='.'+ext;
     for (let i=0;i<extensionList.length;i++){
         if (extensionList[i].ext === ext) return {allow:true,subdir:extensionList[i].sub}
     }
