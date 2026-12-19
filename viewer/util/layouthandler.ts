@@ -8,7 +8,7 @@ import LocalStorage, {STORAGE_NAMES} from './localStorageManager';
 import defaultLayout from '../layout/default.json';
 // @ts-ignore
 import cloneDeep from "clone-deep";
-import {buildButtonStyles, getav} from "./helper";
+import Helper, {buildButtonStyles, getav} from "./helper";
 import {PAGEIDS, PageType} from "./pageids";
 import {Item, ItemBaseInfoType, ItemType, registerItemHandler} from "./itemFunctions";
 import {LayoutData, LayoutOptions} from "../api/api.interface";
@@ -286,7 +286,7 @@ class LayoutLoader{
                 parsedLayout = JSON.parse(layout);
             }
             else{
-                parsedLayout = layout;
+                parsedLayout = cloneDeep(layout);
             }
             const error = this.checkLayout(parsedLayout);
             if (error) {
@@ -295,6 +295,7 @@ class LayoutLoader{
         } catch (e) {
             return Promise.reject(e);
         }
+        removeKeys(parsedLayout);
         if (this.storeLocally) {
             const localName=opt_completeName?name:USER_PREFIX+name;
             this.temporaryLayouts[localName] = parsedLayout;
@@ -470,6 +471,35 @@ interface SavedData{
     options:LayoutOptionFlags,
     page?:PageWithOptions
 }
+const widgetIdGen=new Helper.idGen(1,'widget')
+const iterateWidgets=(layout:LayoutData,callback:(widget:Record<string,any>)=>void)=>{
+    if (! layout) return;
+    const widgets=layout.widgets;
+    if (typeof widgets != 'object') return;
+    for (const page in widgets){
+        const pageData=widgets[page];
+        if (typeof pageData != 'object') continue;
+        for (const panel of Object.values(pageData)){
+            if (! Array.isArray(panel)) continue;
+            for (const widget of panel){
+                if (typeof widget !== 'object') continue;
+                callback(widget)
+            }
+        }
+    }
+}
+const addKeys=(layout?:LayoutData,force?:boolean)=>{
+    iterateWidgets(layout,(widget)=>{
+        if (force || ! ('key' in widget)){
+            widget.key=widgetIdGen.next()
+        }
+    })
+}
+const removeKeys=(layout?:LayoutData)=>{
+    iterateWidgets(layout,(widget)=>{
+        delete widget.key
+    })
+}
 class LayoutHandler{
     private layout: LayoutData;
     private name: string;
@@ -566,6 +596,7 @@ class LayoutHandler{
         }
         return rt;
     }
+
     _setLayout(layout:LayoutData){
         this.layout=layout;
         let css=this._optionsToCss(layout);
@@ -576,7 +607,9 @@ class LayoutHandler{
     }
     setLayoutAndName(layout:LayoutData,name:string,opt_activate?:boolean){
         this.name=name;
-        this._setLayout(cloneDeep(layout));
+        const newLayout=cloneDeep(layout)
+        addKeys(newLayout,true);
+        this._setLayout(newLayout);
         if (opt_activate){
             this.activateLayout()
         }
@@ -599,7 +632,8 @@ class LayoutHandler{
         if (! this.isEditing()) return;
         const data=this.savedList.pop()
         if (data){
-            this.setLayoutAndName(data.layout,data.name,false)
+            this.name=data.name;
+            this._setLayout(data.layout)
             this.hiddenPanels=data.hiddenPanels
             this.temporaryOptions=data.options
         }
@@ -945,7 +979,7 @@ class LayoutHandler{
         if (! this.isEditing()) return false;
         const allowAdd=opt_add !== undefined && opt_add !== ADD_MODES.noAdd;
         if (allowAdd && ! item) return false;
-        const layoutItem:LayoutItem={};
+        const layoutItem:LayoutItem={key:widgetIdGen.next()};
         if (item){
             for (const k in item){
                 if (k === 'key') continue;

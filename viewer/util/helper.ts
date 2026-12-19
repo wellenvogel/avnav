@@ -116,12 +116,14 @@ Helper.keysToStr=(dict:Record<string, any>)=>{
 
 class IdGen{
     private value:number;
-    constructor(opt_iv?:number) {
+    private prefix:string;
+    constructor(opt_iv?:number,prefix?:string) {
         this.value=opt_iv||0;
+        this.prefix=prefix;
     }
     next(){
         this.value++;
-        return this.value;
+        return (this.prefix == null)?this.value:this.prefix+this.value;
     }
 }
 Helper.idGen=IdGen;

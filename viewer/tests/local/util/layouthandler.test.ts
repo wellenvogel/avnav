@@ -1,5 +1,5 @@
 import {beforeAll, beforeEach, describe, expect, test, vi} from "vitest";
-import layoutHandler, {ADD_MODES,LAYOUT_OPTIONS} from "@/util/layouthandler";
+import layoutHandler, {ADD_MODES, LAYOUT_OPTIONS, layoutLoader} from "@/util/layouthandler";
 import globalstore from "@/util/globalstore";
 import keys from "@/util/keys";
 
@@ -92,28 +92,28 @@ describe("LayoutHandler", () => {
 
             test("returns main when all panels exist and no options are set or both are false", () => {
                 expect(layoutHandler.getPanelData("page1", "main", {})).toEqual({
-                    name: "main", combination: [], list: [{name: "base"}]
+                    name: "main", combination: [], list: [{name: "base",key:expect.anything()}]
                 });
                 expect(layoutHandler.getPanelData("page1", "main", {[small]: false, [anchor]: false})).toEqual({
-                    name: "main", combination: [], list: [{name: "base"}]
+                    name: "main", combination: [], list: [{name: "base",key:expect.anything()}]
                 });
             });
 
             test("returns main_small when all panels exist and only small is true", () => {
                 expect(layoutHandler.getPanelData("page1", "main", {[small]: true})).toEqual({
-                    name: "main_small", combination: [small], list: [{name: "small"}]
+                    name: "main_small", combination: [small], list: [{name: "small",key:expect.anything()}]
                 });
             });
 
             test("returns main_anchor when all panels exist and only anchor is true", () => {
                 expect(layoutHandler.getPanelData("page1", "main", {[anchor]: true})).toEqual({
-                    name: "main_anchor", combination: [anchor], list: [{name: "anchor"}]
+                    name: "main_anchor", combination: [anchor], list: [{name: "anchor",key:expect.anything()}]
                 });
             });
 
             test("returns main_small_anchor when all panels exist and both options are true", () => {
                 expect(layoutHandler.getPanelData("page1", "main", {[small]: true, [anchor]: true})).toEqual({
-                    name: "main_small_anchor", combination: [small, anchor], list: [{name: "small+anchor"}]
+                    name: "main_small_anchor", combination: [small, anchor], list: [{name: "small+anchor",key:expect.anything()}]
                 });
             });
         });
@@ -121,35 +121,35 @@ describe("LayoutHandler", () => {
         test("returns main_anchor when both options are true and only main, main_small and main_anchor exist", () => {
             layoutHandler.setLayoutAndName(singleVariantsOnly, "user.test", true);
             expect(layoutHandler.getPanelData("page1", "main", {[small]: true, [anchor]: true})).toEqual({
-                name: "main_anchor", combination: [anchor], list: [{name: "anchor"}]
+                name: "main_anchor", combination: [anchor], list: [{name: "anchor",key:expect.anything()}]
             });
         });
 
         test("returns main_small when both options are true and only main and main_small exist", () => {
             layoutHandler.setLayoutAndName(smallVariantOnly, "user.test", true);
             expect(layoutHandler.getPanelData("page1", "main", {[small]: true, [anchor]: true})).toEqual({
-                name: "main_small", combination: [small], list: [{name: "small"}]
+                name: "main_small", combination: [small], list: [{name: "small",key:expect.anything()}]
             });
         });
 
         test("returns main when both options are true and only main exists", () => {
             layoutHandler.setLayoutAndName(baseOnly, "user.test", true);
             expect(layoutHandler.getPanelData("page1", "main", {[small]: true, [anchor]: true})).toEqual({
-                name: "main", combination: [], list: [{name: "base"}]
+                name: "main", combination: [], list: [{name: "base",key:expect.anything()}]
             });
         });
 
         test("returns main when only small is true and only main and main_anchor exist", () => {
             layoutHandler.setLayoutAndName(anchorVariantOnly, "user.test", true);
             expect(layoutHandler.getPanelData("page1", "main", {[small]: true})).toEqual({
-                name: "main", combination: [], list: [{name: "base"}]
+                name: "main", combination: [], list: [{name: "base",key:expect.anything()}]
             });
         });
 
         test("returns main when only anchor is true and only main and main_small exist", () => {
             layoutHandler.setLayoutAndName(smallVariantOnly, "user.test", true);
             expect(layoutHandler.getPanelData("page1", "main", {[anchor]: true})).toEqual({
-                name: "main", combination: [], list: [{name: "base"}]
+                name: "main", combination: [], list: [{name: "base",key:expect.anything()}]
             });
         });
 
@@ -248,16 +248,19 @@ describe("LayoutHandler", () => {
             expect(layoutHandler.withTransaction("page1", (handler) =>
                 handler.replaceItem("page1", "main", 0, undefined)
             )).toBe(true);
-            expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([{name: "second"}]);
-            expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([{name: "side"}]);
+            expect(layoutHandler.getDirectPanelData("page1", "main")).
+                toEqual([{name: "second",key:expect.anything()}]);
+            expect(layoutHandler.getDirectPanelData("page1", "side")).
+                toEqual([{name: "side",key:expect.anything()}]);
             expect(layoutHandler.hasRevertableActions()).toBe(true);
             expect(storeCallback).toHaveBeenCalledExactlyOnceWith([keys.gui.global.layoutReverts])
             expect(globalstore.getData(keys.gui.global.layoutReverts)).toEqual(1);
             expect(layoutHandler.revertAction(pageCallback)).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([
-                {name: "base"}, {name: "second"}
+                {name: "base",key:expect.anything()}, {name: "second",key:expect.anything()}
             ]);
-            expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([{name: "side"}]);
+            expect(layoutHandler.getDirectPanelData("page1", "side")).
+                toEqual([{name: "side",key:expect.anything()}]);
             expect(layoutHandler.hasRevertableActions()).toBe(false);
             expect(pageCallback).toHaveBeenCalledTimes(1);
             expect(pageCallback).toHaveBeenCalledWith({location: "page1"});
@@ -273,35 +276,39 @@ describe("LayoutHandler", () => {
                 handler.replaceItem("page1", "main", 0, {name: "inserted"}, ADD_MODES.beginning)
             )).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([
-                {name: "inserted"}, {name: "base"}, {name: "second"}
+                {name: "inserted",key:expect.anything()}, {name: "base",key:expect.anything()},
+                {name: "second",key:expect.anything()}
             ]);
-            expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([{name: "side"}]);
+            expect(layoutHandler.getDirectPanelData("page1", "side")).
+              toEqual([{name: "side",key:expect.anything()}]);
 
             expect(layoutHandler.withTransaction("page1", (handler) =>
                 handler.moveItem("page1", "main", 0, 1, "side")
             )).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([
-                {name: "base"}, {name: "second"}
+                {name: "base",key:expect.anything()}, {name: "second",key:expect.anything()}
             ]);
             expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([
-                {name: "side"}, {name: "inserted"}
+                {name: "side",key:expect.anything()}, {name: "inserted",key:expect.anything()}
             ]);
             expect(layoutHandler.hasRevertableActions()).toBe(true);
 
             expect(layoutHandler.revertAction(pageCallback)).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([
-                {name: "inserted"}, {name: "base"}, {name: "second"}
+                {name: "inserted",key:expect.anything()}, {name: "base",key:expect.anything()}, {name: "second",key:expect.anything()}
             ]);
-            expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([{name: "side"}]);
+            expect(layoutHandler.getDirectPanelData("page1", "side")).
+                toEqual([{name: "side",key:expect.anything()}]);
             expect(layoutHandler.hasRevertableActions()).toBe(true);
             expect(pageCallback).toHaveBeenCalledTimes(1);
             expect(pageCallback).toHaveBeenLastCalledWith({location: "page1"});
 
             expect(layoutHandler.revertAction(pageCallback)).toBe(true);
             expect(layoutHandler.getDirectPanelData("page1", "main")).toEqual([
-                {name: "base"}, {name: "second"}
+                {name: "base",key:expect.anything()}, {name: "second",key:expect.anything()}
             ]);
-            expect(layoutHandler.getDirectPanelData("page1", "side")).toEqual([{name: "side"}]);
+            expect(layoutHandler.getDirectPanelData("page1", "side")).
+                toEqual([{name: "side",key:expect.anything()}]);
             expect(layoutHandler.hasRevertableActions()).toBe(false);
             expect(pageCallback).toHaveBeenCalledTimes(2);
             expect(pageCallback).toHaveBeenLastCalledWith({location: "page1"});
@@ -331,7 +338,7 @@ describe("LayoutHandler", () => {
             expect(layoutHandler.getPagePanels("page1")).toEqual(originalPanels);
             expect(layoutHandler.getDirectPanelData("page1", "side_small")).toBeUndefined();
             expect(layoutHandler.getPanelData("page1", "side", {small: true})).toEqual({
-                name: "side", combination: [], list: [{name: "side"}]
+                name: "side", combination: [], list: [{name: "side",key:expect.anything()}]
             });
             expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: false, anchor: false});
             expect(layoutHandler.hasRevertableActions()).toBe(false);
@@ -355,7 +362,7 @@ describe("LayoutHandler", () => {
             );
             expect(layoutHandler.getDirectPanelData("page1", "main_small_anchor")).toBeUndefined();
             expect(layoutHandler.getPanelData("page1", "main", {small: true, anchor: true})).toEqual({
-                name: "main_anchor", combination: [LAYOUT_OPTIONS.ANCHOR], list: [{name: "anchor"}]
+                name: "main_anchor", combination: [LAYOUT_OPTIONS.ANCHOR], list: [{name: "anchor",key:expect.anything()}]
             });
             expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: false, anchor: false});
             expect(layoutHandler.hasRevertableActions()).toBe(true);
@@ -365,7 +372,7 @@ describe("LayoutHandler", () => {
             expect(layoutHandler.getPanelData("page1", "main", {small: true, anchor: true})).toEqual({
                 name: "main_small_anchor",
                 combination: [LAYOUT_OPTIONS.SMALL, LAYOUT_OPTIONS.ANCHOR],
-                list: [{name: "small+anchor"}]
+                list: [{name: "small+anchor",key:expect.anything()}]
             });
             expect(layoutHandler.getOptionValues(layoutHandler.getOptionsAsArray())).toMatchObject({small: true, anchor: true});
             expect(layoutHandler.hasRevertableActions()).toBe(false);
@@ -448,5 +455,131 @@ describe("LayoutHandler", () => {
             expect(pageCallback).toHaveBeenCalledExactlyOnceWith({location: "page1"});
         });
 
+    })
+    describe("widget keys",()=>{
+        const TLAYOUT={
+            layoutVersion: 1,
+            widgets:{
+                page1: {
+                    panel1: [
+                        {name: "w1"},
+                        {name: "w2"}
+                    ],
+                    panel2: [
+                        {name: "x1"},
+                        {name: "x1"}
+                    ]
+                }
+            }
+        }
+        const iterateWidgets=(layoutWidgets:any,callback:(widget:any,path:string)=>void)=>{
+            for (const page in layoutWidgets) {
+                let path=page;
+                for (const pidx in layoutWidgets[page]){
+                    path+="."+pidx
+                    const panel=layoutWidgets[page][pidx]
+                    Array.from(panel).forEach((widget,idx)=>{
+                        path+="."+idx
+                        callback(widget,path)
+                    })
+
+                }
+            }
+        }
+        beforeEach(()=>{
+            layoutHandler.resetEditing()
+            layoutHandler.setLayoutAndName(TLAYOUT,"user.test")
+        })
+        test("the layouthandler sets unique keys at the widgets",()=>{
+            const widgets=layoutHandler.getLayoutWidgets()
+            const usedKeys=[]
+            const count=vi.fn()
+            iterateWidgets(widgets,(widget,path)=>{
+                count()
+                const key=widget.key
+                expect(key,`no key in ${path}`).not.toBeNullable()
+                expect(usedKeys,`key ${key} is not unique`).not.toContain(key)
+                usedKeys.push(key)
+            })
+            expect(count,"not all widgets found").toHaveBeenCalledTimes(4)
+        })
+        test("uniqe keys in a layout do not change when reverting during edit",()=>{
+            const widgets=layoutHandler.getLayoutWidgets()
+            //remember used keys
+            const usedKeys=[]
+            const count=vi.fn()
+            iterateWidgets(widgets,(widget,path)=> {
+                count()
+                const key = widget.key
+                expect(key,`no key in ${path}`).not.toBeNullable()
+                usedKeys.push(key)
+            })
+            layoutHandler.startEditing("user.test")
+            layoutHandler.withTransaction('page1',()=>{
+                layoutHandler.moveItem('page1','panel1',1,0)
+                return true
+            })
+            //the widget w2 should have been moved to idx 0 in panel 1, key must remain
+            expect(layoutHandler.getLayoutWidgets().page1.panel1[0].name).toEqual('w2')
+            expect(layoutHandler.getLayoutWidgets().page1.panel1[0].key).toEqual(usedKeys[1])
+            layoutHandler.revertAction()
+            expect(layoutHandler.getLayoutWidgets().page1.panel1[0].name).toEqual('w1')
+            let idx=0
+            iterateWidgets(layoutHandler.getLayoutWidgets(),(widget,path)=> {
+                const key = widget.key
+                expect(key,`no key in ${path}`).not.toBeNullable()
+                expect(key,`key of ${path} changed`).toEqual(usedKeys[idx])
+                idx++
+            })
+        })
+        test.each([
+            ['modified'],
+            ['added']
+            ])("an %s widget should get a changed key",(mode)=>{
+            const widgets=layoutHandler.getLayoutWidgets()
+            //remember used keys
+            const usedKeys=[]
+            const count=vi.fn()
+            iterateWidgets(widgets,(widget,path)=> {
+                count()
+                const key = widget.key
+                expect(key,`no key in ${path}`).not.toBeNullable()
+                usedKeys.push(key)
+            })
+            expect(count,"not all widgets found").toHaveBeenCalledTimes(4)
+            layoutHandler.startEditing("user.test")
+            layoutHandler.withTransaction('page1',()=>{
+                layoutHandler.replaceItem('page1','panel1',0,{
+                    name:'w3'
+                },(mode === 'modified')?undefined:ADD_MODES.afterIndex
+                )
+                return true
+            })
+            const index=(mode === 'modified')?0:1
+            const newItem=layoutHandler.getLayoutWidgets().page1.panel1[index]
+            expect(newItem.name).toEqual('w3')
+            expect(newItem.key).not.toBeNullable()
+            expect(usedKeys).not.toContain(newItem.key)
+        })
+        test("when storing a layout the widget keys will be removed",async ()=>{
+            iterateWidgets(layoutHandler.getLayoutWidgets(),(widget,path)=> {
+                const key = widget.key
+                expect(key,`no key in ${path}`).not.toBeNullable()
+            })
+            globalstore.storeData(keys.gui.capabilities.uploadLayout,false)
+            await layoutLoader.uploadLayout('uploadtest',layoutHandler.getLayout())
+            const layouts=await layoutLoader.listLayouts()
+            expect(layouts.length).toEqual(2) //system.default and our
+            expect(layouts[1].name).toEqual("user.uploadtest")
+            expect(layouts[1].server).toBeFalsy()
+            const restored=await layoutLoader.loadLayout('user.uploadtest')
+            expect(restored).not.toBeNullable()
+            const count=vi.fn()
+            iterateWidgets(restored.widgets,(widget,path)=> {
+                count()
+                expect(widget.key,`widget ${path} should not have a key`).toBeNullable()
+            })
+            expect(count).toHaveBeenCalledTimes(4)
+        })
     })
 });
