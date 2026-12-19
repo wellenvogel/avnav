@@ -34,33 +34,33 @@ import {showDialog} from "./OverlayDialog.tsx";
 import {useDialogContext} from "./exports.ts";
 // @ts-ignore
 import {EditWidgetDialogWithFunc} from './EditWidgetDialog.jsx';
+import LayoutHandler from "../util/layouthandler.ts";
 
-
-const DPKEY=Symbol('DPKEY')
-
-
+interface WidgetListItem extends DynamicWidgetProps {
+    key?:string,
+    widget:InternalWidgetDefinition,
+}
 
 export interface WidgetDisplayListProps{
     className?: string,
-    itemCreator: (widget:InternalWidgetDefinition) => React.FunctionComponent,
-    itemList: InternalWidgetDefinition[],
+    itemCreator: (widget:WidgetListItem) => React.FunctionComponent,
+    itemList: WidgetListItem[],
     fontSize?: number
     onItemClick?: (ev:ButtonEvent) => void
     onClick?: (ev:ButtonEvent) => void
     dragdrop?: boolean
     onSortEnd?: (oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => void,
+    dragFrame?:string,
+    allowOther?:true
 }
 
-function createWidget(widget:InternalWidgetDefinition):React.FunctionComponent {
-    const dynprops:DynamicWidgetProps= {...widget[DPKEY]};
-    const createProps={...widget}
-    delete createProps[DPKEY]
-    const render=WidgetFactory.createWidget(createProps);
-    return (rprops:DynamicWidgetProps)=>render({...dynprops,...rprops});
+function createWidget(props:WidgetListItem):React.FunctionComponent {
+    const render=WidgetFactory.createWidget(props.widget);
+    return (rprops:DynamicWidgetProps)=>render(rprops);
 }
 export const WidgetDisplayList=(props:WidgetDisplayListProps)=>{
     const className=Helper.concatsp(props.className,'widgetContainer')
-    return <ItemList<InternalWidgetDefinition> {...props} className={className}/>
+    return <ItemList<WidgetListItem> {...props} className={className}/>
 }
 const weightAsFloat=(widget:InternalWidgetDefinition,undef?:boolean):number=>{
     if (widget.weigth != null){
@@ -96,16 +96,15 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
         props.panelName,Layouthandler.getOptionValues(props.handledOptions||[]))
     const itemList=panel?.list||[]
     const weightSum=props.useWeight?getWeightSum(itemList):0
-    const displayList:InternalWidgetDefinition[]=[]
+    const displayList:WidgetListItem[]=[]
     for (const widget of itemList){
-        const displayWidget={...widget}
-        const dynamic:DynamicWidgetProps={}
+        const dynamic:WidgetListItem={widget:widget}
+        dynamic.key=widget.key||widget.name;
         if (props.useWeight && weightSum != 0){
             dynamic.weightPercent=weightAsFloat(widget)*100/weightSum;
         }
         dynamic.mode=props.mode||'horizontal'
-        displayWidget[DPKEY]=dynamic
-        displayList.push(displayWidget);
+        displayList.push(dynamic);
     }
     return <WidgetDisplayList
         itemCreator={createWidget}
@@ -125,10 +124,10 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
                 return;
             }
             const av=getav(ev);
-            const item=av.item;
-            if (! item) return;
+            const widget=av.item?.widget;
+            if (! widget) return;
             showDialog(dialogContext, () => <EditWidgetDialogWithFunc
-                    widgetItem={item}
+                    widgetItem={widget}
                     pageWithOptions={props.page}
                     panelname={props.panelName}
                     opt_options={{
@@ -138,6 +137,14 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
                     }}
                 />);
         }}
+        dragdrop={isEditing}
+        dragFrame={isEditing?props.panelName:undefined}
+        allowOther={true}
+        onSortEnd={(oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => {
+            LayoutHandler.withTransaction(props.page,
+                (handler) => handler.moveItem(props.page, frameId, oldIndex, newIndex, targetFrameId));}
+        }
+
     />
 
 }

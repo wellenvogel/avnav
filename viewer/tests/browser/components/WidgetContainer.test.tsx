@@ -29,6 +29,8 @@ import {LayoutData, WidgetDefinition} from "@/api/api.interface.ts";
 import globalstore from "@/util/globalstore.ts";
 import keys from "@/util/keys.ts";
 import WidgetFactory from "@/components/WidgetFactory.tsx";
+import {fireEvent} from "@testing-library/react";
+import {userEvent} from "@vitest/browser/context";
 
 const TESTPAGE='test1'
 const TEST_PANEL1='panel1'
@@ -156,7 +158,59 @@ describe("editlayout widget container",()=>{
         const cog=screen.getByCss('.widget.COG')
         await expect.element(cog).toBeInTheDocument()
         Layouthandler.startEditing(name)
-
+        await cog.click()
+        await expect.element(screen.getByCss('.dialog.editWidgetDialog')).toBeInTheDocument()
+        const caption=screen.getByCss('.editParam.caption input')
+        await expect.element(caption).toBeInTheDocument()
+        await expect.element(caption).toHaveValue('COG')
+        await caption.fill("TestCOG")
+        const dialogOk=screen.getDialogButton("DBUpdate")
+        await dialogOk.click()
+        await expect.element(screen.getByCss('.widget.COG .infoLeft')).toHaveTextContent('TestCOG')
+        expect(Layouthandler.getLayout().widgets[TESTPAGE][TEST_PANEL1][0].caption).toEqual('TestCOG')
+        Layouthandler.revertAction()
+        await expect.element(screen.getByCss('.widget.COG .infoLeft')).toHaveTextContent(/^COG$/)
+    })
+    test("add Widget",async()=>{
+        const TestFrame=new TestFrameHolder();
+        const name="user.editLayout"
+        Layouthandler.setLayoutAndName(LAYOUT1,name,true)
+        globalstore.storeData(keys.nav.gps.course,0)
+        Layouthandler.startEditing(name)
+        const screen=await render(<TestFrame.Render>
+            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL1} />
+        </TestFrame.Render>)
+        const container=screen.getByCss('.widgetContainer')
+        await expect.element(container).toBeInTheDocument()
+        fireEvent.click(container.element())
+        await expect.element(screen.getByCss('.dialogTitle')).toHaveTextContent("Select Widget")
+        await screen.getByCss('.selectElement .input').click()
+        await screen.getByText('BRG').click()
+        await screen.getDialogButton('DBInsert').click()
+        //BRG widget should be visible in the cont5ainer
+        await expect.element(screen.getByCss('.widget.BRG')).toBeInTheDocument()
+        expect(Layouthandler.getLayout().widgets[TESTPAGE][TEST_PANEL1][2].name).toEqual('BRG')
+    })
+    test("moves a widget by drag and drop",async ()=>{
+        const TestFrame=new TestFrameHolder();
+        const name="user.editLayout"
+        Layouthandler.setLayoutAndName(LAYOUT1,name,true)
+        globalstore.storeData(keys.nav.gps.course,0)
+        Layouthandler.startEditing(name)
+        const screen=await render(<TestFrame.Render>
+            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL1} />
+        </TestFrame.Render>)
+        const first=screen.getByCss('.widget.COG')
+        const second=screen.getByCss('.widget.SOG')
+        const container=screen.getByCss('.widgetContainer')
+        await expect.element(first).toBeInTheDocument()
+        await expect.element(first.getByCss('.widgetData')).toHaveTextContent('000')
+        await expect.element(second).toBeInTheDocument()
+        await expect.element(container).toBeInTheDocument()
+        //moves the second element (SOG) at the first position
+        await userEvent.dragAndDrop(second,container)
+        await expect.element(container.getByCss('.widget').first().getByCss('.infoLeft')).toHaveTextContent('SOG')
+        await expect.element(first.getByCss('.widgetData')).toHaveTextContent('000')
     })
 },5000)
 

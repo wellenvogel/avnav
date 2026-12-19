@@ -870,6 +870,7 @@ class LayoutHandler{
         panel:string,
         opt_add?:boolean){
         const page=getPagename(pageWithOptions);
+        if (! page) return;
         const pageData=this.getPageData(page,opt_add);
         if (! pageData) return;
         const panelParts=this.splitPanelName(panel);
@@ -1018,6 +1019,10 @@ class LayoutHandler{
         base.log("moveItem",pageWithOptions,panel,oldIndex,newIndex,opt_newPanel);
         if (oldIndex == newIndex && (opt_newPanel === undefined || panel === opt_newPanel)) return false;
         if (! this.isEditing()) return false;
+        if (panel == null){
+            base.error("move panel missing panel",panel,oldIndex,newIndex,opt_newPanel);
+            return false;
+        }
         const page=getPagename(pageWithOptions);
         const panelData=this.getDirectPanelData(page,panel);
         if (!panelData) return false;
@@ -1117,7 +1122,7 @@ class LayoutHandler{
     hasRevertableActions(){
         return this.isEditing() && this.savedList.length > 0;
     }
-    revertAction(pageCallback:(page: PageWithOptions)=>void){
+    revertAction(pageCallback?:(page: PageWithOptions)=>void){
         const rt=this.restoreData()
         if (rt && pageCallback) pageCallback(rt);
         return !!rt;
