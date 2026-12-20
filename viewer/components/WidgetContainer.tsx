@@ -84,10 +84,10 @@ export interface WidgetContainerProps{
     useWeight?:boolean,
     fontSize?:number
     onItemClick?: (ev:ButtonEvent) => void
-    mode?:WidgetMode
+    mode?:WidgetMode,
     handledOptions?: LAYOUT_OPTIONS[]
 }
-
+const DEFAULT_MODE:WidgetMode='horizontal'
 export const WidgetContainer=(props:WidgetContainerProps)=>{
     const [isEditing]=useStoreState(keys.gui.global.layoutEditing)
     useStoreState(keys.gui.global.layoutSequence)
@@ -103,12 +103,14 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
         if (props.useWeight && weightSum != 0){
             dynamic.weightPercent=weightAsFloat(widget)*100/weightSum;
         }
-        dynamic.mode=props.mode||'horizontal'
+        dynamic.mode=props.mode||DEFAULT_MODE;
         displayList.push(dynamic);
     }
     return <WidgetDisplayList
+        className={props.mode || DEFAULT_MODE}
         itemCreator={createWidget}
         itemList={displayList}
+        fontSize={props.fontSize}
         onClick={() => {
             if (!isEditing) return;
             showDialog(dialogContext, () => <EditWidgetDialogWithFunc
@@ -120,7 +122,11 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
         }}
         onItemClick={(ev:ButtonEvent) => {
             if (! isEditing) {
-                if (props.onItemClick) props.onItemClick(ev);
+                if (props.onItemClick) {
+                    const av=getav(ev)
+                    av.item={...av.item?.widget}
+                    props.onItemClick(ev);
+                }
                 return;
             }
             const av=getav(ev);

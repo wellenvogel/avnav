@@ -31,6 +31,7 @@ import keys from "@/util/keys.ts";
 import WidgetFactory from "@/components/WidgetFactory.tsx";
 import {fireEvent} from "@testing-library/react";
 import {userEvent} from "@vitest/browser/context";
+import {getav} from "@/util/helper.ts";
 
 const TESTPAGE='test1'
 const TEST_PANEL1='panel1'
@@ -143,6 +144,22 @@ describe("simple widget container", () => {
         expect(customWidget.initFunction).toHaveBeenCalledOnce()
         await screen.unmount()
         expect(customWidget.finalizeFunction).toHaveBeenCalledOnce()
+    })
+    test('item click in normal mode must contain the widget data',async ()=>{
+        const TestFrame=new TestFrameHolder();
+        const onClick=vi.fn()
+        Layouthandler.setLayoutAndName(LAYOUT1,"testlayout",true)
+        globalstore.storeData(keys.nav.gps.course,0)
+        const screen=await render(<TestFrame.Render>
+            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL1} onItemClick={onClick}/>
+        </TestFrame.Render>)
+        const sog=screen.getByCss('.widget.SOG')
+        await expect.element(sog).toBeInTheDocument()
+        await sog.click()
+        expect (onClick).toHaveBeenCalledOnce()
+        const item=getav(onClick.mock.calls[0][0])?.item
+        expect(item).not.toBeNullable()
+        expect(item.name).toEqual('SOG')
     })
 },5000)
 

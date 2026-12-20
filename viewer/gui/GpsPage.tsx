@@ -3,7 +3,6 @@
  */
 
 import {useStore, useStoreState} from '../hoc/Dynamic';
-import ItemList, {ItemListProps} from '../components/ItemList';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
 import React, {SyntheticEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -12,12 +11,9 @@ import {PageFrame, PageLeft, PageProps} from '../components/Page';
 import MapHolder from '../map/mapholder.js';
 // @ts-ignore
 import GuiHelpers from '../util/GuiHelpers.js';
-import WidgetFactory from '../components/WidgetFactory';
-// @ts-ignore
-import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';
 import {EditableStringParameterUI} from '../components/EditableParameterUI';
 import EditPageDialog, { RawButtonDef as EditPageButton} from '../components/EditPageDialog';
-import LayoutHandler, {DASHBOARD_FLAGS, LayoutPage} from '../util/layouthandler';
+import LayoutHandler, {DASHBOARD_FLAGS} from '../util/layouthandler';
 import {DynamicTitleIcons} from "../components/TitleIcons";
 import {showDialog} from "../components/OverlayDialog";
 import {AisInfoWithFunctions} from "../components/AisInfoDisplay";
@@ -34,7 +30,7 @@ import GpsPageButtons, {pageButtons} from "./GpsPageButtons";
 import {MultiView, useScrollHelper} from "../components/MultiView";
 import ButtonDefs from "../components/ButtonDefs";
 import {ButtonEvent, DynamicButtonProps} from "../components/Button.types";
-import {DynamicWidgetProps} from "../util/types.ts";
+import {WidgetContainer} from "../components/WidgetContainer.tsx";
 
 const PAGE=PAGEIDS.GPS;
 const PANEL_LIST=['left','m1','m2','m3','right'];
@@ -42,21 +38,6 @@ const PANEL_LIST=['left','m1','m2','m3','right'];
 function resizeFont() {
     GuiHelpers.resizeByQuerySelector('#gpspage .resize');
 }
-interface WidgetProps extends Record<string, any>{
-    weight?:number;
-}
-const widgetCreator=(widget:WidgetProps,weightSum:number)=>{
-    if (! widget) return ():null=>null;
-    // eslint-disable-next-line prefer-const
-    let {weight,...widgetProps}=widget;
-    if (weight === undefined) weight=1;
-    const height=weight/weightSum*100;
-    const Widget=WidgetFactory.createWidget(widgetProps);
-
-    return (props:DynamicWidgetProps)=> <div className={'widgetWeight'} style={{height:height+"%"}}>
-            <Widget {...props} mode={'gps'}/>
-        </div>
-};
 
 const getLayoutPage=(pageNum:number)=>{
     const base:PageType=PAGE;
@@ -66,39 +47,18 @@ const getLayoutPage=(pageNum:number)=>{
         options: {pageNumber: pageNum}
     }
 }
-interface PanelData{
-    name:string,
-    list?:WidgetProps[]
-}
-const getPanelList=(panel:string,pageNum:number):[
-    LayoutPage,PanelData
-]=>{
-    const page=getLayoutPage(pageNum);
-    const rt=LayoutHandler.getPanelData(page,panel,LayoutHandler.getOptionValues(DASHBOARD_FLAGS));
-    return [page,rt];
 
-};
-
-
-const getWeightSum=(list:WidgetProps[])=>{
-    let sum=0;
-    if (! list ) return sum;
-    list.forEach((el)=>{
-        if (el.weight !== undefined) sum+=parseFloat((el.weight||0) as unknown as string);
-        else sum+=1;
-    });
-    return sum;
-};
 const findPageWithWidget=(name:string)=>{
     const panels=PANEL_LIST;
     if (! name) return ;
     for (let pnum=0;pnum<=globalStore.getData(keys.properties.dashboardNum);pnum++){
         for (const idx in panels){
-            const [,list]=getPanelList(panels[idx],pnum);
-            if (! list || ! list.list) continue;
-            for (const li in list.list){
-                if (! list.list[li]) continue;
-                if (list.list[li].name == name){
+            const layoutPage=getLayoutPage(pnum)
+            const rt=LayoutHandler.getPanelData(layoutPage,panels[idx],
+                LayoutHandler.getOptionValues(DASHBOARD_FLAGS))
+            if (! rt || ! rt.list) continue;
+            for (const widget of rt.list){
+                if (widget?.name == name){
                     return pnum;
                 }
             }
@@ -112,14 +72,12 @@ const layoutBaseParam={
     layoutHeight: 600,
     baseWidgetFontSize: 21, //font size for 600x600
 };
-interface Panel extends ItemListProps<WidgetProps>{
-    name:string;
-}
+
 interface DashboardPanelProps{
     visible?:boolean;
     pageNumber:number;
     fontSize:number;
-    onItemClick:(ev:SyntheticEvent,panelData:PanelData) => void;
+    onItemClick:(ev:ButtonEvent) => void;
 }
 const DashboardPanel=(props:DashboardPanelProps)=>{
     if (!Helper.unsetorTrue(props.visible)) {
@@ -132,54 +90,19 @@ const DashboardPanel=(props:DashboardPanelProps)=>{
             <div className={'loading spinner'}></div>
         </div>
     }
-    const dialogContext = useDialogContext();
     const layoutPage=getLayoutPage(props.pageNumber);
-    const panelList:Panel[] = [];
-    PANEL_LIST.forEach((panelName) => {
-        const [page,panelData] = getPanelList(panelName, props.pageNumber);
-        if (!panelData.list) return;
-        const sum = getWeightSum(panelData.list);
-        const prop:Panel  = {
-            name: panelData.name,
-            dragFrame: panelData.name,
-            allowOther: true,
-            className: 'widgetContainer',
-            itemCreator: (widget) => {
-                return widgetCreator(widget, sum);
-            },
-            itemList: panelData.list,
-            fontSize: props.fontSize,
-            onItemClick: (ev:ButtonEvent) => {
-                props.onItemClick(ev, panelData);
-            },
-            onClick: () => {
-                if (LayoutHandler.isEditing()) {
-                    showDialog(dialogContext, () => <EditWidgetDialogWithFunc
-                        pageWithOptions={layoutPage}
-                        panelname={panelData.name}
-                        widgetItem={undefined}
-                        opt_options={{beginning: false, weight: true, types: ["!map"]}}
-                    />);
-                }
-            },
-            dragdrop: LayoutHandler.isEditing(),
-            onSortEnd: (oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => {
-                LayoutHandler.withTransaction(layoutPage,
-                    (handler) => handler.moveItem(page, frameId, oldIndex, newIndex, targetFrameId));
-            }
-        };
-        panelList.push(prop);
-    });
-    let panelWidth = 100;
-    if (panelList.length) {
-        panelWidth = panelWidth / panelList.length;
-    }
     return <div className={'GpsPanel'}>
-        {panelList.map((panelProps) => {
+        {PANEL_LIST.map((name) => {
             return (
-                <div className="hfield" style={{width: panelWidth + "%"}} key={panelProps.name}>
-                    <ItemList<WidgetProps> {...panelProps}/>
-                </div>
+                <WidgetContainer key={name}
+                                 page={layoutPage}
+                                 panelName={name}
+                                 onItemClick={props.onItemClick}
+                                 fontSize={props.fontSize}
+                                 mode={'gps'}
+                                 useWeight={true}
+                                 handledOptions={DASHBOARD_FLAGS}
+                />
             )
         })}
     </div>
@@ -208,7 +131,6 @@ const GpsPage = (props:Partial<PageProps>) => {
     useStoreState(keys.properties.dashboardNum);
     useStore({},{storeKeys: layouthandler.getStoreKeys()})
     const [,setHideSequence]=useState(0);
-    const [sequence]=useStoreState(keys.gui.global.layoutSequence);
     const currentButtons=useRef<ButtonDef[]>(null);
     const usedDashboards= layouthandler.getUsedDashboards();
     const [pageNumber, setPageNumberImpl] = useStoreState(keys.gui.gpspage.pageNumber, (currentNumber:number) => {
@@ -316,23 +238,10 @@ const GpsPage = (props:Partial<PageProps>) => {
     }
     const buttons=updateButtons(InjectMainMenu(PAGE,updateButtons(GpsPageButtons())),buttonActions);
 
-    const onItemClick = useCallback((ev:SyntheticEvent, panelInfo:PanelData) => {
+    const onItemClick = useCallback((ev:SyntheticEvent) => {
         const av=getav(ev);
         const item=av.item;
         if (! item) return;
-        if (LayoutHandler.isEditing()) {
-            showDialog(dialogContext, () => <EditWidgetDialogWithFunc
-                widgetItem={item}
-                pageWithOptions={getLayoutPage(pageNumber)}
-                panelname={panelInfo.name}
-                opt_options={{
-                    beginning: false,
-                    weight: true,
-                    types: ["!map"]
-                }}
-            />);
-            return;
-        }
         if (item && item.name === "AisTarget") {
             const mmsi = av.mmsi;
             if (mmsi === undefined) return;
@@ -349,7 +258,7 @@ const GpsPage = (props:Partial<PageProps>) => {
             return;
         }
         history.pop();
-    }, [pageNumber]);
+    }, [dialogContext,history]);
     let autohide = undefined;
     if (globalStore.getData(keys.properties.autoHideGpsPage)) {
         autohide = globalStore.getData(keys.properties.hideButtonTime, 30) * 1000;
@@ -378,15 +287,16 @@ const GpsPage = (props:Partial<PageProps>) => {
         const rt=[];
         for (let i=0;i<usedDashboards.length;i++) {
             const dp=usedDashboards[i];
+            const isVisible=visible(i) || pageNumber == dp
             rt.push(<DashboardPanel
                 pageNumber={dp}
                 fontSize={fontSize}
                 onItemClick={onItemClick}
-                visible={visible(i) || pageNumber == dp}
+                visible={isVisible}
             />)
         }
         return rt;
-    }, [fontSize,pageNumber,onItemClick,sequence]);
+    }, [fontSize,pageNumber,onItemClick,visible,usedDashboards]);
 
     return (
         <PageFrame
