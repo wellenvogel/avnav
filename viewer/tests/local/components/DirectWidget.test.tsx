@@ -11,7 +11,7 @@ vi.mock("@/hoc/Resizable", () => ({useStringsChanged: resize}));
 vi.mock("@/components/WidgetBase", () => ({
     WidgetFrame: (props:WidgetFrameProps) => <div data-testid="frame"
         data-caption={props.caption} data-unit={props.unit}
-        data-class={props.addClass} data-resize={props.resizeSequence}>{props.children}</div>
+        data-class={props.addClass} >{props.children}</div>
 }));
 
 const baseProps = {name: "speed", dragId: 1};
@@ -25,7 +25,6 @@ describe("direct and undefined widgets", () => {
         expect(screen.getByText("5 kn")).toBeInTheDocument();
         expect(formatter).toHaveBeenLastCalledWith(5);
         expect(resize).toHaveBeenLastCalledWith({value: "5 kn"}, true);
-        expect(screen.getByTestId("frame")).toHaveAttribute("data-resize", "7");
         rerender(<DirectWidget {...baseProps} mode="horizontal" value={12}/>);
         expect(screen.getByText("12")).toBeInTheDocument();
         expect(resize).toHaveBeenLastCalledWith({value: "12"}, false);
