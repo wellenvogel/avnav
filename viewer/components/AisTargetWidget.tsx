@@ -157,7 +157,7 @@ const AisTargetWidget = (props:AisTargetWidgetProps) => {
         display.iconColor = color;
     }
     const dashMode = props.mode === "gps";
-    const resizeSequence = useStringsChanged(display, dashMode);
+    useStringsChanged(display, dashMode);
     if (target.mmsi !== undefined || props.mode === "gps" || props.isEditing) {
         const style = {...props.style};
         if (props.legacy){
@@ -166,7 +166,6 @@ const AisTargetWidget = (props:AisTargetWidgetProps) => {
         return (
             <WidgetFrame {...props}
                          addClass="aisTargetWidget"
-                         resizeSequence={resizeSequence}
                          style={style}
                          onClick={click}
                          unit={`${props.numtargets} ${props.source}`}

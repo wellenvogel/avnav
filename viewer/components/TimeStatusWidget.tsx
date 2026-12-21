@@ -48,10 +48,9 @@ const TimeStatusWidget = (props:TimeStatusWidgetProps)=> {
     };
     display.time=Formatter.formatTime(props.time);
     const dashMode = props.mode === "gps";
-    const resizeSequence = useStringsChanged(display, dashMode);
+    useStringsChanged(display, dashMode);
     return (
         <WidgetFrame {...props}
-            resizeSequence={resizeSequence}
                      addClass="timeStatusWidget" unit={undefined}>
             <div className="rowBase">
                 <Icon className={iconClasses.Satellite}/>

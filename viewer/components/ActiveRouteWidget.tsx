@@ -79,11 +79,11 @@ const ActiveRouteWidget =(props:ActiveRouteWidgetProps)=>{
             next: Formatter.formatDirection(props.nextCourse),
         };
         const isServer=routeobjects.isServerName(props.routeName);
-        const resizeSequence=useStringsChanged(display,props);
+        useStringsChanged(display,props);
         if (!props.routeName && ! props.isEditing) return null;
         const small = (props.mode === "horizontal");
         return (
-            <WidgetFrame {...props} addClass={classes} caption="RTE" unit={isServer?'server':'local'} resizeSequence={resizeSequence} disconnect={!isServer}>
+            <WidgetFrame {...props} addClass={classes} caption="RTE" unit={isServer?'server':'local'}  disconnect={!isServer}>
                 <div className={Helper.concatsp("widgetData",small?"small":undefined)}>
                     <div className="routeName">{display.name}</div>
                     {small && <SecondRow eta={display.eta} sog={props.sog} approach={approaching && ! props.legacy} remain={display.remain} small={small} />}

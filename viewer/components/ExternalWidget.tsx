@@ -9,6 +9,7 @@ import Helper from "../util/helper";
 import {ErrorBoundary} from "./ErrorBoundary";
 import {UserHtml} from "./UserHtml";
 import {WidgetContext} from "../api/api.interface";
+import {useResize} from "../hoc/Resizable.tsx";
 
 interface ExternalStore<T>{
     getSnapshot: () => T | null;
@@ -54,7 +55,7 @@ const getProps=(props:ExternalWidgetProps)=>{
 };
 export const ExternalWidget =(props:ExternalWidgetProps)=>{
     const [,setUpdateCount]=useState(1);
-    const [resizeSequence,setResizeSequence]=useState(0);
+    const {triggerResize}=useResize()
     const [userData]=useState(()=>
         createExternalContext<WidgetContext>(
             //setup called on subscribe
@@ -65,7 +66,7 @@ export const ExternalWidget =(props:ExternalWidgetProps)=>{
                         setUpdateCount((previousCount) => previousCount + 1)
                     },
                     triggerResize: () => {
-                        setResizeSequence(prevCount => prevCount + 1);
+                        triggerResize();
                         setUpdateCount((previousCount) => previousCount + 1)
                     }
                 }
@@ -111,7 +112,7 @@ export const ExternalWidget =(props:ExternalWidgetProps)=>{
     return (
         <ErrorBoundary fallback={"render error in widget"}>
             <WidgetFrame {...convertedProps} addClass={Helper.concatsp("externalWidget", props.className)}
-                         onClick={props.onClick} resizeSequence={resizeSequence}>
+                         onClick={props.onClick} >
                 {props.renderCanvas ? <canvas className='widgetData' ref={canvasRef}></canvas> : null}
                 {(innerHtml != null) && <UserHtml
                 context={resource}

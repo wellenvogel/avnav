@@ -29,6 +29,7 @@ import Helper from "../util/helper";
 import {SortablePropsFlags} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
 import {DynamicWidgetProps, RenderWidget} from "../util/types.ts";
+import {ResizeContextHolder} from "../hoc/Resizable.tsx";
 
 interface WidgetDescription extends WidgetDefinition,Record<string,any> {
     className?:string,
@@ -307,7 +308,9 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
         });
     const {handleVisible,...forward}=props;
     if (handleVisible && !Helper.unsetorTrue(dynamic?.visible)) return null;
-    return <Widget {...forward} {...dynamic}/>
+    return <ResizeContextHolder>
+        <Widget {...forward} {...dynamic}/>
+    </ResizeContextHolder>
 }
 
 function isCompleteWidgetDefinition(def:Partial<WidgetDefinition>): def is WidgetDefinition{

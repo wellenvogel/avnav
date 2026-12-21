@@ -45,9 +45,9 @@ const DirectWidget=(wprops:DirectWidgetProps)=>{
     const display={
         value:val
     };
-    const resizeSequence=useStringsChanged(display,wprops.mode==='gps')
+    useStringsChanged(display,wprops.mode==='gps')
     return (
-        <WidgetFrame {...props} addClass="DirectWidget" resizeSequence={resizeSequence} >
+        <WidgetFrame {...props} addClass="DirectWidget" >
             <div className='widgetData'>
                 <Value value={val}/>
             </div>

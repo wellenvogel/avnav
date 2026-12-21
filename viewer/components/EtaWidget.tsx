@@ -54,10 +54,10 @@ const EtaWidget = (props:EtaWidgetProps) => {
         eta: eta,
         name: props.wpname
     };
-    const resizeSequence=useStringsChanged(display,props);
+    useStringsChanged(display,props);
     const disconnect=(props.server===false);
     return (
-        <WidgetFrame {...props} caption={props.sog?props.captionSog:props.captionVmg} addClass="etaWidget" resizeSequence={resizeSequence} disconnect={disconnect}>
+        <WidgetFrame {...props} caption={props.sog?props.captionSog:props.captionVmg} addClass="etaWidget"  disconnect={disconnect}>
             <div className="widgetData markerEta"><Value value={display.eta}/></div>
             <div className="widgetData markerName">{display.name}</div>
         </WidgetFrame>

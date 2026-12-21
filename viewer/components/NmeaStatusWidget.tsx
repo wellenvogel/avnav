@@ -78,11 +78,11 @@ export const NmeaStatusWidget:IWidgetBase = (props:NmeaStatusWidgetProps) => {
             display.aisInfo = `${status.ais.numtargets} targets`;
         }
     }
+    useStringsChanged(display,true);
     if (! props.showAis && ! props.showNmea){
         return <WidgetFrame name={props.name} dragId={props.dragId} onClick={props.onClick} className={props.className}></WidgetFrame>
     }
-    const resizeSequence=useStringsChanged(display,true);
-    return <WidgetFrame {...props} caption={'NMEA status'} className={Helper.concatsp("nmeaStatusWidget",props.className)} resizeSequence={resizeSequence}>
+    return <WidgetFrame {...props} caption={'NMEA status'} className={Helper.concatsp("nmeaStatusWidget",props.className)} >
             { props.showNmea &&<ListItem className='nmea'>
                 <ListSlot text={'GPS'} className={'kind'}></ListSlot>
                 <ListSlot className={"status"}>
