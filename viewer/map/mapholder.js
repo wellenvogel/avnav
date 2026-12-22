@@ -164,7 +164,6 @@ class MapHolder extends DrawingPositionConverter {
         this.courseUp = false;
         this.transformFromMap = olTransforms.get("EPSG:3857", "EPSG:4326");
         this.transformToMap = olTransforms.get("EPSG:4326", "EPSG:3857");
-        this.mapEventSubscriptionId = 0;
         /**
          * list of subscriptions
          * @private
