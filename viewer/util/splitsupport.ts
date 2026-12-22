@@ -21,8 +21,7 @@
 #  DEALINGS IN THE SOFTWARE.
 ###############################################################################
 */
-// @ts-ignore
-import PubSub from "PubSub";
+
 import base from "../base";
 import globalStore from "./globalstore";
 import keys from "./keys";
@@ -30,18 +29,18 @@ import LeaveHandler from "./leavehandler";
 import localStorageManager,{UNPREFIXED_NAMES} from "./localStorageManager";
 import {DynamicButtonProps} from "../components/Button.types";
 import ButtonDefs from "../components/ButtonDefs";
+import {CallbackHandler} from "./callbackhandler.ts";
 
-export type SplitSupportCallback=(data:any,topic:string)=>void;
+export type SplitSupportCallback=(data:object,topic:string)=>void;
 class SplitSupport{
-    private pubSub: PubSub;
+    private pubSub=new CallbackHandler<object,string>()
     private urlParameters:Record<string,string>;
     constructor() {
-        this.pubSub=new PubSub();
         window.addEventListener('message',(ev)=>{
             if (ev.origin !== window.location.origin) return;
             if (typeof(ev.data) !== 'object') return;
             if (ev.data.type === undefined) return;
-            this.pubSub.publish(ev.data.type,ev.data);
+            this.pubSub.call(ev.data,(v)=>ev.data.type==v);
         })
         this.urlParameters={};
     }
@@ -49,10 +48,7 @@ class SplitSupport{
         this.urlParameters[name]=value;
     }
     subscribe(type:string,callback:SplitSupportCallback){
-        return this.pubSub.subscribe(type,callback);
-    }
-    unsubscribe(token:any){
-        this.pubSub.unsubscribe(token);
+        return this.pubSub.register((data:object)=>callback(data,type),type);
     }
     sendToFrame(type:string,message?:any){
         if (! globalStore.getData(keys.gui.global.splitMode)) return;
