@@ -21,7 +21,7 @@
  #
  */
 
-export type CbType<T = null>=(value:T)=>boolean|null|undefined;
+export type CbType<T = null>=(value:T)=>boolean|null|void;
 export type CbCondition<CT=null>=(condition:CT)=>boolean
 export type CbCleanup= ()=>void
 let id=0;

@@ -89,17 +89,14 @@ export const AddOnPage =(props:AddOnPageProps) :React.ReactNode => {
     currentButtons.current=finalButtons;
 
     useEffect(() => {
-        const remoteToken=remotechannel.subscribe(COMMANDS.addOn,(addon:string)=>{
-            keyhandler.callHandler('button',addon);
-        })
         if (currentButtons.current) {
             if (!handleInitialButton(history)) {
                 showApp();
             }
         }
-        return ()=>{
-            remotechannel.unsubscribe(remoteToken);
-        }
+        return remotechannel.subscribe(COMMANDS.addOn,(addon:string)=>{
+            keyhandler.callHandler('button',addon);
+        })
     }, []);
 
     return <PageFrame

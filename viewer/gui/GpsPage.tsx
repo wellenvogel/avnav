@@ -165,13 +165,12 @@ const GpsPage = (props:Partial<PageProps>) => {
             }
         });
     useEffect(() => {
-        const remoteToken = remotechannel.subscribe(COMMANDS.gpsNum, (number:string) => {
+        return remotechannel.subscribe(COMMANDS.gpsNum, (number:string) => {
             const pn = parseInt(number);
             const used=layouthandler.getUsedDashboards();
             if (used.indexOf(pn)<0) return;
             setPageNumber(pn, true);
         })
-        return () => remotechannel.unsubscribe(remoteToken);
     }, []);
     useEffect(() => {
         remotechannel.sendMessage(COMMANDS.gpsNum, pageNumber);

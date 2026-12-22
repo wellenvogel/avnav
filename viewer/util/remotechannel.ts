@@ -27,12 +27,10 @@
 import globalstore from "./globalstore";
 import keys from "./keys";
 import base from "../base";
-// @ts-ignore
-import PubSub from "PubSub";
 import androidEventHandler from "./androidEventHandler";
 import Requests from './requests';
+import {CallbackHandler} from "./callbackhandler.ts";
 
-const PSTOPIC="remote.";
 export enum COMMANDS{
     any='__any', //newver send - only used to trigger locally on any received
     setPage='CP', //str page
@@ -48,7 +46,7 @@ export enum COMMANDS{
 class RemoteChannel{
     private timer: number;
     private websocket: WebSocket;
-    private pubsub: typeof PubSub;
+    private pubsub=new CallbackHandler<string|undefined,string>()
     private channel: string;
     private android: any;
     private androidChannel:number=-1;
@@ -57,7 +55,6 @@ class RemoteChannel{
         this.timerCall=this.timerCall.bind(this);
         this.timer=undefined;
         this.websocket=undefined;
-        this.pubsub=new PubSub();
         this.channel=globalstore.getData(keys.properties.remoteChannelName,'0');
         this.channelChanged=this.channelChanged.bind(this);
         this.android=undefined;
@@ -178,8 +175,8 @@ class RemoteChannel{
         data=data.replace(/^[^ ]* */,'');
         window.setTimeout(()=> {
             if (parts[0] !== COMMANDS.any) {
-                this.pubsub.publish(PSTOPIC+COMMANDS.any,undefined);
-                this.pubsub.publish(PSTOPIC + parts[0], data);
+                this.pubsub.call(undefined, (v)=>COMMANDS.any==v);
+                this.pubsub.call(data,(v)=>parts[0]==v);
             }
         },0);
     }
@@ -251,12 +248,10 @@ class RemoteChannel{
         const p=JSON.stringify(data);
         this.sendMessage(command,p);
     }
-    subscribe(type:COMMANDS,callback:(msg:string)=>void   ){
-        return this.pubsub.subscribe(PSTOPIC+type,callback);
+    subscribe(type:COMMANDS,callback:(msg:string)=>boolean|void   ){
+        return this.pubsub.register(callback,type);
     }
-    unsubscribe(token: string){
-        return this.pubsub.unsubscribe(token);
-    }
+
 }
 
 export default new RemoteChannel()
