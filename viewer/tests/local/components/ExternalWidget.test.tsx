@@ -7,7 +7,7 @@ import {userEvent} from "@testing-library/user-event";
 
 vi.mock("@/components/WidgetBase", () => ({
     WidgetFrame: (props:WidgetFrameProps) => <div data-testid="widget-frame"
-        data-class={props.addClass} data-resize={props.resizeSequence}>{props.children}</div>
+        data-class={props.addClass} >{props.children}</div>
 }));
 vi.mock("@/components/ErrorBoundary", () => ({
     ErrorBoundary: ({children}:{children:React.ReactNode}) => <>{children}</>
