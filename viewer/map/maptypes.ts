@@ -1,3 +1,4 @@
+import {CbCleanup} from "../util/callbackhandler.ts";
 
 /**
  * # Copyright (c) 2012-2025 Andreas Vogel andreas@wellenvogel.net
@@ -89,8 +90,7 @@ export interface MapHolder {
     eventGuards: any[];
     warnings: Record<string, boolean>;
     
-    subscribe(callback: MapEventCallback): number;
-    unsubscribe(token: number): void;
+    subscribe(callback: MapEventCallback): CbCleanup;
     setBorders(border: { left?: number; right?: number; top?: number; bottom?: number }): void;
     coordToPixel(point: number[]): number[];
     pixelToCoord(pixel: number[]): number[];

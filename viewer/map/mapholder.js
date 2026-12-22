@@ -59,6 +59,7 @@ import {EventTypes} from "./maptypes";
 import keyhandler from "../util/keyhandler.ts";
 import baseLayerUrl from '../static/countries-110m.json?url';
 import {getExtensionForView} from "../util/itemFunctions";
+import {CallbackHandler} from "../util/callbackhandler.ts";
 
 
 const AV_SOURCEIDX='sourceIndex'; //avitem being set at each layer
@@ -169,7 +170,7 @@ class MapHolder extends DrawingPositionConverter {
          * @private
          * @type {{}}
          */
-        this.mapEventSubscriptions = {};
+        this.mapEventSubscriptions = new CallbackHandler();
         this.userLayerContext = new Context();
         this.aislayer = lazyHelper(new AisLayer(this));
         this.navlayer = lazyHelper(new NavLayer(this));
@@ -497,30 +498,13 @@ class MapHolder extends DrawingPositionConverter {
      * @returns {number} a token to be used for unsubscribe
      */
     subscribe(callback) {
-        for (let k in this.mapEventSubscriptions) {
-            if (this.mapEventSubscriptions[k] === callback) return k;
-        }
-        let id = this.mapEventSubscriptionId++;
-        this.mapEventSubscriptions[id] = callback;
-        return id;
+        return this.mapEventSubscriptions.register(callback);
     }
 
     _callHandlers(eventData) {
-        for (let k in this.mapEventSubscriptions) {
-            let rt = this.mapEventSubscriptions[k](eventData);
-            if (rt) return rt;
-        }
-        return false;
+       return this.mapEventSubscriptions.call(eventData);
     }
 
-    /**
-     * deregister from map events
-     * @param token - the value obtained from register
-     */
-    unsubscribe(token) {
-        if (token === undefined) return;
-        delete this.mapEventSubscriptions[token];
-    }
 
     /**
      * @inheritDoc

@@ -318,8 +318,7 @@ const MapPage =(iprops:MapPageProps)=>{
     //this way the order of our effects does not really matter (although the subscribe effect will run AFTER the next one that triggers loadMap) -
     //see https://www.zipy.ai/blog/useeffect-hook-guide#:~:text=React%20determines%20the%20order%20of,they%20appear%20in%20the%20code.
     useEffect(() => {
-        const id=mapholder.subscribe(mapEvent);
-        return ()=>mapholder.unsubscribe(id);
+        return mapholder.subscribe(mapEvent);
     }, [mapEvent]);
     useEffect(() => {
         const chartEntry:ChartEntry=mapholder.getCurrentChartEntry();
