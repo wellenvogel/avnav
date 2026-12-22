@@ -581,7 +581,7 @@ class App extends React.Component {
 
     }
     componentWillUnmount(){
-        AndroidEventHandler.unsubscribe(this.subscription);
+        this.subscription();
         document.removeEventListener("keydown",this.keyDown);
         window.removeEventListener('resize',this.checkSizes);
         if (this.state.interval){

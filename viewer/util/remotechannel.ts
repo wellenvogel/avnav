@@ -231,7 +231,6 @@ class RemoteChannel{
         this.close();
     }
     sendMessage(msg:string,param?:string|number){
-        if (! this.websocket) return;
         if (! globalstore.getData(keys.properties.remoteChannelWrite,false)) return;
         if (! globalstore.getData(keys.gui.global.connectedMode,false)) return;
         try {
@@ -240,6 +239,7 @@ class RemoteChannel{
                 this.android.sendChannelMessage(this.androidChannel,msg);
             }
             else {
+                if (! this.websocket) return;
                 this.websocket.send(msg);
             }
         }catch (e){ /* empty */ }

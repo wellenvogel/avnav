@@ -35,6 +35,7 @@ import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
 import {ButtonEventHandler} from "./Button.types";
 import {IDialogContext} from "./DialogContext.types";
+import {CbCleanup} from "../util/callbackhandler.ts";
 
 
 const MAXUPLOADSIZE=100000;
@@ -311,12 +312,12 @@ const UploadHandler = (props:UploadHandlerProps) => {
         return handler(eventData);
     },[]);
     useEffect(() => {
-        const subscriptions:string[] = [];
+        const subscriptions:CbCleanup[] = [];
         for (const k in androidHandlers.current) {
             subscriptions.push(AndroidEventHandler.subscribe(k, androidEventHandler));
         }
         return () => {
-            subscriptions.forEach((s) => AndroidEventHandler.unsubscribe(s));
+            subscriptions.forEach((s) => s());
             if (xhdrRef.current) xhdrRef.current.abort();
 
         }

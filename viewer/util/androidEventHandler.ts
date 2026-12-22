@@ -24,25 +24,24 @@
 
  */
 
-// @ts-ignore
-import PubSub from 'PubSub';
 import base from "../base";
-const PSTOPIC="androidevent.";
+import {CallbackHandler} from "./callbackhandler.ts";
+export interface AndroidEvent{
+    event:string,
+    id:string|number
+}
 class AndroidEventHandler{
-    private pubsub: any;
+    private pubsub=new CallbackHandler<AndroidEvent,string>();
     constructor(){
-        this.pubsub=new PubSub();
+
     }
-    subscribe(type:string,callback:(data:any,topic:string)=>void):string{
-        return this.pubsub.subscribe(PSTOPIC+type,callback);
-    }
-    unsubscribe(token:string){
-        return this.pubsub.unsubscribe(token);
+    subscribe(type:string,callback:(data:AndroidEvent,topic:string)=>void){
+        return this.pubsub.register((data)=>callback(data,type),type)
     }
     handleEvent(event:string,id:string|number){
         if (! base.hasWindow())return;
         window.setTimeout(()=> {
-            this.pubsub.publish(PSTOPIC + event, {event: event, id: id});
+            this.pubsub.call({event:event,id:id},(v)=>event ==v)
         },0);
     }
 }
