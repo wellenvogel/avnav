@@ -60,7 +60,7 @@ class PropertyHandler {
             }
         }
         //register at the store for updates of our synced data
-        globalStore.register(this,keys.properties);
+        globalStore.register(()=>this.dataChanged(),keys.properties);
         if (!LocalStorage.hasStorage()) {
             Toast("local storage is not available, seems that your browser is not HTML5... - application will not work");
             return;
@@ -392,5 +392,4 @@ class PropertyHandler {
 }
 
 export default new PropertyHandler();
-
 

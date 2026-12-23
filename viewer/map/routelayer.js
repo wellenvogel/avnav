@@ -124,7 +124,7 @@ const RouteLayer=function(mapholder){
         KeyHelper.flattenedKeys(editingRoute.getStoreKeys())
     );
     globalStore.register(()=>this.mapholder.triggerRender(),navStoreKeys);
-    globalStore.register(this,[keys.gui.global.propertySequence,keys.gui.global.fontFamily]);
+    globalStore.register(()=>this.dataChanged(),[keys.gui.global.propertySequence,keys.gui.global.fontFamily]);
     this.routeDisplay=new RouteDisplay(this.mapholder);
     this.currentCourse=new RouteDisplay(this.mapholder);
     globalStore.register(()=>{

@@ -94,7 +94,7 @@ class AisData {
         this.lastBoatData=0;
         this.lastReceived=0;
 
-        globalStore.register(this, [
+        globalStore.register(()=>this.dataChanged(), [
             keys.gui.global.propertySequence,
             keys.nav.routeHandler.useRhumbLine
         ]);

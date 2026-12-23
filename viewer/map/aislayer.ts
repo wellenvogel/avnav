@@ -345,7 +345,7 @@ class AisLayer implements WithInit{
          * @type {boolean}
          */
         this.visible = globalStore.getData(keys.properties.layers.ais);
-        globalStore.register(this, [keys.gui.global.propertySequence,keys.gui.global.fontFamily]);
+        globalStore.register(()=>this.dataChanged(), [keys.gui.global.propertySequence,keys.gui.global.fontFamily]);
         this.computeTarget = this.computeTarget.bind(this);
         /**
          *

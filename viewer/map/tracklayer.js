@@ -7,15 +7,6 @@ import globalStore from '../util/globalstore.ts';
 import mapholder from "./mapholder";
 
 
-class Callback{
-    constructor(callback){
-        this.callback=callback;
-    }
-    dataChanged(keys){
-        this.callback(keys);
-    }
-}
-
 /**
  * a cover for the layer that the track
  * @param {MapHolder} mapholder
@@ -51,12 +42,8 @@ const TrackLayer=function(mapholder){
     this.lineStyle={};
     this.setStyle();
 
-    let self=this;
-    globalStore.register(this,keys.gui.global.propertySequence);
-    this.newTrackCallback=new Callback((keys)=>{
-        self.navEvent();
-    });
-    globalStore.register(this.newTrackCallback,keys.nav.track);
+    globalStore.register(()=>this.dataChanged(),keys.gui.global.propertySequence);
+    globalStore.register(()=>this.navEvent(),keys.nav.track);
 
 
 };

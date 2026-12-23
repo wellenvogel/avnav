@@ -8,19 +8,10 @@ import globalStore from '../util/globalstore';
 import keys from '../util/keys';
 // @ts-ignore
 import NavCompute from "./navcompute";
-import {DataChangedFunction} from "../util/store";
 
 const ERROR_KEYS="either provide leg or route,index and activeName as keys";
 
-class Callback{
-    callback:DataChangedFunction;
-    constructor(cbFunction:DataChangedFunction){
-        this.callback=cbFunction;
-    }
-    dataChanged(keys:string[]){
-        this.callback(keys);
-    }
-}
+
 export const EDIT_STOREKEYS={
     route: keys.nav.routeHandler.editingRoute,
     index: keys.nav.routeHandler.editingIndex,
@@ -54,7 +45,6 @@ export const MODES:Record<string,RouteEditModeType> = {
     }
 };
 
-const guard=new Callback((keys)=>{throw new Error("access to "+keys+" outside of route editor")});
 
 const load=(storeKeys:RouteStoreKeyType,clone?:boolean):RouteStoreDataType=>{
     const storeData=globalStore.getMultiple(storeKeys);
@@ -118,7 +108,7 @@ const write=(storeKeys:RouteStoreKeyType,data:RouteStoreDataType)=>{
     }
     if (hasChanged){
         {
-            globalStore.storeMultiple(data, writeKeys, guard);
+            globalStore.storeMultiple(data, writeKeys);
         }
     }
 };

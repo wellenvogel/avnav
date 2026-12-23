@@ -42,7 +42,7 @@ class TrackData {
         this.trackErrors = 0;
 
 
-        globalStore.register(this, keys.gui.global.propertySequence);
+        globalStore.register(()=>this.dataChanged(), keys.gui.global.propertySequence);
 
         this.lastModifySequence=0;
         this.lastReceivedSequence=0;

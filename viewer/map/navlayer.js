@@ -98,7 +98,7 @@ const NavLayer=function(mapholder){
     };
     this.measureStyle.image.src=this.measureStyle.src;
     this.setStyle();
-    globalStore.register(this,[keys.gui.global.propertySequence,keys.gui.global.fontFamily]);
+    globalStore.register(()=>this.dataChanged(),[keys.gui.global.propertySequence,keys.gui.global.fontFamily]);
     this.pixel=[];
     this.measurePixel=[];
     this.drawnMeasure=undefined;
