@@ -5,7 +5,7 @@ import keys from './keys';
 import splitsupport from "../util/splitsupport";
 import ButtonDefs from "../components/ButtonDefs";
 import {getParam} from "./windowHelper";
-import {getAndroidApi} from "./androidEventHandler.ts";
+import {getAndroidApi} from "./androidInterface.ts";
 
 let fullScreenBlocked=false;
 const userAgent=navigator.userAgent;

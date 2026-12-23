@@ -1,5 +1,5 @@
 import {getParam} from "../util/windowHelper";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 (function(){
     var PNAME="avnavsplit.percent";

@@ -24,7 +24,7 @@ import globalStore from './globalstore';
 import keys from './keys';
 import globalstore from "./globalstore";
 import base from "../base";
-import {getAndroidApi} from "./androidEventHandler.ts";
+import {getAndroidApi} from "./androidInterface.ts";
 
 export const DEFAULT_NAVURL='/api';
 export class ResponseError extends Error {

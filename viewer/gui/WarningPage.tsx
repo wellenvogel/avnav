@@ -25,7 +25,7 @@ import {listItems} from "../util/itemFunctions";
 import {IDialogContext} from "../components/DialogContext.types";
 //@ts-ignore
 import warningUrl from '../static/warning.html?url';
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 const loadSettingsOrLayouts=async (dialogContext:IDialogContext,history:IHistory) => {
     const gotoNav=()=>{

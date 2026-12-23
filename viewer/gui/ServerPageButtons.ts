@@ -26,7 +26,7 @@ import keys from "../util/keys";
 import {DynamicProps} from "../hoc/Dynamic";
 import ButtonDefs from "../components/ButtonDefs";
 import {ShutdownButton} from "./MainActionButtons";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 export default GeneralButtons.concat(propsToDefs([
     {

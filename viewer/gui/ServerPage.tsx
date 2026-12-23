@@ -25,7 +25,7 @@ import ServerPageButtons from "./ServerPageButtons";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import {ShutdownButton, shutdownServer} from "./MainActionButtons";
 import ButtonDefs from "../components/ButtonDefs";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 interface DebugDialogProps{
     title?: string;

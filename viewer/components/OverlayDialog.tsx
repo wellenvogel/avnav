@@ -25,7 +25,7 @@ import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import Store from "../util/store";
 import {DialogCallback, IDialogContext, SetDialogFunction, SetDialogOptions} from "./DialogContext.types";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 export interface OverlayContainerProps {
     coverClassName?: string;

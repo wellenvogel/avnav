@@ -68,7 +68,7 @@ import buttonDefs from "../components/ButtonDefs";
 import {getPageTitle} from "../components/pagetitles";
 import {ButtonEvent, ButtonEventHandler} from "../components/Button.types";
 import {IDialogContext} from "../components/DialogContext.types";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 class Page extends CopyAware{
     name:string;

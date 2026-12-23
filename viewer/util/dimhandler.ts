@@ -8,7 +8,7 @@ import {DynamicButtonProps} from "../components/Button.types";
 import {getParam} from "./windowHelper";
 import Requests from "./requests";
 import remotechannel, {COMMANDS} from "./remotechannel";
-import {getAndroidApi} from "./androidEventHandler.ts";
+import {getAndroidApi} from "./androidInterface.ts";
 
 const KEY=keys.gui.global.dimActive;
 const URLPARAM="dimm";

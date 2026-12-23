@@ -18,7 +18,7 @@ import {propsToDefs, updateButtons} from "../components/Button";
 import {GeneralWithCancel} from "./GeneralButtons";
 import {iconClasses} from '../components/Icons';
 import {getPageTitle} from "../components/pagetitles";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 const AddressItem = (props: { value: string }) => {
     const url = "http://" + props.value;

@@ -27,7 +27,7 @@
 import globalstore from "./globalstore";
 import keys from "./keys";
 import base from "../base";
-import androidEventHandler, {getAndroidApi} from "./androidEventHandler";
+import androidEventHandler, {getAndroidApi} from "./androidInterface.ts";
 import Requests from './requests';
 import {CallbackHandler} from "./callbackhandler.ts";
 

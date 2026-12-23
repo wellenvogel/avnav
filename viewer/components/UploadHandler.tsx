@@ -25,7 +25,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import Button from "./Button";
 import Requests, {prepareUrl} from "../util/requests";
-import AndroidEventHandler, {AndroidEvent, AndroidHandlerType, getAndroidApi} from "../util/androidEventHandler";
+import AndroidEventHandler, {AndroidEvent, AndroidHandlerType, getAndroidApi} from "../util/androidInterface.ts";
 import {useDialogContext} from "./DialogContext";
 import base from "../base";
 // @ts-ignore

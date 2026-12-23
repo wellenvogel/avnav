@@ -33,7 +33,7 @@ import Dimmer from './util/dimhandler';
 import Button from './components/Button.tsx';
 import LeaveHandler from './util/leavehandler';
 import {createNewHandlerDialog} from "./components/EditHandlerDialog";
-import AndroidEventHandler, {getAndroidApi} from './util/androidEventHandler';
+import AndroidEventHandler, {getAndroidApi} from './util/androidInterface.ts';
 import remotechannel, {COMMANDS} from "./util/remotechannel";
 import base from "./base";
 import propertyHandler from "./util/propertyhandler";

@@ -28,7 +28,7 @@ import Button from './Button';
 import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
 import {ButtonEvent} from "./Button.types";
-import {getAndroidApi} from "../util/androidEventHandler.ts";
+import {getAndroidApi} from "../util/androidInterface.ts";
 
 const toBase64=(val:any)=>{
     if (typeof(val) === 'string'){
