@@ -99,9 +99,9 @@ class Callback{
  * @param opt_callImmediate - call the cb with initial values 0/undef: never, 1: immediate, 2: on mount
  */
 const storeHelper=(thisref,dataCanged,storeKeys,opt_callImmediate)=>{
-    let cbHandler=new Callback(()=>{
+    let cbHandler=()=>{
         dataCanged(globalStore.getMultiple(storeKeys));
-    });
+    };
     globalStore.register(cbHandler,storeKeys);
     lifecycleSupport(thisref,(unmount)=>{
         if (unmount ){
