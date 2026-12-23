@@ -25,11 +25,12 @@
  */
 
 import base from "../base";
-import {CallbackHandler} from "./callbackhandler.ts";
+import {CallbackHandler, CbType} from "./callbackhandler.ts";
 export interface AndroidEvent{
     event:string,
     id:string|number
 }
+export type AndroidHandlerType=CbType<AndroidEvent>
 class AndroidEventHandler{
     private pubsub=new CallbackHandler<AndroidEvent,string>();
     constructor(){
