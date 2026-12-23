@@ -43,7 +43,7 @@ const TrackLayer=function(mapholder){
     this.setStyle();
 
     globalStore.register(()=>this.dataChanged(),keys.gui.global.propertySequence);
-    globalStore.register(()=>this.navEvent(),keys.nav.track);
+    globalStore.register(()=>this.navEvent(),keys.nav.track.currentTrack);
 
 
 };

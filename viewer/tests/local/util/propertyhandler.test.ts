@@ -132,5 +132,12 @@ describe("propertyhandler", () => {
             expect(storage.getItem(storageNames.SETTINGS_CHANGED)).toBe("false");
             expect(store.getData(keys.gui.global.settingsChanged)).toBe(false);
         });
+        test("values are written to local storage on change",()=>{
+            store.storeData(keys.properties.baseFontSize, 99);
+            expect(storage.getItem(storageNames.SETTINGS)).not.toBeNullable()
+            expect(storage.getItem(storageNames.SETTINGS)).not.toBe("{}")
+            const values=JSON.parse(storage.getItem(storageNames.SETTINGS))
+            expect(values.baseFontSize).toEqual(99)
+        })
     });
 });

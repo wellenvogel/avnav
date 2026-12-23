@@ -65,7 +65,7 @@ describe("Store", () => {
         });
         test("register a prefix callback",()=>{
             const callback=vi.fn();
-            expect(store.register(callback,keys.properties)).toBe(callback);
+            expect(store.registerPrefix(callback,keys.properties)).toBe(callback);
             store.storeData(keys.properties.alarmVolume,100)
             store.storeData(keys.nav.gps.lat,1000);
             expect(callback).toHaveBeenCalledExactlyOnceWith([keys.properties.alarmVolume]);

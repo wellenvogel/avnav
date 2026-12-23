@@ -25,14 +25,13 @@ class CallbackDescriptor {
     callback:StoreCallback;
     private keys:string[];
     private equalsFunction:(val:string,cmp:string) => boolean;
-    constructor(callback:StoreCallback, keys:string[]|object) {
+    constructor(callback:StoreCallback, keys:string[],isPrefix:boolean=false) {
         this.callback = callback;
-        const keyNodeStr:string=KeyHelper.keyNodeToString(keys);
-        if (keyNodeStr) {
-            this.keys = [keyNodeStr];
+        if (isPrefix) {
+            this.keys = keys;
             this.equalsFunction=(val:string,cmp:string) =>cmp?.startsWith(val);
         } else {
-            this.keys = keys as string[];
+            this.keys = keys;
             this.equalsFunction=(val, cmp) => val === cmp;
         }
     }
@@ -118,8 +117,9 @@ class Store {
 
     /**
      * register a callback handler
-     * @param {UpdateCallback||function} callback
-     * @param ikeys list of keys, can be an object with the values being the keys or a keyNode - registering a prefix
+     * @param {function} callback
+     * @param ikeys one key, list of keys, an object with the values being the keys - registering a prefix
+     *        Hint: keyNodes are not handled special - they simply register all their children
      */
     register(callback:StoreCallback,...ikeys:StoreKeyType[]) {
         const keys=KeyHelper.flattenedKeys(ikeys,false)
@@ -131,6 +131,23 @@ class Store {
             return callback;
         }
         this.callbacks[idx] = new CallbackDescriptor(callback, keys);
+        return callback;
+    }
+
+    /**
+     * register with a keyNode to handle a complete prefix
+     * @param callback
+     * @param prefix a keynode - will throw an error if the provided objec is no keyNode
+     */
+    registerPrefix(callback:StoreCallback,prefix:NestedStringObject) {
+        const prefixPath=KeyHelper.keyNodeToString(prefix)
+        if (! prefixPath) throw new Error("invalid prefix, only keynodes")
+        const idx = this.findCallback(callback);
+        if (idx < 0) {
+            this.callbacks.push(new CallbackDescriptor(callback, [prefixPath+"."],true));
+            return callback;
+        }
+        this.callbacks[idx] = new CallbackDescriptor(callback, [prefixPath+"."],true);
         return callback;
     }
 
