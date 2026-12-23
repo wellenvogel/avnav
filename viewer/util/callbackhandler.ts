@@ -78,3 +78,24 @@ export class CallbackHandler<T=null,CT=null>{
         return rt;
     }
 }
+
+/**
+ * helper to register multiple callbacks
+ * and return a cleanup function that will deregister all
+ * @param actions
+ */
+export function registerMulti(...actions:CbCleanup[]):CbCleanup{
+    if (! actions.length) return ()=>{}
+    const cleanups:CbCleanup[]=[];
+    for (const action of actions){
+        cleanups.push(action)
+    }
+    return ()=>{
+        for (const cleanup of cleanups){
+            cleanup()
+        }
+    }
+}
+export function registerMultiArray(actions:CbCleanup[]):CbCleanup{
+    return registerMulti(...actions);
+}
