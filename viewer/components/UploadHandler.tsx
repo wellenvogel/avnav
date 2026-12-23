@@ -25,7 +25,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import Button from "./Button";
 import Requests, {prepareUrl} from "../util/requests";
-import AndroidEventHandler from "../util/androidEventHandler";
+import AndroidEventHandler, {AndroidEvent, AndroidHandlerType} from "../util/androidEventHandler";
 import {useDialogContext} from "./DialogContext";
 import base from "../base";
 // @ts-ignore
@@ -35,7 +35,7 @@ import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
 import {ButtonEventHandler} from "./Button.types";
 import {IDialogContext} from "./DialogContext.types";
-import {CbCleanup} from "../util/callbackhandler.ts";
+import {registerMultiArray} from "../util/callbackhandler.ts";
 
 
 const MAXUPLOADSIZE=100000;
@@ -140,33 +140,32 @@ export const UploadProgress=(props:UploadProgressProps) => {
         />
     </div>
 }
-
+interface UploadState{
+    xhdr?:Partial<XMLHttpRequest>,
+    loaded?:number;
+    loadedPercent?:boolean;
+    total?:number;
+}
+const cleanUpload=(old:UploadState):UploadState=>{
+    if (old.xhdr){
+        base.log("abort upload",old)
+        old.xhdr.abort()
+    }
+    return {}
+}
 const UploadHandler = (props:UploadHandlerProps) => {
     const dialogContext=useDialogContext();
-    const xhdrRef = useRef<Partial<XMLHttpRequest>>();
+    const {doneCallback,checkNameCallback,errorCallback,file,local,type}=props;
+    //const xhdrRef = useRef<Partial<XMLHttpRequest>>();
     const androidSequence = useRef(0);
     const androidCopyParam=useRef<Record<string, string>>();
     const uploadSequenceRef = useRef(0);
-    const [stateHelper, setStateHelper] = useState<{
-        loaded?:number;
-        loadedPercent?:boolean;
-        total?:number;
-    }>({});
+    const [stateHelper, setStateHelper] = useState<UploadState>({});
     const error = useCallback((err:any) => {
-        if(props.errorCallback) props.errorCallback(err);
-        setStateHelper({});
-    }, [props.errorCallback]);
-    const checkName= async (file:File):Promise<CheckNameReturn>=>{
-        if (! props.checkNameCallback){
-            return {
-                name:file.name,
-                file: file
-            }
-        }
-        const rt=await props.checkNameCallback(file,dialogContext);
-        if (rt && rt.error) return Promise.reject(rt.error);
-        return rt;
-    }
+        if(errorCallback) errorCallback(err);
+        setStateHelper(cleanUpload);
+    }, [errorCallback]);
+
     const uploadServer = useCallback((
         file:File,
         name:string,
@@ -185,8 +184,8 @@ const UploadHandler = (props:UploadHandlerProps) => {
                     if (xhdr) xhdr.abort();
                     return;
                 }
-                xhdrRef.current=xhdr;
-                setStateHelper({total:0});
+                //xhdrRef.current=xhdr;
+                setStateHelper({total:0,xhdr:xhdr});
             },
             errorhandler: function (_param:any, err:any) {
                 if (uploadSequenceRef.current !== currentSequence) return;
@@ -201,129 +200,125 @@ const UploadHandler = (props:UploadHandlerProps) => {
             okhandler: function () {
                 if (uploadSequenceRef.current !== currentSequence) return;
                 setStateHelper({});
-                if (props.doneCallback) {
-                    props.doneCallback({
+                if (doneCallback) {
+                    doneCallback({
                         name:name
                     });
                 }
             }
         });
-    }, [props.doneCallback]);
-    const upload = useCallback((file:File) => {
-        if (!file || !props.type) return;
-        xhdrRef.current=undefined;
-        checkName(file)
-            .then((res) => {
-                if (res) {
-                    if (!props.local) {
-                        // @ts-ignore
-                        if (window.avnavAndroid) {
-                            androidSequence.current = (new Date()).getTime();
-                            const overwrite=(res.options||{}).overwrite;
-                            // @ts-ignore
-                            if (window.avnavAndroid.startFileUpload(res.type || props.type,res.name,!!overwrite,androidSequence.current)){
-                                xhdrRef.current = {
-                                    abort: () => {
-                                        // @ts-ignore
-                                        window.avnavAndroid.interruptCopy(androidSequence.current);
-                                    }
-                                };
-                                androidCopyParam.current = {
-                                    name: res.name
-                                }
-                                const copyInfo = {
-                                    // @ts-ignore
-                                    total: window.avnavAndroid.getFileSize(androidSequence.current),
-                                    loaded: 0,
-                                    loadedPercent: true
-                                };
-                                setStateHelper((old) => {
-                                    return {...old, ...copyInfo}
-                                });
-                            }
-                            else{
-                                throw new Error("internal Error: upload not ready on Android")
-                            }
-                        }
-                        else {
-                            uploadServer(file, res.name, res.type || props.type, res.options)
-                        }
-                    } else {
-                        return readTextFile(file)
-                            .then((data) => {
-                                if (props.doneCallback) {
-                                    props.doneCallback({
-                                        name: res.name,
-                                        data: data,
-                                        options: res.options
-                                    })
-                                }
-                            })
-                    }
-                }
-                else{
-                    if (props.doneCallback){
-                        props.doneCallback();
-                    }
-                }
-            })
-            .catch((err) => {
-                error(err);
-            });
-    }, [props.type]);
+    }, [doneCallback, error]);
     useEffect(() => {
-        base.log("retrigger upload, current=",xhdrRef.current);
-        if (xhdrRef.current) {
-            xhdrRef.current.abort();
-            xhdrRef.current = undefined;
-        }
-        if (! props.file) {
-            //cleanup??
+        base.log("retrigger upload");
+        if (! file) {
+            window.requestAnimationFrame(() => {
+                setStateHelper(cleanUpload);
+            })
             return;
         }
         uploadSequenceRef.current = uploadSequenceRef.current+1;
-        base.log("start upload",props.file,uploadSequenceRef.current);
-        setStateHelper({});
-        upload(props.file);
-    },[props.file,props.type,props.local]);
-
-    const androidHandlers=useRef<Record<string,any>>();
-    androidHandlers.current= {
-        fileCopyPercent: (eventData:{event:string,id:number}) => {
-            const {event, id} = eventData;
-            if (event === "fileCopyPercent") {
-                if (!androidCopyParam.current) return;
-                setStateHelper((old) => {
-                    return {...old, loaded: id}
-                });
-            } else {
-                //done, error already reported from java side
-                setStateHelper({});
-                if(props.doneCallback) props.doneCallback({name: androidCopyParam.current.name});
-                androidCopyParam.current = undefined;
+        base.log("start upload",file,uploadSequenceRef.current);
+        window.requestAnimationFrame(()=>{
+            setStateHelper(cleanUpload);
+            if (!file || !type) return;
+            const checkName= async (file:File):Promise<CheckNameReturn>=>{
+                if (! checkNameCallback){
+                    return {
+                        name:file.name,
+                        file: file
+                    }
+                }
+                const rt=await checkNameCallback(file,dialogContext);
+                if (rt && rt.error) return Promise.reject(rt.error);
+                return rt;
             }
-        }
-    };
-    androidHandlers.current.fileCopyDone=androidHandlers.current.fileCopyPercent;
-    const androidEventHandler=useCallback((eventData:{event:string,id:string})=>{
-        const {event} = eventData;
-        const handler=androidHandlers.current[event];
-        if (! handler) return;
-        return handler(eventData);
-    },[]);
-    useEffect(() => {
-        const subscriptions:CbCleanup[] = [];
-        for (const k in androidHandlers.current) {
-            subscriptions.push(AndroidEventHandler.subscribe(k, androidEventHandler));
-        }
-        return () => {
-            subscriptions.forEach((s) => s());
-            if (xhdrRef.current) xhdrRef.current.abort();
+            checkName(file)
+                .then((res) => {
+                    if (res) {
+                        if (!local) {
+                            // @ts-ignore
+                            if (window.avnavAndroid) {
+                                androidSequence.current = (new Date()).getTime();
+                                const overwrite=(res.options||{}).overwrite;
+                                // @ts-ignore
+                                if (window.avnavAndroid.startFileUpload(res.type || type,res.name,!!overwrite,androidSequence.current)){
+                                    const xhdr= {
+                                        abort: () => {
+                                            // @ts-ignore
+                                            window.avnavAndroid.interruptCopy(androidSequence.current);
+                                        }
+                                    };
+                                    androidCopyParam.current = {
+                                        name: res.name
+                                    }
+                                    const copyInfo = {
+                                        // @ts-ignore
+                                        total: window.avnavAndroid.getFileSize(androidSequence.current),
+                                        loaded: 0,
+                                        loadedPercent: true
+                                    };
+                                    setStateHelper((old) => {
+                                        return {...old, ...copyInfo,xhdr:xhdr}
+                                    });
+                                }
+                                else{
+                                    throw new Error("internal Error: upload not ready on Android")
+                                }
+                            }
+                            else {
+                                uploadServer(file, res.name, res.type || type, res.options)
+                            }
+                        } else {
+                            return readTextFile(file)
+                                .then((data) => {
+                                    if (doneCallback) {
+                                        doneCallback({
+                                            name: res.name,
+                                            data: data,
+                                            options: res.options
+                                        })
+                                    }
+                                })
+                        }
+                    }
+                    else{
+                        if (doneCallback){
+                            doneCallback();
+                        }
+                    }
+                })
+                .catch((err) => {
+                    error(err);
+                });
+        })
+    },[file, type, local, doneCallback, checkNameCallback, dialogContext, uploadServer, error]);
 
+    const androidEventHandler = (eventData: AndroidEvent) => {
+        const {event, id} = eventData;
+        if (event === "fileCopyPercent") {
+            if (!androidCopyParam.current) return;
+            setStateHelper((old) => {
+                return {...old, loaded: id as number};
+            });
+        } else {
+            //done, error already reported from java side
+            setStateHelper({});
+            if (props.doneCallback) props.doneCallback({name: androidCopyParam.current.name});
+            androidCopyParam.current = undefined;
         }
+    }
+
+    const androidHandlers=useRef<Record<string,AndroidHandlerType>>({
+        fileCopyPercent:androidEventHandler,
+        fileCopyDone:androidEventHandler,
+    });
+    useEffect(() => {
+        return registerMultiArray(
+            Object.entries(androidHandlers.current).map(([key,value])=>AndroidEventHandler.subscribe(key,value))
+        )
     }, []);
 
-    if (!xhdrRef.current) return null;
+    if (!stateHelper.xhdr) return null;
     let loaded = stateHelper.loaded;
     let percentComplete = stateHelper.total ? 100 * loaded / stateHelper.total : 0;
     if (stateHelper.loadedPercent) {
@@ -338,8 +333,7 @@ const UploadHandler = (props:UploadHandlerProps) => {
                     total={stateHelper.total}
                     percentComplete={percentComplete}
                     onCancel={() => {
-                        if (xhdrRef.current) xhdrRef.current.abort();
-                        setStateHelper({});
+                        setStateHelper(cleanUpload);
                         error("cancelled");
                     }}/>
                 }
