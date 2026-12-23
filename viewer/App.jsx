@@ -139,8 +139,7 @@ const Router = (props) => {
         }
     })
     useEffect(()=>{
-        globalStore.register(checkRoutes,keys.gui.global.connectedMode);
-        return ()=>globalStore.deregister(checkRoutes);
+        return globalStore.register(checkRoutes,keys.gui.global.connectedMode);
     })
     useEffect(()=>{
         checkRoutes();
@@ -399,8 +398,8 @@ class App extends React.Component {
                     action().then((data)=>{resolve(data)});
                 }
                 else{
-                        const callback=globalStore.register(()=>{
-                            globalStore.deregister(callback);
+                        const cleanup=globalStore.register(()=>{
+                            cleanup()
                             action().then((rs)=>resolve(rs));
                         },keys.gui.global.pluginLoadingDone);
                     }

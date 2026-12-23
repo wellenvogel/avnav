@@ -29,7 +29,7 @@ import keys from "./keys";
 import base from "../base";
 import androidEventHandler, {getAndroidApi} from "./androidInterface.ts";
 import Requests from './requests';
-import {CallbackHandler} from "./callbackhandler.ts";
+import {CallbackHandler, CbCleanup} from "./callbackhandler.ts";
 
 export enum COMMANDS{
     any='__any', //newver send - only used to trigger locally on any received
@@ -51,6 +51,7 @@ class RemoteChannel{
     private android: any;
     private androidChannel:number=-1;
     private id: number;
+    private storeCleanup:CbCleanup
     constructor() {
         this.timerCall=this.timerCall.bind(this);
         this.timer=undefined;
@@ -154,7 +155,7 @@ class RemoteChannel{
     start(){
         if (! base.hasWindow()) return;
         if (window.WebSocket === undefined && ! this.android) return;
-        globalstore.register(this.channelChanged,[keys.properties.remoteChannelName]);
+        this.storeCleanup=globalstore.register(()=>this.channelChanged,[keys.properties.remoteChannelName]);
         this.channel=globalstore.getData(keys.properties.remoteChannelName,'0');
         this.queryEnabled().then((enabled)=> {
             globalstore.storeData(keys.gui.global.remoteChannelActive,enabled)
@@ -222,7 +223,7 @@ class RemoteChannel{
         }
     }
     stop(){
-        globalstore.deregister(this.channelChanged);
+        this.storeCleanup();
         if (this.timer !== undefined) {
             window.clearInterval(this.timer);
             this.timer=undefined;

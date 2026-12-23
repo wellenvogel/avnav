@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test, vi} from "vitest";
-import Store, {type UpdateCallback} from "@/util/store";
+import Store from "@/util/store";
 import keys from "@/util/keys";
+import {type} from "node:os";
 
 describe("Store", () => {
     let store: Store;
@@ -50,95 +51,34 @@ describe("Store", () => {
             expect(callback).toHaveBeenCalledExactlyOnceWith(["speed"]);
         });
 
-        test("registering the same callback again replaces its keys and deregister stops notifications", () => {
+        test("deregister stops notifications", () => {
             const callback = vi.fn();
-            expect(store.register(callback, "speed")).toBe(callback);
-            expect(store.register(callback, "heading")).toBe(callback);
+            const speedCb=store.register(callback, "speed")
+            expect(typeof speedCb).toEqual('function');
+            const headingCb=store.register(callback, "heading")
+            expect(typeof headingCb).toBe('function');
 
             store.storeData("speed", 5);
             store.storeData("heading", 90);
-            expect(callback).toHaveBeenCalledExactlyOnceWith(["heading"]);
-            expect(store.deregister(callback)).toBe(true);
-            expect(store.deregister(callback)).toBe(false);
+            expect(callback).toHaveBeenCalledTimes(2)
+            expect(callback.mock.calls[0][0]).toEqual(['speed'])
+            expect(callback.mock.calls[1][0]).toEqual(['heading'])
+            speedCb()
+            headingCb()
             store.storeData("heading", 180);
-            expect(callback).toHaveBeenCalledOnce();
+            expect(callback).toHaveBeenCalledTimes(2);
         });
         test("register a prefix callback",()=>{
             const callback=vi.fn();
-            expect(store.registerPrefix(callback,keys.properties)).toBe(callback);
+            const propCb=store.registerPrefix(callback,keys.properties)
+            expect(typeof propCb).toEqual("function")
             store.storeData(keys.properties.alarmVolume,100)
             store.storeData(keys.nav.gps.lat,1000);
             expect(callback).toHaveBeenCalledExactlyOnceWith([keys.properties.alarmVolume]);
+            store.storeData('propertiesXX.test',99)
+            expect(callback).toHaveBeenCalledOnce()
         })
 
-    });
-
-    describe("UpdateCallback objects", () => {
-        test("object callbacks receive matching changed keys and suppressed writes do not notify", () => {
-            const callback = {dataChanged: vi.fn()};
-            store.register(callback, ["speed", "heading"]);
-
-            store.storeData("speed", 5, true);
-            store.storeData("heading", 90);
-
-            expect(callback.dataChanged).toHaveBeenCalledExactlyOnceWith(["heading"]);
-        });
-
-        test("dataChanged receives changed keys when at least one registered key matches", () => {
-            const callback: UpdateCallback = {dataChanged: vi.fn()};
-            expect(store.register(callback, ["speed", "heading"])).toBe(callback);
-
-            store.storeData("other", 1);
-            expect(callback.dataChanged).not.toHaveBeenCalled();
-            expect(store.storeMultiple({speed: 5, other: 2})).toEqual(["speed", "other"]);
-            expect(callback.dataChanged).toHaveBeenCalledExactlyOnceWith(["speed", "other"]);
-        });
-
-        test("dataChanged runs with the callback object as its receiver", () => {
-            const callback = {
-                changes: [] as string[][],
-                dataChanged(keys: string[]) {
-                    this.changes.push(keys);
-                }
-            };
-            store.register(callback, "speed");
-
-            store.storeData("speed", 5);
-            expect(callback.changes).toEqual([["speed"]]);
-        });
-
-        test("registering the same object with new keys replaces its subscription", () => {
-            const callback: UpdateCallback = {dataChanged: vi.fn()};
-            store.register(callback, "speed");
-            store.register(callback, "heading");
-
-            store.storeData("speed", 5);
-            expect(callback.dataChanged).not.toHaveBeenCalled();
-            store.storeData("heading", 90);
-            expect(callback.dataChanged).toHaveBeenCalledExactlyOnceWith(["heading"]);
-        });
-
-        test("deregistering an UpdateCallback prevents subsequent notifications", () => {
-            const callback: UpdateCallback = {dataChanged: vi.fn()};
-            store.register(callback, "speed");
-            store.storeData("speed", 5);
-
-            expect(store.deregister(callback)).toBe(true);
-            expect(store.deregister(callback)).toBe(false);
-            store.storeData("speed", 6);
-            expect(callback.dataChanged).toHaveBeenCalledExactlyOnceWith(["speed"]);
-        });
-
-        test("storeMultiple can omit one UpdateCallback while notifying another", () => {
-            const omitted: UpdateCallback = {dataChanged: vi.fn()};
-            const notified: UpdateCallback = {dataChanged: vi.fn()};
-            store.register(omitted, "speed");
-            store.register(notified, "speed");
-
-            expect(store.storeMultiple({speed: 5}, undefined, omitted)).toEqual(["speed"]);
-            expect(omitted.dataChanged).not.toHaveBeenCalled();
-            expect(notified.dataChanged).toHaveBeenCalledExactlyOnceWith(["speed"]);
-        });
     });
 
     describe("multiple values", () => {
@@ -233,7 +173,6 @@ describe("Store", () => {
             store.storeData("speed", 5);
 
             expect(callback).not.toHaveBeenCalled();
-            expect(store.deregister(callback)).toBe(false);
         });
     });
 });

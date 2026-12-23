@@ -11,8 +11,8 @@ import globalStore from "../util/globalstore";
 import React, {Children, cloneElement, MutableRefObject, useEffect, useRef, useState} from 'react';
 import {KeyHelper} from "../util/keys";
 import {useStateRef} from "../util/UiHelper";
-import {StoreCallback} from "../util/store";
 import {StoreKeys} from "../api/api.interface";
+import {CbCleanup} from "../util/callbackhandler.ts";
 
 
 export interface DynamicProps extends Record<string, any>,Options{
@@ -47,22 +47,17 @@ const getStoreValues=(forwardData:DynamicProps, store:any|undefined, storeKeys:S
 }
 
 export const useStore=(props:DynamicProps, opt_options?:Options)=>{
-    if (! props) return;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const {storeKeys,updateFunction,minTime,changeCallback,...forward}=props;
-    if (! opt_options) opt_options= {};
+    const {storeKeys,updateFunction,minTime,changeCallback,...forward}=props||{};
     const [store,usedStoreKeys,usedUpdateFunction]=getStoreAndKeys(props,opt_options);
-    if (! usedStoreKeys) {
-        return props;
-    }
     const lastUpdate=useRef(0);
     const timer=useRef(undefined);
     const [values,setValues]=useState(store.getMultiple(usedStoreKeys));
-    const usedChangeCallback=changeCallback||opt_options.changeCallback;
-    const callbackRef=useRef();
+    const usedChangeCallback=changeCallback||opt_options?.changeCallback;
+    const callbackRef=useRef<CbCleanup>();
     if (! callbackRef.current){
         callbackRef.current=store.register(()=>{
-            const usedMinTime=opt_options.minTime||minTime;
+            const usedMinTime=opt_options?.minTime||minTime;
             if (usedMinTime){
                 if (timer.current !== undefined){
                     window.clearTimeout(timer.current);
@@ -83,13 +78,16 @@ export const useStore=(props:DynamicProps, opt_options?:Options)=>{
         lastUpdate.current=(new Date()).getTime();
         if (usedChangeCallback) usedChangeCallback(computeValues(forward,usedStoreKeys,data,usedUpdateFunction));
     }
+    useEffect(()=>{
+        return ()=>callbackRef.current()
+    },[])
     useEffect(() => {
-        return ()=>store.deregister(callbackRef.current);
-    }, []);
-    if (usedChangeCallback){
-        useEffect(() => {
-            usedChangeCallback(computeValues(forward,usedStoreKeys,values,usedUpdateFunction));
-        }, []);
+        if (usedChangeCallback) {
+            usedChangeCallback(computeValues(forward, usedStoreKeys, values, usedUpdateFunction));
+        }
+    }, [forward, usedChangeCallback, usedStoreKeys, usedUpdateFunction, values]);
+    if (! usedStoreKeys) {
+        return props;
     }
     return computeValues(forward,usedStoreKeys,values,usedUpdateFunction);
 }
@@ -147,16 +145,14 @@ export const useStoreState = (storeKey:string, defaultInitialValue?:any, forceIn
         }
         return iv;
     });
-    const setter = useRef<StoreCallback>();
+    const setter = useRef<CbCleanup>();
     if (!setter.current) {
         setter.current = globalStore.register(() => {
             setValue(globalStore.getData(storeKey));
         }, storeKey);
     }
     useEffect(() => {
-        return () => {
-            globalStore.deregister(setter.current);
-        }
+        return setter.current;
     }, []);
     return [
         value,

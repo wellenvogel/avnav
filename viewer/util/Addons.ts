@@ -5,11 +5,11 @@ import Requests from './requests';
 import base from "../base";
 import Helper, {buildButtonStyles} from "./helper";
 import {PluginPage, StoreKeys, UserApp, UserButton, UserButtonBase} from "../api/api.interface";
-import {StoreCallback} from "./store";
 import {PAGEIDS, PLUGINPAGES} from "./pageids";
 import {ButtonAddonType, DynamicButtonProps, UserButtonProps} from "../components/Button.types";
 import {ReactNode} from "react";
 import {createOrUpdateStyleSheet, CSSPRIORITIES} from "./windowHelper";
+import {CbCleanup} from "./callbackhandler.ts";
 
 export interface AddonProps extends UserApp {
     [index:string]:UserButton|string|boolean|StoreKeys|PluginPage|PluginPage[]|ReactNode|URL;
@@ -120,7 +120,7 @@ const addonsChanged=()=>{
     updateAddonCss();
 }
 class QueryHandler{
-    callback:StoreCallback;
+    callback:CbCleanup;
     timer:number=-1;
     constructor(){
     }
@@ -138,7 +138,7 @@ class QueryHandler{
         this.fillAddons();
     }
     stop(){
-        globalstore.deregister(this.callback);
+        if (this.callback)this.callback();
     }
     readUserConfig(){
         Requests.getHtmlOrText({

@@ -18,8 +18,7 @@ class SoundHandler extends React.Component{
         this.askForSound=this.askForSound.bind(this);
         this.playerFinished=this.playerFinished.bind(this);
         this.volume=globalStore.getData(keys.properties.alarmVolume,50);
-        this.dataChanged=this.dataChanged.bind(this);
-        globalStore.register(this.dataChanged,[keys.properties.alarmVolume]);
+        this.cleanup=globalStore.register(()=>this.dataChanged,[keys.properties.alarmVolume]);
     }
     dataChanged(){
         this.volume=globalStore.getData(keys.properties.alarmVolume,50);
@@ -95,7 +94,7 @@ class SoundHandler extends React.Component{
         this.checkSound();
     }
     componentWillUnmount() {
-        globalStore.deregister(this.dataChanged);
+        this.cleanup()
     }
 
     //we need to be intelligent here as

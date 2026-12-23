@@ -102,10 +102,10 @@ const storeHelper=(thisref,dataCanged,storeKeys,opt_callImmediate)=>{
     let cbHandler=()=>{
         dataCanged(globalStore.getMultiple(storeKeys));
     };
-    globalStore.register(cbHandler,storeKeys);
+    const cleanup=globalStore.register(cbHandler,storeKeys);
     lifecycleSupport(thisref,(unmount)=>{
         if (unmount ){
-            globalStore.deregister(cbHandler)
+            cleanup()
         }
         else{
             if (opt_callImmediate == 2){
@@ -143,10 +143,10 @@ const storeHelperState=(thisref,storeKeys,opt_stateName)=>{
     else{
         assign(thisref.state,globalStore.getMultiple(storeKeys));
     }
-    globalStore.register(cbHandler,storeKeys);
+    const cleanup=globalStore.register(cbHandler,storeKeys);
     lifecycleSupport(thisref,(unmount)=>{
         if ( unmount ){
-            globalStore.deregister(cbHandler)
+            cleanup()
         }
     });
     return {
