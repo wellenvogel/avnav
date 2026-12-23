@@ -48,3 +48,37 @@ class AndroidEventHandler{
 }
 
 export default  new AndroidEventHandler();
+
+/**
+ * see android JavaScriptApi
+ */
+export interface AndroidApi{
+    acceptEvent:(key:string,num:number)=>void;
+    goBack:()=>void;
+    applicationStarted:() => void;
+    handleUpload:(url:string,data:string)=>string;
+    startFileUpload:(type:string,name:string,overwrite:boolean,id:number)=>boolean;
+    getFileName:(id:number)=>string|null;
+    copyFile:(id:number)=>boolean;
+    getFileSize:(id:number)=>number;
+    interruptCopy:(id:number)=>boolean;
+    showSettings:()=>void;
+    externalLink:(url:string,data:string)=>void;
+    getVersion:()=>string|null;
+    dimScreen:(percent:number)=>boolean;
+    launchBrowser:()=>void;
+    getAttachedDevice:()=>string|null;
+    dialogClosed:()=>void;
+    channelOpen:(url:string)=>void;
+    readChannelMessage:(id:number)=>string|null;
+    sendChannelMessage:(id:number,msg:string)=>void;
+    isChannelOpen:(id:number)=>boolean;
+    dataDownload:(dataUrl:string, fileName:string, mimeType:string)=>boolean;
+}
+declare const window: Window & typeof globalThis & {
+    avnavAndroid: AndroidApi;
+};
+export const getAndroidApi:()=>AndroidApi|undefined=()=> {
+    if (! window.avnavAndroid) return undefined;
+    return window.avnavAndroid as AndroidApi;
+};

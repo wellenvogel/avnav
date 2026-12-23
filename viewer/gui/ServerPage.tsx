@@ -25,6 +25,7 @@ import ServerPageButtons from "./ServerPageButtons";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
 import {ShutdownButton, shutdownServer} from "./MainActionButtons";
 import ButtonDefs from "../components/ButtonDefs";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 interface DebugDialogProps{
     title?: string;
@@ -138,14 +139,14 @@ const ServerPage = (iprops: PageBaseProps) => {
             }
         },
         [ButtonDefs.StatusAndroid.name]: {
-            onClick: () => { // @ts-ignore
-                window.avnavAndroid.showSettings();
+            onClick: () => {
+                getAndroidApi()?.showSettings();
             }
         },
         [ButtonDefs.AndroidBrowser.name]: {
             visible: props.android && hasAddresses,
-            onClick: () => { // @ts-ignore
-                window.avnavAndroid.launchBrowser();
+            onClick: () => {
+                getAndroidApi()?.launchBrowser();
             }
         },
         [ButtonDefs.MainInfo.name]: {

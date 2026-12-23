@@ -5,6 +5,7 @@ import keys from './keys';
 import splitsupport from "../util/splitsupport";
 import ButtonDefs from "../components/ButtonDefs";
 import {getParam} from "./windowHelper";
+import {getAndroidApi} from "./androidEventHandler.ts";
 
 let fullScreenBlocked=false;
 const userAgent=navigator.userAgent;
@@ -45,8 +46,7 @@ let toggleFullscreen=toggleFullscreenDefault;
 
 const handleSplitMode=()=>{
     if (globalStore.getData(keys.gui.global.splitMode)){
-        // @ts-ignore
-        fullScreenAvailable=()=> ! window.avnavAndroid;
+        fullScreenAvailable=()=> ! getAndroidApi();
         isFullScreen=()=>{return globalStore.getData(keys.gui.global.isFullScreen)};
         toggleFullscreen=()=>{
             splitsupport.sendToFrame('fullscreen');
@@ -89,8 +89,7 @@ const fullScreenDefinition=()=>{ return {
     updateFunction:()=>{
         return {
             toggle: isFullScreen(), //we directly query here again as IE does not seem to fire the event...
-            // @ts-ignore
-            visible: fullScreenAvailable() && ! window.avnavAndroid,
+            visible: fullScreenAvailable() && ! getAndroidApi(),
         }
     },
     onClick:()=>{

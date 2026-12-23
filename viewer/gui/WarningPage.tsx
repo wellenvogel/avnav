@@ -25,6 +25,7 @@ import {listItems} from "../util/itemFunctions";
 import {IDialogContext} from "../components/DialogContext.types";
 //@ts-ignore
 import warningUrl from '../static/warning.html?url';
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 const loadSettingsOrLayouts=async (dialogContext:IDialogContext,history:IHistory) => {
     const gotoNav=()=>{
@@ -122,8 +123,7 @@ const WarningPage = (props: PageProps) => {
                         return {visible: !!state.visible}
                     },
                     onClick: () => {
-                        // @ts-ignore
-                        window.avnavAndroid.goBack()
+                        getAndroidApi()?.goBack()
                     }
 
                 }

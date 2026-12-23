@@ -24,6 +24,7 @@ import globalStore from './globalstore';
 import keys from './keys';
 import globalstore from "./globalstore";
 import base from "../base";
+import {getAndroidApi} from "./androidEventHandler.ts";
 
 export const DEFAULT_NAVURL='/api';
 export class ResponseError extends Error {
@@ -245,8 +246,7 @@ const handleAndroidPost=(url:string|URL,body:string)=>{
         //we need to build the full url here
         //as the navUrl could just be relative
         const fullUrl=new URL(url,window.location.href);
-        // @ts-ignore
-        const res=JSON.parse(window.avnavAndroid.handleUpload(fullUrl.toString(), body));
+        const res=JSON.parse(getAndroidApi().handleUpload(fullUrl.toString(), body));
         if (res.status === 'OK'){
             resolve(res);
             return;
@@ -290,8 +290,7 @@ const RequestHandler={
         if (!requestOptions.headers) requestOptions.headers={};
         requestOptions.headers['content-type']='application/json';
         const encodedBody=JSON.stringify(body);
-        // @ts-ignore
-        if (window.avnavAndroid){
+        if (getAndroidApi()){
             return handleAndroidPost(rurl,encodedBody)
         }
         requestOptions.body=encodedBody;
@@ -305,8 +304,7 @@ const RequestHandler={
         requestOptions.method='POST';
         if (!requestOptions.headers) requestOptions.headers={};
         requestOptions.headers['content-type']='application/octet-string';
-        // @ts-ignore
-        if (window.avnavAndroid){
+        if (getAndroidApi()){
             return handleAndroidPost(rurl,body);
         }
         requestOptions.body=body;

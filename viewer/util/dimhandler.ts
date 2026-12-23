@@ -8,6 +8,7 @@ import {DynamicButtonProps} from "../components/Button.types";
 import {getParam} from "./windowHelper";
 import Requests from "./requests";
 import remotechannel, {COMMANDS} from "./remotechannel";
+import {getAndroidApi} from "./androidEventHandler.ts";
 
 const KEY=keys.gui.global.dimActive;
 const URLPARAM="dimm";
@@ -106,10 +107,8 @@ class DimmHandler{
             }
             if (!this.actionFunction) {
                 try {
-                    // @ts-ignore
-                    if (window.avnavAndroid && window.avnavAndroid.dimScreen) {
-                        // @ts-ignore
-                        this.actionFunction = window.avnavAndroid.dimScreen.bind(window.avnavAndroid);
+                    if (getAndroidApi()?.dimScreen) {
+                        this.actionFunction = getAndroidApi().dimScreen.bind(getAndroidApi());
                     }
                 } catch (e) {
                 }

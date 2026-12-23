@@ -25,7 +25,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import Button from "./Button";
 import Requests, {prepareUrl} from "../util/requests";
-import AndroidEventHandler, {AndroidEvent, AndroidHandlerType} from "../util/androidEventHandler";
+import AndroidEventHandler, {AndroidEvent, AndroidHandlerType, getAndroidApi} from "../util/androidEventHandler";
 import {useDialogContext} from "./DialogContext";
 import base from "../base";
 // @ts-ignore
@@ -236,24 +236,21 @@ const UploadHandler = (props:UploadHandlerProps) => {
                 .then((res) => {
                     if (res) {
                         if (!local) {
-                            // @ts-ignore
-                            if (window.avnavAndroid) {
+                            const androidApi=getAndroidApi();
+                            if (androidApi) {
                                 androidSequence.current = (new Date()).getTime();
                                 const overwrite=(res.options||{}).overwrite;
-                                // @ts-ignore
-                                if (window.avnavAndroid.startFileUpload(res.type || type,res.name,!!overwrite,androidSequence.current)){
+                                if (androidApi.startFileUpload(res.type || type,res.name,!!overwrite,androidSequence.current)){
                                     const xhdr= {
                                         abort: () => {
-                                            // @ts-ignore
-                                            window.avnavAndroid.interruptCopy(androidSequence.current);
+                                            androidApi.interruptCopy(androidSequence.current);
                                         }
                                     };
                                     androidCopyParam.current = {
                                         name: res.name
                                     }
                                     const copyInfo = {
-                                        // @ts-ignore
-                                        total: window.avnavAndroid.getFileSize(androidSequence.current),
+                                        total: androidApi.getFileSize(androidSequence.current),
                                         loaded: 0,
                                         loadedPercent: true
                                     };

@@ -23,10 +23,10 @@
 
 // @ts-ignore
 import Version from 'virtual:version';
+import {getAndroidApi} from "./androidEventHandler.ts";
 const avNavVersion = () => {
     let version = Version;
-    // @ts-ignore
-    if (window.avnavAndroid) version = window.avnavAndroid.getVersion();
+    if (getAndroidApi()) version = getAndroidApi().getVersion();
     return version;
 }
 

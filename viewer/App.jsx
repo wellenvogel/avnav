@@ -32,8 +32,8 @@ import Mob from './components/Mob.ts';
 import Dimmer from './util/dimhandler';
 import Button from './components/Button.tsx';
 import LeaveHandler from './util/leavehandler';
-import EditHandlerDialog from "./components/EditHandlerDialog";
-import AndroidEventHandler from './util/androidEventHandler';
+import {createNewHandlerDialog} from "./components/EditHandlerDialog";
+import AndroidEventHandler, {getAndroidApi} from './util/androidEventHandler';
 import remotechannel, {COMMANDS} from "./util/remotechannel";
 import base from "./base";
 import propertyHandler from "./util/propertyhandler";
@@ -276,7 +276,8 @@ class App extends React.Component {
         this.buttonSizer=null;
         this.serverVersion=globalStore.getData(keys.nav.gps.version); //maybe we should start with the compiled version
         globalStore.storeData(keys.gui.global.onAndroid,false);
-        if (window.avnavAndroid) {
+        const androidApi=getAndroidApi();
+        if (androidApi) {
             base.log("android integration enabled");
             globalStore.storeData(keys.gui.global.onAndroid, true, );
             globalStore.storeData(keys.gui.global.routingServerError, false);
@@ -284,14 +285,14 @@ class App extends React.Component {
             const receiveAndroidEvent = (key, id) => {
                 try {
                     //inform the android part that we noticed the event
-                    window.avnavAndroid.acceptEvent(key, id);
+                    androidApi.acceptEvent(key, id);
                 } catch (e) {
                 }
                 if (key == 'backPressed') {
                     if (! globalStore.getData(keys.gui.global.ignoreAndroidBack)) {
                         let currentPage = this.history.currentLocation()
                         if (currentPage == PAGEIDS.NAV) {
-                            window.avnavAndroid.goBack();
+                            androidApi.goBack();
                             return;
                         }
                         this.history.pop();
@@ -307,7 +308,7 @@ class App extends React.Component {
                 }
                 AndroidEventHandler.handleEvent(key, id);
             };
-            window.avnavAndroid.receiveEvent = receiveAndroidEvent;
+            androidApi.receiveEvent = receiveAndroidEvent;
             splitsupport.subscribe('android', (ev) => {
                 receiveAndroidEvent(ev.key, ev.param);
             })
@@ -408,8 +409,8 @@ class App extends React.Component {
         const delayedStart=()=>{
             this.history.push(startpage,{initial:true});
             hideSplash();
-            if (window.avnavAndroid){
-                window.avnavAndroid.applicationStarted();
+            if (androidApi){
+                androidApi.applicationStarted();
             }
         }
         Promise.all(this.pendingActions)
@@ -530,11 +531,11 @@ class App extends React.Component {
     }
     newDeviceHandler(){
         try{
-            let devData=window.avnavAndroid.getAttachedDevice();
+            let devData=getAndroidApi()?.getAttachedDevice();
             if (! devData) return;
             let config=JSON.parse(devData);
             if (config.typeName && config.initialParameters){
-                EditHandlerDialog.createNewHandlerDialog(config.typeName,config.initialParameters);
+                createNewHandlerDialog(config.typeName,config.initialParameters);
             }
         }catch(e){}
     }
@@ -651,7 +652,7 @@ class App extends React.Component {
         else{
             document.title = "AVNav-Warning";
         }
-        const hasAlarmSounds=! (window.avnavAndroid ||
+        const hasAlarmSounds=! (getAndroidApi() ||
             globalStore.getData(keys.gui.global.preventAlarms) ||
             globalStore.getData(keys.gui.global.preventAlarmSound)
         ) && globalStore.getData(keys.properties.localAlarmSound)

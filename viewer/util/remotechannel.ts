@@ -27,7 +27,7 @@
 import globalstore from "./globalstore";
 import keys from "./keys";
 import base from "../base";
-import androidEventHandler from "./androidEventHandler";
+import androidEventHandler, {getAndroidApi} from "./androidEventHandler";
 import Requests from './requests';
 import {CallbackHandler} from "./callbackhandler.ts";
 
@@ -59,8 +59,7 @@ class RemoteChannel{
         this.channelChanged=this.channelChanged.bind(this);
         this.android=undefined;
         if (base.hasWindow()) {
-            // @ts-ignore
-            this.android = window.avnavAndroid;
+            this.android = getAndroidApi();
         }
         if (this.android){
             androidEventHandler.subscribe('remoteMessage',()=>{

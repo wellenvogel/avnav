@@ -28,6 +28,7 @@ import Button from './Button';
 import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
 import {ButtonEvent} from "./Button.types";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 const toBase64=(val:any)=>{
     if (typeof(val) === 'string'){
@@ -66,10 +67,8 @@ const DownloadButton=(props:DownloadButtonProps)=>{
             data=await data;
         }
         const dataUrl="data:application/octet-stream;base64,"+toBase64(data);
-        // @ts-ignore
-        if (window.avnavAndroid && window.avnavAndroid.dataDownload){
-           // @ts-ignore
-            window.avnavAndroid.dataDownload(dataUrl,fileName,"application/octet-stream");
+        if (getAndroidApi()?.dataDownload){
+            getAndroidApi().dataDownload(dataUrl,fileName,"application/octet-stream");
         }
         else {
             hiddenA.current.href = dataUrl;

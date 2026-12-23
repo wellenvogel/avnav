@@ -68,6 +68,7 @@ import buttonDefs from "../components/ButtonDefs";
 import {getPageTitle} from "../components/pagetitles";
 import {ButtonEvent, ButtonEventHandler} from "../components/Button.types";
 import {IDialogContext} from "../components/DialogContext.types";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 class Page extends CopyAware{
     name:string;
@@ -229,10 +230,8 @@ const PageRow=({
 }
 
 export const exitAndroidApp=()=>{
-    // @ts-ignore
-    if (! window.avnavAndroid) return false
-    // @ts-ignore
-    window.avnavAndroid.goBack();
+    if (! getAndroidApi()) return false
+    getAndroidApi().goBack();
     return true;
 }
 

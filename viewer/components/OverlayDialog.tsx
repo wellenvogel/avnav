@@ -25,6 +25,7 @@ import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import Store from "../util/store";
 import {DialogCallback, IDialogContext, SetDialogFunction, SetDialogOptions} from "./DialogContext.types";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 export interface OverlayContainerProps {
     coverClassName?: string;
@@ -241,10 +242,8 @@ export const showDialog=(
     }
     if (! opt_dialogContext) {
         const cancel=()=>{
-            // @ts-ignore
-            if (window.avnavAndroid && window.avnavAndroid.dialogClosed){
-                // @ts-ignore
-                window.avnavAndroid.dialogClosed();
+            if (getAndroidApi()?.dialogClosed){
+                getAndroidApi().dialogClosed();
             }
             if (opt_cancelCallback) opt_cancelCallback();
         }

@@ -1,4 +1,5 @@
 import {getParam} from "../util/windowHelper";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 (function(){
     var PNAME="avnavsplit.percent";
@@ -141,8 +142,8 @@ import {getParam} from "../util/windowHelper";
                 100);
         }
     })
-    if (window.avnavAndroid) {
-        window.avnavAndroid.receiveEvent = (key, param) => {
+    if (getAndroidApi()) {
+        getAndroidApi().receiveEvent = (key, param) => {
             msgAll({
                 type: 'android',
                 key: key,

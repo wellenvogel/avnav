@@ -18,6 +18,7 @@ import {propsToDefs, updateButtons} from "../components/Button";
 import {GeneralWithCancel} from "./GeneralButtons";
 import {iconClasses} from '../components/Icons';
 import {getPageTitle} from "../components/pagetitles";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 const AddressItem = (props: { value: string }) => {
     const url = "http://" + props.value;
@@ -40,8 +41,8 @@ const AddressPage = (props: PageProps) => {
             name: 'AndroidBrowser',
             iconClass: iconClasses.Browser,
             visible: globalStore.getData(keys.gui.global.onAndroid),
-            onClick: () => { // @ts-ignore
-                window.avnavAndroid.launchBrowser();
+            onClick: () => {
+                getAndroidApi()?.launchBrowser();
             }
         },
     ];

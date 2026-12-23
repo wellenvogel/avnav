@@ -26,6 +26,7 @@ import keys from "../util/keys";
 import {DynamicProps} from "../hoc/Dynamic";
 import ButtonDefs from "../components/ButtonDefs";
 import {ShutdownButton} from "./MainActionButtons";
+import {getAndroidApi} from "../util/androidEventHandler.ts";
 
 export default GeneralButtons.concat(propsToDefs([
     {
@@ -49,13 +50,13 @@ export default GeneralButtons.concat(propsToDefs([
     {
         ...ButtonDefs.StatusAndroid,
         //@ts-ignore
-        visible:!!window.avnavAndroid
+        visible:!!getAndroidApi()
     },
     {
         ...ButtonDefs.AndroidBrowser,
         overflow:true,
         //@ts-ignore
-        visible:!!window.avnavAndroid
+        visible:!!getAndroidApi()
     },
     ShutdownButton,
     {
