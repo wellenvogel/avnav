@@ -1,5 +1,5 @@
 import {describe, expect, test, vi} from "vitest";
-import {CallbackHandler} from "@/util/callbackhandler";
+import {CallbackHandler, registerMulti, registerMultiArray} from "@/util/callbackhandler";
 
 describe("CallbackHandler", () => {
     test("calls registered callbacks with the supplied value", () => {
@@ -67,4 +67,36 @@ describe("CallbackHandler", () => {
 
         expect(callback).not.toHaveBeenCalled();
     });
+    test("registerMulti removes all registrations", () => {
+        const handler = new CallbackHandler<number,string>();
+        const handler2 = new CallbackHandler<string,string>();
+        const callback = vi.fn(() => undefined);
+        const other = vi.fn(() => undefined);
+        const cleanup = registerMulti(
+            handler.register(callback,"test"),
+            handler2.register(other,"test2"),
+        )
+        handler.call(1,(condition) => condition === "test");
+        handler2.call('test2',(condition) => condition === "test2");
+        expect(callback).toHaveBeenCalledExactlyOnceWith(1)
+        expect(other).toHaveBeenCalledExactlyOnceWith('test2')
+        cleanup()
+        handler.call(1,(condition) => condition === "test");
+        handler2.call('test2',(condition) => condition === "test2");
+        expect(callback).toHaveBeenCalledOnce()
+        expect(other).toHaveBeenCalledOnce()
+
+    })
+    test("registerMultiArray removes all registrations", () => {
+        const handler = new CallbackHandler<number>();
+        const callback = vi.fn(() => undefined);
+        const other = vi.fn(() => undefined);
+        const cleanup = registerMultiArray([
+            handler.register(callback),
+            handler.register(other)
+        ])
+        handler.call(1)
+        expect(callback).toHaveBeenCalledOnce()
+        expect(other).toHaveBeenCalledOnce()
+    })
 });
