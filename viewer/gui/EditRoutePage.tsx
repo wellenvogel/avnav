@@ -8,7 +8,7 @@ import React, {SyntheticEvent, useCallback, useEffect, useRef, useState} from 'r
 import MapPage, {OverlayButtonDisplay, selectChartDialog} from '../components/MapPage';
 import Toast from '../components/Toast';
 // @ts-ignore
-import NavHandler from '../nav/navdata.js';
+import NavHandler from '../nav/navdata';
 import routeobjects, {Route, RouteInfo} from '../nav/routeobjects';
 import {
     DBCancel,

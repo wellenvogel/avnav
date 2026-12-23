@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import NavData from '../nav/navdata.js';
+import NavData from '../nav/navdata';
 import {
     DialogButtons,
     DialogFrame, showDialog,

@@ -1,5 +1,5 @@
 // @ts-ignore
-import NavData from '../nav/navdata.js';
+import NavData from '../nav/navdata';
 // @ts-ignore
 import MapHolder, {LOCK_MODES} from '../map/mapholder.js';
 import navobjects from '../nav/navobjects';

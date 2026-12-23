@@ -13,7 +13,7 @@ import MapPage, {
 } from '../components/MapPage';
 import Toast from '../components/Toast';
 // @ts-ignore
-import NavHandler from '../nav/navdata.js';
+import NavHandler from '../nav/navdata';
 import {
     DBCancel,
     DialogButtons,
