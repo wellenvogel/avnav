@@ -205,6 +205,8 @@
 .widgetWrapper {
   display:flex;
   flex-direction: inherit;
+  min-width: 0;
+  min-height: 0;
   .widgetContainer &{
     flex: 1;
   }
@@ -545,7 +547,8 @@ padding-right: 0;
 .smallWidget();
 canvas{
   min-width: 0;
-  max-width: 100%
+  max-width: 100%;
+  flex-grow: 1;
 }
 }
 &.windGraphics{
