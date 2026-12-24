@@ -4,41 +4,55 @@ import assign from 'object-assign';
 import shallowcompare from "./compare";
 import {scrollInContainer, useStateRef} from "./UiHelper";
 
-
+const computeFactor=(scrollDim,clientDim)=>{
+    if (scrollDim == null || scrollDim == 0 || isNaN(scrollDim)) return 1
+    if (clientDim == null || clientDim == 0 || isNaN(clientDim)) return 1
+    return 1+(scrollDim-clientDim)/scrollDim
+}
+const getElementFactor=(el)=>{
+    const fheight=computeFactor(el.scrollHeight, el.clientHeight);
+    const fwidth=computeFactor(el.scrollWidth, el.clientWidth);
+    return Math.max(fheight, fwidth);
+}
 const resizeElementFont=(el)=>{
     let MAX=250;
     let MIN=10;
     if (!el) return;
     let current=el.style.fontSize;
-    let start=100;
+    let size=100;
     let keepSize=false;
     if (current && current.match(/\%/)){
         try {
-            start = parseFloat(current);
-            if (isNaN(start) || start < MIN || start > MAX) start=100;
+            size = parseFloat(current);
+            if (isNaN(size) || size < MIN || size > MAX) size=100;
             else keepSize=true;
         }catch(e){}
     }
     if (! keepSize) {
-        el.style.fontSize = start+"%";
+        el.style.fontSize = size+"%";
     }
-    if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) {
-        //scale down
-        for (let size = start; (el.scrollHeight > el.clientHeight ||  el.scrollWidth > el.clientWidth) && size > MIN ; size -= 10) {
-            el.style.fontSize = size + '%';
+    while (true) {
+        let fmax = getElementFactor(el);
+        if (fmax > 1) {
+            //make font smaller until it fits
+            while (fmax > 1) {
+                if (fmax < 1.1) fmax = 1.1;
+                size = size / fmax
+                el.style.fontSize = Math.max(size, MIN) + "%";
+                if (size < MIN) {
+                    return
+                }
+                fmax = getElementFactor(el);
+            }
+            return
         }
-    }
-    else{
-        let lastSize=start;
-        for (let size = start; el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight && size <= MAX ; size += 10) {
-            lastSize=size;
-            el.style.fontSize = size + '%';
-        }
-        if (lastSize > start){
-            //maybe we went multi-line...
-            lastSize-=10;
-            el.style.fontSize = lastSize + '%';
-        }
+        //the font reached max and still fitted - so we can stop
+        if (size >= MAX) return;
+        //just try the max font initially either it fits and we exit we the next loop
+        //or we shrink the font - that should need less loops as we can estimate
+        //the factor
+        size=MAX
+        el.style.fontSize = size + "%";
     }
 };
 
