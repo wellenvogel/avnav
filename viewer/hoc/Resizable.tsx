@@ -20,31 +20,36 @@
 #  DEALINGS IN THE SOFTWARE.
 */
 
-import {createContext, useCallback, useContext, useEffect, useRef} from "react";
+import {createContext, useCallback, useContext, useEffect, useRef, useState} from "react";
 import React from "react";
 // @ts-ignore
 import GuiHelpers  from "../util/GuiHelpers";
 import base from '../base'
+import {CallbackHandler} from "../util/callbackhandler.ts";
 
-const ResizeableImpl = createContext({
-    triggerResize: ()=>{},
-    sequence:0
-})
+const buildResizeContext=(active?:boolean)=>{
+    const callbacks=new CallbackHandler()
+    return {
+        register:(cb:()=>void)=>callbacks.register(cb),
+        triggerResize: ()=>{
+            callbacks.call(null)
+        },
+        isActive:():boolean=>!!active,
+    }
+}
+const ResizeableImpl = createContext(buildResizeContext(false));
 export const useResize=()=>{
     return useContext(ResizeableImpl);
 }
 export interface ResizeFrameProps{
     children:React.ReactNode;
 }
-export const ResizeContextHolder=({children}:{children:React.ReactNode})=>{
-    const [sequence,setSequence]=React.useState(0);
-    return <ResizeableImpl.Provider value={{
-        triggerResize: ()=>{
-            base.log("resize context trigger")
-            setSequence((old)=>old + 1);
-        },
-        sequence:sequence,
-    }}>
+export interface ResizeContextHolderProps{
+    children:React.ReactNode,
+}
+export const ResizeContextHolder=({children}:ResizeContextHolderProps)=>{
+    const [contextValue]=useState(()=>buildResizeContext(true));
+    return <ResizeableImpl.Provider value={contextValue}>
         {children}
     </ResizeableImpl.Provider>
 }
@@ -54,11 +59,14 @@ export const ResizeFrame=(props:ResizeFrameProps)=>{
         if (src) base.log("resize triggered from",src,frameRef.current);
         GuiHelpers.resizeElementFont(frameRef.current);
     },[])
-    const {sequence} = useResize()
+    const {isActive,register} = useResize()
     useEffect(() => {
-        resizeFunction(`effect ${sequence}`)
-    }, [resizeFunction,sequence]);
-    return <div className={'resize'} ref={frameRef}>
+        if (!isActive()) return;
+        resizeFunction('initial')
+        return register(()=>resizeFunction(`effect`))
+    }, [resizeFunction,register,isActive]);
+    const className=isActive()?'resize':'noresize'
+    return <div className={className} ref={frameRef}>
             {props.children}
     </div>
 }
@@ -70,7 +78,7 @@ const isChanged=(previous:ResizeStrings,items:ResizeStrings)=>{
         if (items === undefined && previous !== undefined) return true;
         if (items === undefined) return false;
         if (Object.keys(previous).length !== Object.keys(items).length) return true;
-        for (let k in items){
+        for (const k in items){
             if ((items[k]+"").length !== (previous[k]+"").length) return true;
         }
     }catch(e){ //ignore error
@@ -80,20 +88,12 @@ const isChanged=(previous:ResizeStrings,items:ResizeStrings)=>{
 /**
  * return a number that can be used as resizeSequence
  * @param items !!the object must be immutable
- * @param canResize {boolean|Object} - you can simply provide the widget props here
  * @returns {}
  */
-export const useStringsChanged=(items:ResizeStrings,canResize:boolean|{mode?:string})=>{
+export const useStringsChanged=(items:ResizeStrings)=>{
     const previousItemsRef=useRef<ResizeStrings>();
     const resizeContext=useResize()
-    let canResizeImpl:boolean=false;
-    if (typeof(canResize) === 'object'){
-        //we just provided the props here
-        canResizeImpl=(canResize.mode === 'gps');
-    }
-    else{
-        canResizeImpl=!!canResize;
-    }
+    const canResizeImpl:boolean=resizeContext?.isActive();
     useEffect(()=>{
         if (! canResizeImpl) return;
         const changed=isChanged(previousItemsRef.current,items)

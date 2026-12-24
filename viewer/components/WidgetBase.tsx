@@ -27,8 +27,7 @@
 import React, {useEffect, useRef} from "react";
 import {useKeyEventHandler} from "../util/UiHelper";
 import {useAvNavSortable} from "../hoc/Sortable";
-// @ts-ignore
-import {ResizeContextHolder, ResizeFrame, useResize} from "../hoc/Resizable";
+import {ResizeFrame, useResize} from "../hoc/Resizable";
 import Helper from "../util/helper";
 import {IWidgetProps} from "../util/types";
 import {WidgetParameter} from "../api/api.interface";
