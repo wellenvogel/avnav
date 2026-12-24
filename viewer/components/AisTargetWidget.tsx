@@ -156,8 +156,7 @@ const AisTargetWidget = (props:AisTargetWidgetProps) => {
     if (! props.legacy) {
         display.iconColor = color;
     }
-    const dashMode = props.mode === "gps";
-    useStringsChanged(display, dashMode);
+    useStringsChanged(display);
     if (target.mmsi !== undefined || props.mode === "gps" || props.isEditing) {
         const style = {...props.style};
         if (props.legacy){

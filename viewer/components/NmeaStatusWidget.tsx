@@ -78,7 +78,7 @@ export const NmeaStatusWidget:IWidgetBase = (props:NmeaStatusWidgetProps) => {
             display.aisInfo = `${status.ais.numtargets} targets`;
         }
     }
-    useStringsChanged(display,true);
+    useStringsChanged(display);
     if (! props.showAis && ! props.showNmea){
         return <WidgetFrame name={props.name} dragId={props.dragId} onClick={props.onClick} className={props.className}></WidgetFrame>
     }

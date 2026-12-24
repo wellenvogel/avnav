@@ -79,7 +79,7 @@ const ActiveRouteWidget =(props:ActiveRouteWidgetProps)=>{
             next: Formatter.formatDirection(props.nextCourse),
         };
         const isServer=routeobjects.isServerName(props.routeName);
-        useStringsChanged(display,props);
+        useStringsChanged(display);
         if (!props.routeName && ! props.isEditing) return null;
         const small = (props.mode === "horizontal");
         return (

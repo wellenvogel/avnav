@@ -47,8 +47,7 @@ const TimeStatusWidget = (props:TimeStatusWidgetProps)=> {
         status:status,
     };
     display.time=Formatter.formatTime(props.time);
-    const dashMode = props.mode === "gps";
-    useStringsChanged(display, dashMode);
+    useStringsChanged(display);
     return (
         <WidgetFrame {...props}
                      addClass="timeStatusWidget" unit={undefined}>

@@ -54,7 +54,7 @@ const EtaWidget = (props:EtaWidgetProps) => {
         eta: eta,
         name: props.wpname
     };
-    useStringsChanged(display,props);
+    useStringsChanged(display);
     const disconnect=(props.server===false);
     return (
         <WidgetFrame {...props} caption={props.sog?props.captionSog:props.captionVmg} addClass="etaWidget"  disconnect={disconnect}>
