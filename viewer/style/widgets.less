@@ -207,8 +207,10 @@
   flex-direction: inherit;
   min-width: 0;
   min-height: 0;
-  .widgetContainer &{
+  .widgetContainer>&{
     flex: 1;
+    min-width: max-content;
+    min-height: max-content;
   }
   &>.widget{
     flex-shrink: 1;
