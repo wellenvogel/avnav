@@ -207,13 +207,22 @@
   flex-direction: inherit;
   min-width: 0;
   min-height: 0;
-  .widgetContainer>&{
+  .widgetContainer.horizontal>&{
     flex: 1;
     min-width: max-content;
+  }
+  .widgetContainer.vertical>&{
+    flex:1;
     min-height: max-content;
   }
   &>.widget{
     flex-shrink: 1;
+  }
+  .editing .widgetContainer>&:empty:after {
+    content: attr(data-name);
+    z-index: 100;
+    background-color: yellow;
+    display: block;
   }
 }
 

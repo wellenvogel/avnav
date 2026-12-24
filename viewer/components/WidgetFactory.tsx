@@ -322,7 +322,7 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
         }
     }
 
-    return <div style={style} className={'widgetWrapper'}>
+    return <div style={style} className={'widgetWrapper'} data-name={wprops.name}>
         <ResizeContextHolder>
             <Widget {...forward} {...dynamic}/>
         </ResizeContextHolder>
