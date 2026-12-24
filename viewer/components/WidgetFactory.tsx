@@ -308,9 +308,25 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
         });
     const {handleVisible,...forward}=props;
     if (handleVisible && !Helper.unsetorTrue(dynamic?.visible)) return null;
-    return <ResizeContextHolder>
-        <Widget {...forward} {...dynamic}/>
-    </ResizeContextHolder>
+    let style=undefined
+    if (dynamic.weightPercent != null){
+        if (dynamic.mode == "horizontal"){
+            style={
+                width:dynamic.weightPercent+"%"
+            }
+        }
+        else{
+            style={
+                height:dynamic.weightPercent+"%"
+            }
+        }
+    }
+
+    return <div style={style} className={'widgetWrapper'}>
+        <ResizeContextHolder>
+            <Widget {...forward} {...dynamic}/>
+        </ResizeContextHolder>
+        </div>
 }
 
 function isCompleteWidgetDefinition(def:Partial<WidgetDefinition>): def is WidgetDefinition{

@@ -202,11 +202,14 @@
   height: 0;
 }
 //separate weight container around widgets
-.widgetWeight{
-  .flex-display();
-  .flex-direction(column);
+.widgetWrapper {
+  display:flex;
+  flex-direction: inherit;
+  .widgetContainer &{
+    flex: 1;
+  }
   &>.widget{
-    .flex-shrink(1);
+    flex-shrink: 1;
   }
 }
 
