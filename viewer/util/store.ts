@@ -19,13 +19,24 @@ export interface Provider{
 const NOOP:CbCleanup=()=>{
 }
 const normalCompare=(keys:string[])=>{
-    return (cmp:string)=>keys.includes(cmp)
+    const keySet=new Set(keys)
+    return (cmp:string[])=>{
+        for (let i=0;i<cmp.length;i++){
+            if (keySet.has(cmp[i])) return true;
+        }
+        return false;
+    }
 }
 const prefixCompare=(prefix:string)=>{
-    return (cmp:string)=>cmp?.startsWith(prefix)
+    return (cmp:string[])=>{
+        for (let i=0;i<cmp.length;i++){
+            if (cmp[i]?.startsWith(prefix)) return true
+        }
+        return false;
+    }
 }
 
-type CallbackOption=(key:string)=>boolean;
+type CallbackOption=(key:string[])=>boolean;
 /**
  * @class
  * @constructor
@@ -65,6 +76,8 @@ class Store {
     /**
      * register a callback handler
      * @param {function} callback
+     *        the callback will be called with all keys that have been updated
+     *        in the store action. This could be more than the keys the callback was registered for.
      * @param ikeys one key, list of keys, an object with the values being the keys - registering a prefix
      *        Hint: keyNodes are not handled special - they simply register all their children
      */
@@ -78,6 +91,8 @@ class Store {
     /**
      * register with a keyNode to handle a complete prefix
      * @param callback
+     *        the callback will be called with all keys that have been updated
+     *        in the store action. This could be more than the keys the callback was registered for.
      * @param prefix a keynode - will throw an error if the provided objec is no keyNode
      */
     registerPrefix(callback:StoreCallback,prefix:NestedStringObject) {
@@ -92,12 +107,7 @@ class Store {
      * @param keys - an array of keys
      */
     callCallbacks(keys:string[]) {
-        this.callbacks.call(keys,(cmpFn)=>{
-            for (const k of keys){
-                if (cmpFn(k)) return true
-            }
-            return false
-        });
+        this.callbacks.call(keys,(cmpFn)=>cmpFn(keys))
     }
 
     equalsData(d:any, c:any) {

@@ -78,6 +78,25 @@ describe("Store", () => {
             store.storeData('propertiesXX.test',99)
             expect(callback).toHaveBeenCalledOnce()
         })
+        test("prefix callbacks are being called in mixed scenarios", ()=>{
+            const callback=vi.fn();
+            const propCb=store.registerPrefix(callback,keys.properties)
+            expect(typeof propCb).toEqual("function")
+            store.storeMultiple({
+                lat: 99,
+                alarm:100,
+                lon:101
+            },{
+                lat:keys.nav.gps.lat,
+                alarm: keys.properties.alarmVolume,
+                lon: keys.nav.gps.lon
+            })
+            expect(callback).toHaveBeenCalledExactlyOnceWith([
+                keys.nav.gps.lat,
+                keys.properties.alarmVolume,
+                keys.nav.gps.lon
+            ]);
+        })
 
     });
 
