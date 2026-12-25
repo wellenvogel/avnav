@@ -25,6 +25,8 @@ import React from "react";
 import {resizeElementFont} from "../util/UiHelper";
 import base from '../base'
 import {CallbackHandler} from "../util/callbackhandler.ts";
+import globalstore from "../util/globalstore.ts";
+import keys from "../util/keys.ts";
 
 const buildResizeContext=(active?:boolean)=>{
     const callbacks=new CallbackHandler()
@@ -64,6 +66,13 @@ export const ResizeFrame=(props:ResizeFrameProps)=>{
         resizeFunction('initial')
         return register(()=>resizeFunction(`effect`))
     }, [resizeFunction,register,isActive]);
+    useEffect(()=>{
+        return globalstore.register(()=>window.requestAnimationFrame(()=>resizeFunction('store')),
+                [keys.gui.global.layoutSequence,
+                keys.gui.global.propertySequence,
+                keys.gui.global.reloadSequence,
+                keys.gui.global.windowDimensions])
+    },[resizeFunction])
     const className=isActive()?'resize':'noresize'
     return <div className={className} ref={frameRef}>
             {props.children}
