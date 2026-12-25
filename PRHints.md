@@ -8,7 +8,7 @@ Keep the PR as small as possible and focus on fixing one issue in one PR. This m
 If the PR does not simply correct a small bug or adds a local functionality please get in contact with me first to have a small architectural discussion. This could prevent a lot of work that needs to be redone later.
 
 ## Tests
-For viewer corrections (i.e. the java script part that runs in the browser) there is a [vitest](https://vitest.dev/) based testsuite (currently under construction). When implementing tests integrate them into this test suite. Follow the [hints](viewer/info/test-setup.md). Preferrably implement module tests (located at tests/local) that run on nodejs. When implementing tests include a `pr_<id>` at the beginning of the test cases (potentially you first need to create the PR without the tests to already know about the pr-id). As an alternative if correcting an issue you can include `#<id>` at the beginning.
+For viewer corrections (i.e. the java script part that runs in the browser) there is a [vitest](https://vitest.dev/) based testsuite (currently under construction). When implementing tests integrate them into this test suite. Follow the [hints](viewer/info/test-setup.md). Preferrably implement module tests (located at tests/local) that run on nodejs. For tests created for a PR, include `pr_<id>` at the beginning of the describe or test title (potentially you first need to create the PR without the tests to already know about the PR ID). If correcting an issue, you can instead include `#<id>`. Tests unrelated to an issue or PR do not need an identifier.
 
 For the server (python) part tests are running using pytest. Follow the [test hints](server/test/Readme.md).
 

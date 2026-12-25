@@ -115,6 +115,42 @@ export enum ScrollExeMode{
     horizontal=2,
     all=3
 }
+
+const computeFactor=(scrollDim:number,clientDim:number)=>{
+    if (scrollDim == null || scrollDim == 0 || isNaN(scrollDim)) return 1;
+    if (clientDim == null || clientDim == 0 || isNaN(clientDim)) return 1;
+    return 1+(scrollDim-clientDim)/scrollDim;
+}
+
+const getElementFactor=(element:HTMLElement)=>{
+    const height=computeFactor(element.scrollHeight,element.clientHeight);
+    const width=computeFactor(element.scrollWidth,element.clientWidth);
+    return Math.max(height,width);
+}
+
+export const resizeElementFont=(element:HTMLElement)=>{
+    const max=250;
+    const min=10;
+    if (!element) return;
+    let size=max;
+    element.style.fontSize=size+"%";
+    let factor=getElementFactor(element);
+    while (factor > 1) {
+        if (factor < 1.1) factor=1.1;
+        size=size/factor;
+        element.style.fontSize=Math.max(size,min)+"%";
+        if (size < min) return;
+        factor=getElementFactor(element);
+    }
+}
+
+export const resizeByQuerySelector=(querySelector:string)=>{
+    const elements=document.querySelectorAll<HTMLElement>(querySelector);
+    elements.forEach((element)=>{
+        resizeElementFont(element);
+    });
+}
+
 /**
  *
  * @param parent

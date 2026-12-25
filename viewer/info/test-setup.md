@@ -24,11 +24,13 @@ If a source file contains a lot of classes or functions the test files can be sp
 
 ## Titles
 
-When creating tests to resolve issues or within PRs the issue or PR id must be included either within describe or in the test title.
+When creating tests to resolve an issue or for a PR, include the issue or PR ID
+either in the describe or in the test title. Tests unrelated to an issue or PR
+do not need an identifier.
 
 Examples:
   
-  * `describe("pr001: test some edge cases")` for a PR
+  * `describe("pr_001: test some edge cases")` for a PR
   * `test("#711: loading of data"` for an issue
 
 Also refer to [PRHints](../../PRHints.md).

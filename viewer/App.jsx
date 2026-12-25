@@ -27,7 +27,7 @@ import Toast,{ToastDisplay} from './components/Toast.tsx';
 import KeyHandler, {KeyComponents} from './util/keyhandler.ts';
 import LayoutHandler from './util/layouthandler.ts';
 import AlarmHandler, {LOCAL_TYPES} from './nav/alarmhandler.ts';
-import GuiHelpers, {stateHelper, useKeyEventHandlerPlain} from './util/GuiHelpers.js';
+import {useKeyEventHandlerPlain} from './util/UiHelper';
 import Mob from './components/Mob.ts';
 import Dimmer from './util/dimhandler';
 import Button from './components/Button.tsx';

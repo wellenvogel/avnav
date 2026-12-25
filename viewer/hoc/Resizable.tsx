@@ -22,8 +22,7 @@
 
 import {createContext, useCallback, useContext, useEffect, useRef, useState} from "react";
 import React from "react";
-// @ts-ignore
-import GuiHelpers  from "../util/GuiHelpers";
+import {resizeElementFont} from "../util/UiHelper";
 import base from '../base'
 import {CallbackHandler} from "../util/callbackhandler.ts";
 
@@ -57,7 +56,7 @@ export const ResizeFrame=(props:ResizeFrameProps)=>{
     const frameRef=useRef();
     const resizeFunction=useCallback((src:string='context')=>{
         if (src) base.log("resize triggered from",src,frameRef.current);
-        GuiHelpers.resizeElementFont(frameRef.current);
+        resizeElementFont(frameRef.current);
     },[])
     const {isActive,register} = useResize()
     useEffect(() => {
@@ -104,4 +103,3 @@ export const useStringsChanged=(items:ResizeStrings)=>{
 
     });
 }
-

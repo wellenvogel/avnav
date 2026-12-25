@@ -9,8 +9,7 @@ import React, {SyntheticEvent, useCallback, useEffect, useMemo, useRef, useState
 import {PageFrame, PageLeft, PageProps} from '../components/Page';
 // @ts-ignore
 import MapHolder from '../map/mapholder.js';
-// @ts-ignore
-import GuiHelpers from '../util/GuiHelpers.js';
+import {resizeByQuerySelector} from '../util/UiHelper';
 import {EditableStringParameterUI} from '../components/EditableParameterUI';
 import EditPageDialog, { RawButtonDef as EditPageButton} from '../components/EditPageDialog';
 import LayoutHandler, {DASHBOARD_FLAGS} from '../util/layouthandler';
@@ -36,7 +35,7 @@ const PAGE=PAGEIDS.GPS;
 const PANEL_LIST=['left','m1','m2','m3','right'];
 //from https://stackoverflow.com/questions/16056591/font-scaling-based-on-width-of-container
 function resizeFont() {
-    GuiHelpers.resizeByQuerySelector('#gpspage .resize');
+    resizeByQuerySelector('#gpspage .resize');
 }
 
 const getLayoutPage=(pageNum:number)=>{

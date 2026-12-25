@@ -8,7 +8,7 @@ import React, {useCallback, useState} from 'react';
 import PropTypes from 'prop-types';
 import {PageFrame, PageLeft} from '../components/Page.tsx';
 import Toast from '../components/Toast.tsx';
-import GuiHelpers, {useTimer} from '../util/GuiHelpers.js';
+import {useTimer} from '../util/UiHelper';
 import Requests from '../util/requests';
 import Helper, {avitem} from '../util/helper.ts';
 import {DBCancel, DialogButtons, DialogFrame, showDialog} from '../components/OverlayDialog.tsx';

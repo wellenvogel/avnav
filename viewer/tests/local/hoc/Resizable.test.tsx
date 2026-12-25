@@ -5,9 +5,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 const resizeElementFont = vi.hoisted(() => vi.fn());
 const log = vi.hoisted(() => vi.fn());
 
-vi.mock("@/util/GuiHelpers", () => ({
-    default: {resizeElementFont}
-}));
+vi.mock("@/util/UiHelper", () => ({resizeElementFont}));
 vi.mock("@/base.ts", () => ({
     default: {log}
 }));

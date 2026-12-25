@@ -57,7 +57,6 @@ export class TestFrameHolder{
         this.initialPage=initialPage
         this.historyCallback=vi.fn()
         this.history=new History(
-            undefined,
             initialPage)
         this.history.setCallback((current,previous)=>this.historyCallback(current,previous))
         this.dialogContext=new DialogContextImpl(contextId)

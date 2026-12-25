@@ -9,7 +9,7 @@ import routeobjects from '../nav/routeobjects.ts';
 import ItemList from './ItemList.tsx';
 import WaypointItem from './WayPointItem.jsx';
 import RouteEdit,{StateHelper} from '../nav/routeeditor.ts';
-import GuiHelper from '../util/GuiHelpers.js';
+import {scrollInContainer} from '../util/UiHelper';
 import {WidgetFrame} from "./WidgetBase";
 import {getav} from "../util/helper";
 import {WidgetProps} from "../util/types";
@@ -27,7 +27,7 @@ const RoutePointsWidget = (props) => {
         if (!listRef.current) return;
         let el = listRef.current.querySelector('.activeEntry');
         if (el) {
-            let mode = GuiHelper.scrollInContainer(listRef.current, el);
+            let mode = scrollInContainer(listRef.current, el);
             if (mode < 1 || mode > 2) return;
             el.scrollIntoView(mode == 1);
         }

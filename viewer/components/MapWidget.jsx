@@ -4,7 +4,7 @@
 
 import {useCallback, useEffect, useRef} from "react";
 import PropTypes from 'prop-types';
-import {useKeyEventHandler} from '../util/GuiHelpers.js';
+import {useKeyEventHandler} from '../util/UiHelper';
 import base from "../base";
 import {KeyComponents} from "../util/keyhandler";
 
