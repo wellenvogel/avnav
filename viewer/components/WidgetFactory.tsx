@@ -307,24 +307,27 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
             }:undefined
         });
     const {handleVisible,...forward}=props;
-    if (handleVisible && !Helper.unsetorTrue(dynamic?.visible)) return null;
+    const {visible,weightPercent, ...dynForward}=dynamic||{}
+    if (handleVisible && !Helper.unsetorTrue(visible)) {
+        return <div className={'widgetWrapper empty'} data-name={wprops.name}></div>
+    }
     let style=undefined
-    if (dynamic.weightPercent != null){
+    if (weightPercent != null){
         if (dynamic.mode == "horizontal"){
             style={
-                width:dynamic.weightPercent+"%"
+                width:weightPercent+"%"
             }
         }
         else{
             style={
-                height:dynamic.weightPercent+"%"
+                height:weightPercent+"%"
             }
         }
     }
 
     return <div style={style} className={'widgetWrapper'} data-name={wprops.name}>
         <ResizeContextHolder>
-            <Widget {...forward} {...dynamic}/>
+            <Widget {...forward} {...dynForward}/>
         </ResizeContextHolder>
         </div>
 }

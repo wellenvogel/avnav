@@ -7,7 +7,6 @@ import keys from '../util/keys';
 import React, {SyntheticEvent, useCallback, useEffect, useRef, useState} from 'react';
 import MapPage, {OverlayButtonDisplay, selectChartDialog} from '../components/MapPage';
 import Toast from '../components/Toast';
-// @ts-ignore
 import NavHandler from '../nav/navdata';
 import routeobjects, {Route, RouteInfo} from '../nav/routeobjects';
 import {
@@ -141,7 +140,6 @@ interface EditPointsDialogProps{
     resolveFunction:({route,inverted}:{route:Route,inverted:boolean}) => void
 }
 const EditPointsDialog=(props:EditPointsDialogProps)=>{
-    if (!props.route) return null;
     const dialogContext = useDialogContext();
     const [route, setRoute] = useState(props.route);
     const [selected,setSelected]=useState(0);
@@ -170,6 +168,7 @@ const EditPointsDialog=(props:EditPointsDialogProps)=>{
     };
     const info = RouteHandler.getInfoFromRoute(route);
     const active=isActiveRoute();
+    if (!props.route) return null;
     return <DialogFrame className={"EditRoutePoints"} title={route.name}>
         {INFO_ROWS.map((description) => {
             return InfoItem.show(info, description);
@@ -559,10 +558,6 @@ const EditRouteDialog = (props:EditRouteDialogProps) => {
     </DialogFrame>
 }
 
-
-const getPanelList = (panel:string) => {
-    return LayoutHandler.getPanelData(PAGENAME, panel, LayoutHandler.getOptionValues([LAYOUT_OPTIONS.SMALL]));
-};
 
 const checkEmptyRoute = () => {
     if (!editor.hasRoute()) {
@@ -1122,7 +1117,7 @@ const EditRoutePage = (props:PageProps) => {
             id={PAGENAME}
             mapEventCallback={mapEvent}
             onItemClick={widgetClick}
-            panelCreator={getPanelList}
+            handledLayoutOptions={[LAYOUT_OPTIONS.SMALL]}
             buttonList={InjectMainMenu(PAGEIDS.ROUTE,updateButtons(GeneralWithCancel,{
                 Cancel:{
                     onClick:()=>{ history.pop()}

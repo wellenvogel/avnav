@@ -21,20 +21,21 @@
  #
  */
 
-import React from 'react'
+import React, {useCallback} from 'react'
 import {ButtonEvent} from "./Button.types.ts";
 import Helper, {getav} from "../util/helper.ts";
 import ItemList from "./ItemList.tsx";
 import Layouthandler, {LAYOUT_OPTIONS, PageWithOptions} from "../util/layouthandler.ts";
 import {useStoreState} from "../hoc/Dynamic.tsx";
 import keys from "../util/keys.ts";
-import {DynamicWidgetProps, InternalWidgetDefinition, WidgetMode} from "../util/types.ts";
+import {DynamicWidgetProps, InternalWidgetDefinition, RenderWidget, WidgetMode} from "../util/types.ts";
 import WidgetFactory from "./WidgetFactory.tsx";
 import {showDialog} from "./OverlayDialog.tsx";
 import {useDialogContext} from "./exports.ts";
 // @ts-ignore
 import {EditWidgetDialogWithFunc} from './EditWidgetDialog.jsx';
 import LayoutHandler from "../util/layouthandler.ts";
+
 
 interface WidgetListItem extends DynamicWidgetProps {
     key?:string,
@@ -52,10 +53,12 @@ export interface WidgetDisplayListProps{
     onSortEnd?: (oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => void,
     dragFrame?:string,
     allowOther?:true
+    listRef?: (el:HTMLElement) => void
+    reverse?:boolean
 }
 
-function createWidget(props:WidgetListItem):React.FunctionComponent {
-    const render=WidgetFactory.createWidget(props.widget);
+function createWidget(props:WidgetListItem,creator?:(widget:InternalWidgetDefinition)=>RenderWidget):React.FunctionComponent {
+    const render=creator?creator(props.widget):WidgetFactory.createWidget(props.widget);
     return (rprops:DynamicWidgetProps)=>render(rprops);
 }
 export const WidgetDisplayList=(props:WidgetDisplayListProps)=>{
@@ -86,6 +89,9 @@ export interface WidgetContainerProps{
     onItemClick?: (ev:ButtonEvent) => void
     mode?:WidgetMode,
     handledOptions?: LAYOUT_OPTIONS[]
+    itemCreator?: (widget:InternalWidgetDefinition) => RenderWidget,
+    listRef?:(element:HTMLElement) => void,
+    reverse?:boolean,
 }
 const DEFAULT_MODE:WidgetMode='horizontal'
 export const WidgetContainer=(props:WidgetContainerProps)=>{
@@ -106,9 +112,16 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
         dynamic.mode=props.mode||DEFAULT_MODE;
         displayList.push(dynamic);
     }
+    const itemCreator=props.itemCreator
+    const creator=useCallback((item:WidgetListItem)=>{
+        return createWidget(item,itemCreator)
+    },[itemCreator])
+    const className=Helper.concatsp(props.mode || DEFAULT_MODE,props.panelName)
     return <WidgetDisplayList
-        className={props.mode || DEFAULT_MODE}
-        itemCreator={createWidget}
+        reverse={props.reverse}
+        listRef={props.listRef}
+        className={className}
+        itemCreator={creator}
         itemList={displayList}
         fontSize={props.fontSize}
         onClick={() => {

@@ -7,7 +7,7 @@
 import Dynamic, {useStore, useStoreState} from '../hoc/Dynamic';
 // @ts-ignore
 import Visible from '../hoc/Visible';
-import ItemList, {ItemListEntry} from './ItemList';
+import {ItemListEntry} from './ItemList';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
 import React, {ReactElement, ReactNode, SyntheticEvent, useCallback, useEffect, useRef, useState} from 'react';
@@ -18,12 +18,10 @@ import {showPromiseDialog} from './OverlayDialog';
 import WidgetFactory from '../components/WidgetFactory';
 // @ts-ignore
 import mapholder from '../map/mapholder';
-// @ts-ignore
-import EditWidgetDialog from '../components/EditWidgetDialog';
-import LayoutHandler from '../util/layouthandler';
+import LayoutHandler, {LAYOUT_OPTIONS} from '../util/layouthandler';
 // @ts-ignore
 import EulaDialog from './EulaDialog';
-import Helper, {concatsp, getav} from "../util/helper";
+import Helper, {concatsp} from "../util/helper";
 import LocalStorage, {STORAGE_NAMES} from '../util/localStorageManager';
 import {DynamicTitleIcons} from "./TitleIcons";
 import ButtonList from "./ButtonList";
@@ -40,6 +38,7 @@ import {useTimer} from "../util/UiHelper";
 import {DynamicButtonProps} from "./Button.types";
 import {ItemBaseInfoType} from "../util/itemFunctions";
 import {IDialogContext} from "./DialogContext.types";
+import {WidgetContainer} from "./WidgetContainer.tsx";
 
 const INFO_TYPES={
     eula:STORAGE_NAMES.EULAS,
@@ -82,8 +81,8 @@ const setShown=(setName:string,type:string)=>{
 
 
 
-const widgetCreator= (widget: ItemListEntry, mode: string)=>{
-    let rt=WidgetFactory.createWidget(widget,{mode:mode,handleVisible:!globalStore.getData(keys.gui.global.layoutEditing)});
+const widgetCreator= (widget: InternalWidgetDefinition)=>{
+    let rt=WidgetFactory.createWidget(widget);
     if (widget.name=='CenterDisplay'){
         rt=Dynamic(Visible(rt),{
             storeKeys:{
@@ -140,59 +139,9 @@ const Map=({mapClass,mapOpacity,rightOffset}:MapOptions)=>{
         style={{opacity:mapOpacity,marginRight:rightOffset?rightOffset+"px":undefined}}>
     </div>;
 }
-export type PanelCreator =(name:string)=>{name:string|PageType,list?:InternalWidgetDefinition[]}  //will be called with the panel name
-interface WidgetContainerProps{
-    panelCreator:PanelCreator;
-    panel:string,
-    mode:string,
-    layoutPage:LayoutPage
-    onItemClick:(ev:SyntheticEvent) => void,
-    fontSize?:string,
-    reverse?:boolean,
-    listRef?: (el:HTMLElement) => void
-}
-const WidgetContainer=(wcprops:WidgetContainerProps)=> {
-    const {panel, mode, layoutPage, ...forward} = wcprops;
-    const panelItems = wcprops.panelCreator(panel);
-    if (!panelItems.list) return null;
-    const invertEditDirection = mode === 'vertical' || panel === 'bottomLeft';
-    return <ItemList  {...forward}
-                      className={"widgetContainer " + mode + " " + panel}
-                      itemCreator={(widget) => {
-                          return widgetCreator(widget, mode)
-                      }}
-                      itemList={panelItems.list}
-                      onItemClick={(ev) => {
-                          const avnavdata = getav(ev);
-                          avnavdata.panelName = panelItems.name;
-                          avnavdata.invertEditDirection = invertEditDirection;
-                          wcprops.onItemClick(ev);
-                      }}
-                      onClick={() => {
-                          EditWidgetDialog.createDialog(undefined, layoutPage, panelItems.name, {
-                              fixPanel: true,
-                              beginning: invertEditDirection,
-                              types: ["!map"]
-                          });
-                      }}
-                      dragdrop={globalStore.getData(keys.gui.global.layoutEditing)}
-                      horizontal={mode === 'horizontal'}
-                      allowOther={true}
-                      dragFrame={panelItems.name}
-                      onSortEnd={(oldIndex, newIndex, frameId, targetFrameId) => {
-                          LayoutHandler.withTransaction(
-                              layoutPage, (handler) => handler.moveItem(
-                                  layoutPage.id,
-                                  frameId as string,
-                                  oldIndex,
-                                  newIndex,
-                                  targetFrameId as string))
-                      }}
-    />
-}
+
 export interface MapPageProps extends PageProps{
     buttonList:         ButtonDef[],
-    panelCreator:       PanelCreator,
                                                     //and must return {name: panelName, list:widget list}
     onItemClick?:        (ev:SyntheticEvent)=>void;  //like ItemList
     mapEventCallback?:   MapEventCallback,
@@ -200,6 +149,7 @@ export interface MapPageProps extends PageProps{
     overlayContent?:     ReactElement,               //overlay in the map container
     mapLoadCallback?:    ()=>void,
     hideCallback?:     (hidden:boolean) => void,
+    handledLayoutOptions: LAYOUT_OPTIONS[]
 }
 interface InternalMapPageProps extends MapPageProps{
     widgetFontSize:     number,
@@ -373,19 +323,20 @@ const MapPage =(iprops:MapPageProps)=>{
                          }}>
                             <WidgetContainer
                                 listRef={(el)=>leftRef.current=el}
-                                fontSize={sprops.widgetFontSize + "px"}
-                                panel="left"
+                                fontSize={sprops.widgetFontSize}
+                                panelName="left"
                                 mode="vertical"
-                                layoutPage={layoutPage} panelCreator={sprops.panelCreator}
+                                page={layoutPage}
+                                itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
                             />
                             <WidgetContainer
                                 listRef={(el)=>topRef.current=el}
-                                fontSize={sprops.widgetFontSize + "px"}
-                                panel="top"
+                                fontSize={sprops.widgetFontSize}
+                                panelName="top"
                                 mode="horizontal"
-                                layoutPage={layoutPage}
-                                panelCreator={sprops.panelCreator}
+                                page={layoutPage}
+                                itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
                             />
                             {sprops.mapFloat && <DynamicTitleIcons/> }
@@ -407,19 +358,19 @@ const MapPage =(iprops:MapPageProps)=>{
                             className={"bottomSection" + (globalStore.getData(keys.properties.allowTwoWidgetRows) ? " twoRows" : "")}>
                             <WidgetContainer
                                 reverse={true}
-                                fontSize={sprops.widgetFontSize + "px"}
-                                panel='bottomLeft'
+                                fontSize={sprops.widgetFontSize}
+                                panelName='bottomLeft'
                                 mode="horizontal"
-                                layoutPage={layoutPage}
-                                panelCreator={sprops.panelCreator}
+                                page={layoutPage}
+                                itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
                             />
                             <WidgetContainer
-                                fontSize={sprops.widgetFontSize + "px"}
-                                panel="bottomRight"
+                                fontSize={sprops.widgetFontSize}
+                                panelName="bottomRight"
                                 mode="horizontal"
-                                layoutPage={layoutPage}
-                                panelCreator={sprops.panelCreator}
+                                page={layoutPage}
+                                itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
                             />
                         </div>

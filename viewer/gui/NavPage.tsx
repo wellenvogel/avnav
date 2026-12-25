@@ -8,7 +8,6 @@ import React, {SyntheticEvent, useCallback, useEffect, useRef, useState} from 'r
 import MapPage, {
     ActiveOverlayButtons,
     OverlayButtonDisplay,
-    PanelCreator,
     selectChartDialog
 } from '../components/MapPage';
 import Toast from '../components/Toast';
@@ -62,7 +61,7 @@ import {showErrorList} from "../components/ErrorListDialog";
 import {useHistory} from "../components/HistoryProvider";
 // @ts-ignore
 import {createItemActions} from "../components/FileDialog";
-import {PAGEIDS, PageType} from "../util/pageids";
+import {PAGEIDS} from "../util/pageids";
 import {useDialogContext} from "../components/DialogContext";
 import {ButtonDef, propsToDefs, updateFromOld} from "../components/Button";
 import {InjectMainMenu, useInitialButton} from "./MainNav";
@@ -81,23 +80,6 @@ const editorRoute = new RouteEdit(RouteEdit.MODES.EDIT);
 
 const PAGENAME = PAGEIDS.NAV;
 
-
-const getPanelList: PanelCreator = (panel: string | PageType) => {
-    return LayoutHandler.getPanelData(PAGENAME, panel, LayoutHandler.getOptionValues([LAYOUT_OPTIONS.SMALL, LAYOUT_OPTIONS.ANCHOR]));
-};
-const getPanelWidgets = (panel: string) => {
-    const panelData = getPanelList(panel);
-    if (panelData && panelData.list) {
-        const layoutSequence = globalStore.getData(keys.gui.global.layoutSequence);
-        let idx = 0;
-        panelData.list.forEach((item) => {
-            item.key = layoutSequence + "_" + idx;
-            idx++;
-        })
-        return panelData;
-    }
-    return {name: panel};
-}
 /**
  *
  * @param item
@@ -202,15 +184,8 @@ const gotoFeature = (featureInfo: FeatureInfo, opt_noRoute?: boolean) => {
 }
 const OVERLAYPANEL = "overlay";
 const getCurrentMapWidgets = (): ItemListEntry[] => {
-    const current = getPanelWidgets(OVERLAYPANEL);
-    let idx = 0;
-    const rt: ItemListEntry[] = [];
-    if (!current.list) return rt;
-    current.list.forEach((item) => {
-        rt.push({index: idx, ...item});
-        idx++;
-    })
-    return rt;
+    const panelData=LayoutHandler.getPanelData(PAGEIDS.NAV,OVERLAYPANEL,{});
+    return panelData?.list||[]
 }
 const MapWidgetsDialog = () => {
     const dialogContext = useDialogContext();
@@ -510,7 +485,7 @@ const OverlayContent=(props:OverlayContentProps)=>{
                     }
                 )
             }}
-            itemList={getPanelWidgets(OVERLAYPANEL).list || []}
+            itemList={getCurrentMapWidgets() || []}
         />
     </React.Fragment>
 }
@@ -1009,7 +984,7 @@ const NavPage=(props:PageProps)=>{
                 id={PAGENAME}
                 mapEventCallback={mapEvent}
                 onItemClick={widgetClick}
-                panelCreator={getPanelList}
+                handledLayoutOptions={[LAYOUT_OPTIONS.SMALL, LAYOUT_OPTIONS.ANCHOR]}
                 overlayContent={
                     <OverlayContent
                         buttons={buttonsHidden?undefined:overlayButtonList?.buttons}
