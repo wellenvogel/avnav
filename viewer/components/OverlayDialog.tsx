@@ -124,7 +124,7 @@ export const DialogDisplay=({name}:{name?:string})=>{
 
 
 export const DialogContext=(
-    {context,children}:{context:DialogContextImpl,children:React.ReactNode})=>{
+    {context,children}:{context?:DialogContextImpl,children:React.ReactNode})=>{
     return <ReactDialogContextImpl.Provider value={context||globalContext}>
         {children}
     </ReactDialogContextImpl.Provider>

@@ -1,6 +1,6 @@
 //avnav (C) wellenvogel 2019
 
-import React, {createRef, useCallback, useEffect, useRef} from 'react';
+import React, {createRef, useCallback, useEffect, useRef, useState} from 'react';
 import History from './util/history';
 import Dynamic from './hoc/Dynamic';
 import keys, {ButtonFontSizeFactor} from './util/keys';
@@ -27,7 +27,7 @@ import Toast,{ToastDisplay} from './components/Toast.tsx';
 import KeyHandler, {KeyComponents} from './util/keyhandler.ts';
 import LayoutHandler from './util/layouthandler.ts';
 import AlarmHandler, {LOCAL_TYPES} from './nav/alarmhandler.ts';
-import GuiHelpers, {stateHelper} from './util/GuiHelpers.js';
+import GuiHelpers, {stateHelper, useKeyEventHandlerPlain} from './util/GuiHelpers.js';
 import Mob from './components/Mob.ts';
 import Dimmer from './util/dimhandler';
 import Button from './components/Button.tsx';
@@ -70,6 +70,8 @@ import avNavVersion from "./util/avnavVersion";
 import imageConfigUrl from './static/images.json?url';
 import keyConfigUrl from './static/keys.json?url';
 import {reloadPage} from "./util/windowHelper";
+import {registerMulti} from "./util/callbackhandler.ts";
+import {shallowEqual} from "shallow-equal";
 
 const DynamicSound=Dynamic(SoundHandler);
 
@@ -124,7 +126,13 @@ const pages={
     [PAGEIDS.REMOTE]:RemotePage
 };
 const Router = (props) => {
-    const history = useHistory();
+    const [location,setLocation]=useState(props.history.currentLocation(true));
+    useEffect(()=>{
+        return props.history.setCallback((current,lastEntry)=>{
+            setLocation(current)
+            if (lastEntry) addonViewManager.setPageAddon(lastEntry.location);
+        });
+    },[props.history])
     const dialogContext = useDialogContext();
     const connectedMode=useRef(true);
     const checkRoutes=useCallback(()=>{
@@ -144,7 +152,7 @@ const Router = (props) => {
     useEffect(()=>{
         checkRoutes();
     })
-    let Page = props.location?pages[props.location]:LoadingPage;
+    let Page = location?.location?pages[location.location]:LoadingPage;
     if (Page === undefined) {
         Page = Other;
     }
@@ -172,11 +180,10 @@ const Router = (props) => {
             />
             : null}
         <Page
-            id={props.location}
-            //history={history}
+            id={location?.location}
             style={style}
-            options={props.options}
-            location={props.location}
+            options={location?.options}
+            location={location?.location}
             small={props.smallDisplay}
             isEditing={props.isEditing}
             windowDimensions={props.windowDimensions}
@@ -185,10 +192,9 @@ const Router = (props) => {
     </div>
 }
 Router.propTypes = {
-    location: PropTypes.string,
+    history: PropTypes.instanceOf(History).isRequired,
     isEditing: PropTypes.bool,
     windowDimensions: PropTypes.object,
-    options: PropTypes.object,
     dim: PropTypes.bool,
     nightMode: PropTypes.bool,
     smallDisplay: PropTypes.bool,
@@ -217,7 +223,6 @@ let lastError={
 
 
 const MainBody = ({ history, nightMode}) => {
-    const location=history.currentLocation(true);
     return (
         <HistoryContext history={history}>
         <DialogContext>
@@ -240,8 +245,6 @@ const MainBody = ({ history, nightMode}) => {
                     iconSet: keys.properties.buttonIconSet,
                     ...keys.gui.capabilities
                 }}
-                location={location?.location}
-                options={location?.options}
                 history={history}
                 nightMode={nightMode}
             />
@@ -260,6 +263,89 @@ const hideSplash=()=>{
         //spe.style.display="none";
         spe.classList.add('splashHidden');
     }
+}
+const getAddonButtons=()=>{
+    const rt=addons.getAddonButtonNames();
+    return rt;
+}
+const useKeyHelper=(callback,component,action)=>{
+    return useKeyEventHandlerPlain(action,component,callback);
+}
+const HandlerHelper=({history})=>{
+    useKeyEventHandlerPlain('mobon','global',()=>{
+        Mob.controlMob(true);
+    })
+    useKeyEventHandlerPlain('mobon','global',()=>{
+        Mob.controlMob(true);
+    });
+    useKeyHelper(()=>{
+        Mob.controlMob(false);
+    },'global','moboff');
+    useKeyHelper(()=>{
+        Mob.toggleMob();
+    },'global','mobtoggle');
+    useKeyHelper(()=>{
+        NavData.getRoutingHandler().anchorOn(undefined,undefined,true);
+    },'global','anchoron');
+    useKeyHelper(()=>{
+        NavData.getRoutingHandler().anchorOff();
+    },'global','anchoroff');
+    useKeyHelper((component,action)=>{
+        Dimmer.toggle();
+    },KeyComponents.GLOBAL,'toggledimm')
+    useKeyHelper((component,action)=>{
+        Dimmer.activate();
+    },KeyComponents.GLOBAL,'dimmon');
+    useKeyHelper((component,action)=>{
+        Dimmer.trigger();
+    },KeyComponents.GLOBAL,'dimmoff');
+    useKeyHelper((component,action)=>{
+            if (Object.values(PAGEIDS).indexOf(action) >=0){
+                history.push(action);
+            }
+        },
+        KeyComponents.VIEW,Object.values(PAGEIDS));
+    useKeyHelper((component,action)=>{
+            if (history.isPrevious(PAGEIDS.GPS)){
+                history.replace(PAGEIDS.GPS);
+            }
+            else{
+                history.pop();
+            }
+        },
+        KeyComponents.VIEW,'Cancel');
+    useKeyHelper((component,action)=>{
+            if (! action) return;
+            const [page,button]=action.split(':');
+            if (!page || ! button) return;
+            if (Object.values(PAGEIDS).indexOf(page) >=0){
+                history.push(action,{button:button});
+            }
+        },
+        KeyComponents.VIEW,pageButtons.map(v=>PAGEIDS.GPS+":"+v.name));
+
+    //an action to ensure keys are grabbed away even if not really used
+    useKeyHelper(()=>{},KeyComponents.GLOBAL,'dummy');
+    useEffect(()=>{
+        const addonKeyHandler=(component,action)=>{
+            const page = addons.findPageForAddon(action);
+            if (!page) return;
+            if (history.currentLocation() === page) {
+                KeyHandler.callHandler(KeyComponents.BUTTON, action);
+            } else {
+                history.push(page, {button: action});
+            }
+        }
+        KeyHandler.registerHandler(addonKeyHandler,KeyComponents.ADDON,getAddonButtons());
+        const cleanup=globalStore.register(()=>{
+            KeyHandler.registerHandler(addonKeyHandler,KeyComponents.ADDON,getAddonButtons());
+        },keys.gui.global.addonsChanged)
+        return ()=>{
+            cleanup();
+            KeyHandler.deregisterHandler(addonKeyHandler);
+        }
+    },[history])
+    return null
 }
 
 class App extends React.Component {
@@ -312,11 +398,7 @@ class App extends React.Component {
                 receiveAndroidEvent(ev.key, ev.param);
             })
         }
-        splitsupport.subscribe('stopLeave',()=>{
-            if (! globalStore.getData(keys.gui.global.layoutEditing)) {
-                leavehandler.stop();
-            }
-        });
+
         fullscreen.init();
         Dimmer.init();
         let startpage=PAGEIDS.WARNING;
@@ -414,118 +496,44 @@ class App extends React.Component {
         }
         Promise.all(this.pendingActions)
              .then(()=>delayedStart(),()=>delayedStart());
-        this.leftHistoryState=stateHelper(this,this.history.currentLocation(true),'leftHistory');
-        this.history.setCallback((topEntry,lastEntry)=>{
-            this.leftHistoryState.setState(topEntry,true);
-            if (lastEntry) addonViewManager.setPageAddon(lastEntry.location); //reset any shown user app
-        });
-        GuiHelpers.keyEventHandler(this,()=>{
-            Mob.controlMob(true);
-        },'global','mobon');
-        GuiHelpers.keyEventHandler(this,()=>{
-            Mob.controlMob(false);
-        },'global','moboff');
-        GuiHelpers.keyEventHandler(this,()=>{
-            Mob.toggleMob();
-        },'global','mobtoggle');
-        GuiHelpers.keyEventHandler(this,()=>{
-            NavData.getRoutingHandler().anchorOn(undefined,undefined,true);
-        },'global','anchoron');
-        GuiHelpers.keyEventHandler(this,()=>{
-            NavData.getRoutingHandler().anchorOff();
-        },'global','anchoroff');
-        const addonKeyHandler=(component,action)=> {
-            const page = addons.findPageForAddon(action);
-            if (!page) return;
-            if (this.history.currentLocation() === page) {
-                KeyHandler.callHandler(KeyComponents.BUTTON, action);
-            } else {
-                this.history.push(page, {button: action});
-            }
-        }
-        const getAddonButtons=()=>{
-            const rt=addons.getAddonButtonNames();
-            return rt;
-        }
-        GuiHelpers.lifecycleSupport(this,(umount)=>{
-                if (umount) {
-                    KeyHandler.deregisterHandler(addonKeyHandler);
-                    return;
-                }
-                KeyHandler.registerHandler(addonKeyHandler,KeyComponents.ADDON,getAddonButtons());
-            }
-        )
-            //we are a bit lazy here and do not deregister old addon buttons
-            //they will not be found later any way from the handler by findPageForAddons
-        globalStore.register(()=>{
-            KeyHandler.registerHandler(addonKeyHandler,KeyComponents.ADDON,getAddonButtons());
-        },keys.gui.global.addonsChanged)
-        GuiHelpers.keyEventHandler(this,(component,action)=>{
-            Dimmer.toggle();
-        },KeyComponents.GLOBAL,'toggledimm')
-        GuiHelpers.keyEventHandler(this,(component,action)=>{
-            Dimmer.activate();
-        },KeyComponents.GLOBAL,'dimmon');
-        GuiHelpers.keyEventHandler(this,(component,action)=>{
-            Dimmer.trigger();
-        },KeyComponents.GLOBAL,'dimmoff');
-        GuiHelpers.keyEventHandler(this,(component,action)=>{
-            if (Object.values(PAGEIDS).indexOf(action) >=0){
-                this.history.push(action);
-            }
-            },
-            KeyComponents.VIEW,Object.values(PAGEIDS));
-        GuiHelpers.keyEventHandler(this,(component,action)=>{
-                if (this.history.isPrevious(PAGEIDS.GPS)){
-                    this.history.replace(PAGEIDS.GPS);
-                }
-                else{
-                    this.history.pop();
-                }
-            },
-            KeyComponents.VIEW,'Cancel');
-        GuiHelpers.keyEventHandler(this,(component,action)=>{
-                if (! action) return;
-                const [page,button]=action.split(':');
-                if (!page || ! button) return;
-                if (Object.values(PAGEIDS).indexOf(page) >=0){
-                    this.history.push(action,{button:button});
-                }
-            },
-            KeyComponents.VIEW,pageButtons.map(v=>PAGEIDS.GPS+":"+v.name));
 
-        //an action to ensure keys are grabbed away even if not really used
-        GuiHelpers.keyEventHandler(this,()=>{},KeyComponents.GLOBAL,'dummy');
         this.newDeviceHandler=this.newDeviceHandler.bind(this);
-        this.subscription=AndroidEventHandler.subscribe('deviceAdded',this.newDeviceHandler);
         this.remoteChannel=remotechannel;
         this.remoteChannel.start();
-        this.remoteChannel.subscribe(COMMANDS.setPage,(msg)=>{
-            let parts=msg.split(/  */);
-            try {
-                let location = parts[0];
-                let options={};
-                if (parts.length > 1) {
-                    options = JSON.parse(parts[1]);
+        this.subscriptions = registerMulti(
+            splitsupport.subscribe('stopLeave',()=>{
+                if (! globalStore.getData(keys.gui.global.layoutEditing)) {
+                    leavehandler.stop();
                 }
-                if (pages[location] === undefined){
-                    return;
+            }),
+            AndroidEventHandler.subscribe('deviceAdded', this.newDeviceHandler),
+            this.remoteChannel.subscribe(COMMANDS.setPage, (msg) => {
+                let parts = msg.split(/  */);
+                try {
+                    let location = parts[0];
+                    let options = {};
+                    if (parts.length > 1) {
+                        options = JSON.parse(parts[1]);
+                    }
+                    if (pages[location] === undefined) {
+                        return;
+                    }
+                    this.history.setFromRemote(location, options);
+                } catch (e) {
                 }
-                this.history.setFromRemote(location,options);
-            }catch (e){}
-        });
-        GuiHelpers.storeHelper(this,(data)=>{
-            let lost=data.connectionLost;
-            if (lost) {
-                if (globalStore.getData(keys.properties.connectionLostAlarm)) {
-                    alarmhandler.startLocalAlarm(LOCAL_TYPES.connectionLost,"Server connection lost");
-                }
-            }
-            else alarmhandler.stopAlarm(LOCAL_TYPES.connectionLost);
-        },{connectionLost:keys.nav.gps.connectionLost})
-        GuiHelpers.storeHelper(this,(data)=>{
-            this.checkReload();
-        },[keys.nav.gps.version])
+            }),
+            globalStore.register((data) => {
+                let lost = data.connectionLost;
+                if (lost) {
+                    if (globalStore.getData(keys.properties.connectionLostAlarm)) {
+                        alarmhandler.startLocalAlarm(LOCAL_TYPES.connectionLost, "Server connection lost");
+                    }
+                } else alarmhandler.stopAlarm(LOCAL_TYPES.connectionLost);
+            }, {connectionLost: keys.nav.gps.connectionLost}),
+            globalStore.register((data) => {
+                this.checkReload();
+            }, [keys.nav.gps.version])
+        )
         this.titleSet=false;
     }
     newDeviceHandler(){
@@ -581,7 +589,7 @@ class App extends React.Component {
 
     }
     componentWillUnmount(){
-        this.subscription();
+        this.subscriptions();
         document.removeEventListener("keydown",this.keyDown);
         window.removeEventListener('resize',this.checkSizes);
         if (this.state.interval){
@@ -592,6 +600,13 @@ class App extends React.Component {
         let inDialog=globalStore.getData(keys.gui.global.hasActiveInputs,false);
         KeyHandler.handleKeyEvent(evt,inDialog);
     }
+    shouldComponentUpdate(nextProps, nextState, nextContext) {
+        const rtp=!shallowEqual(nextProps, this.props);
+        const rts= ! shallowEqual(nextState, this.state);
+        console.log("app shouldComponentUpdate", rtp,rts,this.props,nextProps,this.state,nextState);
+        return rtp || rts
+    }
+
     checkReload(){
         let newVersion=globalStore.getData(keys.nav.gps.version);
         if (newVersion === undefined || newVersion === '') return;
@@ -640,7 +655,7 @@ class App extends React.Component {
         appClass+=" "+layoutClass;
         if (this.props.smallDisplay) appClass+=" smallDisplay";
         if (this.props.nightMode) appClass+=" nightMode";
-        let location=this.leftHistoryState.getValue('location');
+        let location=this.history.currentLocation();
         if (location && location !== PAGEIDS.WARNING) {
             if (! this.titleSet) {
                 document.title = "AVNav-Web";
@@ -661,9 +676,8 @@ class App extends React.Component {
             style={{fontSize: this.props.fontSize+"px"}}
             tabIndex="0"
             >
+            <HandlerHelper history={this.history}/>
             <MainBody
-                location={location}
-                options={this.leftHistoryState.getValue('options')}
                 history={this.history}
                 nightMode={this.props.nightMode}
                 />

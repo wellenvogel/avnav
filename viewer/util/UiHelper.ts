@@ -181,11 +181,9 @@ export const useKeyEventHandlerPlain=(
     name:string|string[],
     component:string,
     callback:KeyCallback)=>{
-    const callbackRef=useRef(null);
-    callbackRef.current=callback;
     return useEffect(()=>{
         const handler=(cbComp:string,cbAction:string)=>{
-            callbackRef.current(cbComp,cbAction);
+            callback(cbComp,cbAction);
         }
         KeyHandler.registerHandler(handler,component,name);
         return ()=>{

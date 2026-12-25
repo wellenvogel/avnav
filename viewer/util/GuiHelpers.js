@@ -14,45 +14,24 @@ const getElementFactor=(el)=>{
     const fwidth=computeFactor(el.scrollWidth, el.clientWidth);
     return Math.max(fheight, fwidth);
 }
-const resizeElementFont=(el)=>{
-    let MAX=250;
-    let MIN=10;
+const resizeElementFont = (el) => {
+    let MAX = 250;
+    let MIN = 10;
     if (!el) return;
-    let current=el.style.fontSize;
-    let size=100;
-    let keepSize=false;
-    if (current && current.match(/\%/)){
-        try {
-            size = parseFloat(current);
-            if (isNaN(size) || size < MIN || size > MAX) size=100;
-            else keepSize=true;
-        }catch(e){}
-    }
-    if (! keepSize) {
-        el.style.fontSize = size+"%";
-    }
-    while (true) {
-        let fmax = getElementFactor(el);
-        if (fmax > 1) {
-            //make font smaller until it fits
-            while (fmax > 1) {
-                if (fmax < 1.1) fmax = 1.1;
-                size = size / fmax
-                el.style.fontSize = Math.max(size, MIN) + "%";
-                if (size < MIN) {
-                    return
-                }
-                fmax = getElementFactor(el);
+    let size = MAX;
+    el.style.fontSize = size + "%";
+    let fmax = getElementFactor(el);
+    if (fmax > 1) {
+        //make font smaller until it fits
+        while (fmax > 1) {
+            if (fmax < 1.1) fmax = 1.1;
+            size = size / fmax
+            el.style.fontSize = Math.max(size, MIN) + "%";
+            if (size < MIN) {
+                return
             }
-            return
+            fmax = getElementFactor(el);
         }
-        //the font reached max and still fitted - so we can stop
-        if (size >= MAX) return;
-        //just try the max font initially either it fits and we exit we the next loop
-        //or we shrink the font - that should need less loops as we can estimate
-        //the factor
-        size=MAX
-        el.style.fontSize = size + "%";
     }
 };
 
@@ -96,165 +75,10 @@ const lifecycleSupport=(thisref,callback,opt_onUpdate)=> {
     }
 };
 
-class Callback{
-    constructor(cb){
-        this.cb=cb;
-    }
-    dataChanged(data,keys){
-        this.cb(data,keys);
-    }
-}
-/**
- * easy access to global store
- * alternative to the Dynamic HOC
- * @param thisref
- * @param dataCanged will be called with an object with the new values
- * @param storeKeys
- * @param opt_callImmediate - call the cb with initial values 0/undef: never, 1: immediate, 2: on mount
- */
-const storeHelper=(thisref,dataCanged,storeKeys,opt_callImmediate)=>{
-    let cbHandler=()=>{
-        dataCanged(globalStore.getMultiple(storeKeys));
-    };
-    const cleanup=globalStore.register(cbHandler,storeKeys);
-    lifecycleSupport(thisref,(unmount)=>{
-        if (unmount ){
-            cleanup()
-        }
-        else{
-            if (opt_callImmediate == 2){
-                dataCanged(globalStore.getMultiple(storeKeys));
-            }
-        }
-    });
-    if (opt_callImmediate == 1){
-        dataCanged(globalStore.getMultiple(storeKeys));
-    }
-};
 
 
-/**
- * get some data from the global store into our state
- * @param thisref
- * @param opt_stateName - if set - create a sub object in the state
- * @param storeKeys
- */
-const storeHelperState=(thisref,storeKeys,opt_stateName)=>{
-    let cbHandler=new Callback((data)=>{
-        let ns={};
-        if (opt_stateName) {
-            ns[opt_stateName] = globalStore.getMultiple(storeKeys);
-        }
-        else{
-            ns= globalStore.getMultiple(storeKeys);
-        }
-        thisref.setState(ns);
-    });
-    if (! thisref.state) thisref.state={};
-    if (opt_stateName) {
-        thisref.state[opt_stateName] = globalStore.getMultiple(storeKeys);
-    }
-    else{
-        assign(thisref.state,globalStore.getMultiple(storeKeys));
-    }
-    const cleanup=globalStore.register(cbHandler,storeKeys);
-    lifecycleSupport(thisref,(unmount)=>{
-        if ( unmount ){
-            cleanup()
-        }
-    });
-    return {
-        setValue:(name,value)=>{
-            let sk=storeKeys[name];
-            if (! sk) return;
-            globalStore.storeData(sk,value);
-        },
-        setMultiple:(obj)=>{
-            globalStore.storeMultiple(obj,storeKeys,false,true);
-        }
-    }
-};
 
-/**
- * set up a lifecycle controlled timer
- * @param thisref
- * @param timercallback - will be called when timer fires
- * @param interval - interval
- * @param opt_autostart - call the callback in didMount
- * @returns {{startTimer: Function, currentSequence: Function}}
- *          to start the timer again - just call startTimer on the return
- *          to get the current seqeunce - just call currentSequence (e.g. to throw away a fetch result)
- */
-const lifecycleTimer=(thisref,timercallback,interval,opt_autostart)=>{
-    let timerData={
-        sequence:0,
-        timer:undefined,
-        interval:interval,
-        unmounted:false
-    };
-    const startTimer=(sequence)=>{
-        if (sequence !== undefined && sequence != timerData.sequence) {
-            return;
-        }
-        if (timerData.unmounted) return;
-        if (timerData.timer) {
-            timerData.sequence++;
-            window.clearTimeout(timerData.timer);
-        }
-        if (! timerData.interval) return;
-        //console.log("lifecycle timer start",thisref,timerData.sequence);
-        let currentSequence=timerData.sequence;
-        timerData.timer=window.setTimeout(()=>{
-            timerData.timer=undefined;
-            if (currentSequence !== timerData.sequence) return;
-            timercallback.apply(thisref,[currentSequence]);
-        },timerData.interval);
-    };
-    const setTimeout=(newInterval,opt_stop)=>{
-        timerData.interval=newInterval;
-        if (opt_stop){
-            if (timerData.timer) window.clearTimeout(timerData.timer);
-            timerData.timer=undefined;
-        }
-    };
-    const stopTimer=(sequence)=>{
-        if (sequence !== undefined && sequence !== timerData.sequence) {
-            return;
-        }
-        if (timerData.timer) {
-            timerData.sequence++;
-            //console.log("lifecycle timer stop",thisref,timerData.sequence);
-            window.clearTimeout(timerData.timer);
-            timerData.timer=undefined;
-        }
-    };
-    lifecycleSupport(thisref,(unmount)=>{
-        timerData.sequence++;
-        //console.log("lifecycle timer",thisref,unmount,timerData.sequence);
-        if (unmount){
-            stopTimer();
-            timerData.unmounted=true;
-        }
-        else if(opt_autostart){
-            timercallback.apply(thisref,[timerData.sequence]);
-        }
-    });
-    return {
-        startTimer:startTimer,
-        setTimeout:setTimeout,
-        stopTimer:stopTimer,
-        currentSequence:()=>{return timerData.sequence},
-        guardedCall:(sequence,callback)=>{
-            //console.log("guarded call start",thisref,sequence,timerData.sequence);
-            if (sequence!== undefined && sequence !== timerData.sequence) {
-                return;
-            }
-            let rt=callback();
-            //console.log("guarded call end",thisref,sequence,timerData.sequence);
-            return rt;
-        }
-    };
-};
+
 
 const keyEventHandler=(thisref,callback,component,action)=>{
     const handler=(cbComponent,cbAction)=>{
@@ -270,20 +94,6 @@ const keyEventHandler=(thisref,callback,component,action)=>{
     });
 };
 export {useTimer} from './UiHelper';
-const nameKeyEventHandler=(thisref,component,opt_callback)=>{
-    if (! thisref.props || ! thisref.props.name || ! (thisref.props.onClick||opt_callback)) return;
-    if (! component) component="widget";
-    keyEventHandler(thisref,(cbComponent,cbAction)=>{
-        if (cbComponent == component && cbAction == thisref.props.name){
-            if (opt_callback){
-                opt_callback.apply(thisref,[cbComponent,cbAction])
-            }
-            else {
-                thisref.props.onClick();
-            }
-        }
-    },component,thisref.props.name);
-};
 
 export {useKeyEventHandler, useKeyEventHandlerPlain} from './UiHelper'
 
@@ -382,12 +192,8 @@ export default {
     resizeElementFont,
     resizeByQuerySelector,
     lifecycleSupport,
-    lifecycleTimer,
     scrollInContainer,
     keyEventHandler,
-    nameKeyEventHandler,
-    storeHelper,
-    storeHelperState,
     stateHelper,
     useStateRef
 };

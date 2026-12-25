@@ -8,7 +8,7 @@ import React, {useCallback, useState} from 'react';
 import PropTypes from 'prop-types';
 import {PageFrame, PageLeft} from '../components/Page.tsx';
 import Toast from '../components/Toast.tsx';
-import GuiHelpers from '../util/GuiHelpers.js';
+import GuiHelpers, {useTimer} from '../util/GuiHelpers.js';
 import Requests from '../util/requests';
 import Helper, {avitem} from '../util/helper.ts';
 import {DBCancel, DialogButtons, DialogFrame, showDialog} from '../components/OverlayDialog.tsx';
@@ -142,6 +142,18 @@ Dialog.propTypes={
 };
 const LISTKEY='list';
 const timeout=4000;
+const TimerHelper=({timerCallback,timeout})=>{
+    const timer=useTimer((seq,th)=>{
+        timerCallback(seq).then(
+            (newTimeout)=>{
+                th.setTimeout(newTimeout);
+                th.startTimer(seq)
+            },
+            ()=>th.startTimer(seq,timeout)
+        )
+    },timerCallback,true,true);
+    return <React.Fragment/>
+}
 class WpaPageContent extends React.Component{
     constructor(props){
         super(props);
@@ -150,7 +162,7 @@ class WpaPageContent extends React.Component{
             showAccess: undefined
         }
         this.itemClick=this.itemClick.bind(this);
-        this.timer=GuiHelpers.lifecycleTimer(this,this.doQuery,timeout,true);
+        this.doQuery=this.doQuery.bind(this);
         this.numErrors=0;
         this.listItemStore=new Store('wpaList');
         this.listItemStore.storeData(LISTKEY,[]);
@@ -170,13 +182,12 @@ class WpaPageContent extends React.Component{
         }
     }
 
-    doQuery(timerSequence){
-        Requests.getJson({
+    doQuery(){
+        return Requests.getJson({
             request:'api',
             type:'wpa',
             command:"all"
         },{
-            sequenceFunction:this.timer.currentSequence,
             timeout: timeout*0.9,
             checkOk: false
         }).then((json)=>{
@@ -208,15 +219,14 @@ class WpaPageContent extends React.Component{
                 }
             }
             this.listItemStore.storeData(LISTKEY,itemList);
-            this.timer.startTimer(timerSequence);
-
+            return timeout
         }).catch((error)=>{
             this.numErrors++;
             if (this.numErrors > 3){
                 this.numErrors=0;
                 Toast("Status query error: "+Helper.escapeHtml(error));
             }
-            this.timer.startTimer(timerSequence);
+            return timeout
         })
     }
     wpaRequest(request,message,param){
@@ -280,6 +290,7 @@ class WpaPageContent extends React.Component{
     render(){
             return(
             <React.Fragment>
+                <TimerHelper timeout={timeout} timerCallback={this.doQuery}/>
                 <Interface
                         showAccess={this.state.showAccess}
                         interface={this.state.interface}

@@ -22,6 +22,7 @@
  */
 import remotechannel, {COMMANDS} from "./remotechannel";
 import {PAGEIDS, PageType} from "./pageids";
+import {CallbackHandler, CbCleanup} from "./callbackhandler.ts";
 const REMOTE_CMD=COMMANDS.setPage;
 
 export interface HistoryOptions extends Record<string, any> {
@@ -35,6 +36,7 @@ export interface HistoryEntry{
 interface HistoryEntryInternal extends HistoryEntry{
     back?:HistoryEntryInternal;
 }
+
 export type HistoryCallback = (history:HistoryEntry,previous:HistoryEntry) => void;
 export interface IHistory{
     //access from useHistory
@@ -47,13 +49,18 @@ export interface IHistory{
     currentLocation:(opt_includeOptions?:boolean)=>string|HistoryEntry;
     isPrevious:(location:string)=>boolean;
 }
+type HistoryCallbackParam={
+    current:HistoryEntry,
+    previous?:HistoryEntry,
+}
+type HistoryCallbacks=CallbackHandler<HistoryCallbackParam>
 class History implements IHistory{
     private history:HistoryEntryInternal[];
-    private callback:HistoryCallback;
+    private callbacks:HistoryCallbacks;
     private remoteChannel:any;
-    constructor(callback:HistoryCallback,startlocation:string,startoptions?:HistoryOptions){
+    constructor(startlocation:string,startoptions?:HistoryOptions){
         this.history=[];
-        this.callback=callback;
+        this.callbacks=new CallbackHandler<HistoryCallbackParam>();
         this.pop=this.pop.bind(this);
         this.push=this.push.bind(this);
         this.updateCallback=this.updateCallback.bind(this);
@@ -76,8 +83,8 @@ class History implements IHistory{
         delete current.options[key];
         return rt;
     }
-    setCallback(callback:HistoryCallback){
-        this.callback=callback;
+    setCallback(callback:HistoryCallback):CbCleanup{
+        return this.callbacks.register((param:HistoryCallbackParam)=>callback(param.current,param.previous));
     }
     setFromRemote(location:string,options?:HistoryOptions){
         const last=this.history[this.history.length-1];
@@ -207,7 +214,7 @@ class History implements IHistory{
                 topEntry.options.returning=true;
             }
         }
-        if (this.callback) this.callback(topEntry,last);
+        if (this.callbacks) this.callbacks.call({current:topEntry,previous:last});
         if (! opt_noremote){
             this.remoteChannel.sendMessage(REMOTE_CMD+' '+topEntry.location+' '+JSON.stringify(topEntry.options))
         }
