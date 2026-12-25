@@ -24,10 +24,10 @@ describe("direct and undefined widgets", () => {
         const {rerender} = render(<DirectWidget {...baseProps} mode="gps" value={5} formatter={formatter}/>);
         expect(screen.getByText("5 kn")).toBeInTheDocument();
         expect(formatter).toHaveBeenLastCalledWith(5);
-        expect(resize).toHaveBeenLastCalledWith({value: "5 kn"}, true);
+        expect(resize).toHaveBeenLastCalledWith({value: "5 kn"});
         rerender(<DirectWidget {...baseProps} mode="horizontal" value={12}/>);
         expect(screen.getByText("12")).toBeInTheDocument();
-        expect(resize).toHaveBeenLastCalledWith({value: "12"}, false);
+        expect(resize).toHaveBeenLastCalledWith({value: "12"});
     });
 
     test("uses defaults and preserves formatted width for out-of-range values", () => {
