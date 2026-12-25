@@ -245,6 +245,9 @@ export default defineConfig(({command, mode}) => {
             },
             open: false
         },
+        dev:{
+          sourcemap: true
+        },
         build: {
             outDir,
             emptyOutDir: true,

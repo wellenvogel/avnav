@@ -28,9 +28,6 @@
 .widget{
   &.horizontal{
     min-width: max-content;
-    &.expand{
-      width: 98%; //expand a widget in the bottom rows
-    }
   }
   position: relative;
   z-index: 100;
@@ -105,15 +102,19 @@
 
 .widgetContainer {
   font-size: @widgetFontSize;
-  .flex-display();
-
-  .widget {
-    .flex-shrink(0);
-  }
-
+  display: flex;
   overflow: hidden;
   background-color: var(--avnav-main-color);
-  .flex-shrink(0);
+  flex-shrink: 0;
+  &.disabled{
+    display: none !important;
+  }
+  &:empty {
+    display: none;
+    .editing &{
+      display: flex;
+    }
+  }
 
   &.gps {
     flex-direction: column;
@@ -142,56 +143,49 @@
         }
       }
     }
-    &:empty {
-      display: none;
-      .editing &{
-        display: flex;
-      }
-    }
   }
 
   &.horizontal {
-    .flex-wrap(wrap);
-    .flex-align-items(center);
+    flex-wrap: wrap;
+    align-items: center;
     max-height: @horizontalContainerHeight;
-
     .twoRows & {
       max-height: @horizontalContainerDoubleHeight;
     }
-
     .widget {
       height: @horizontalWidgetHeight;
     }
-
+    &>.widgetWrapper{
+      flex-grow: 1;
+    }
     .editing & {
-      .flex-wrap(nowrap);
+      flex-wrap:nowrap;
       min-height: @horizontalContainerHeight;
-
-      .widget {
-        .flex-shrink(1);
+      &>.widgetWrapper {
+        flex-shrink: 1;
+        flex-grow: 0;
       }
     }
   }
 
   &.vertical {
     overflow: hidden;
-    .flex-direction(column);
-    .flex-justify-content(flex-end);
-    .flex-align-items(stretch);
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
 
     .widget {
       min-width: 0;
-      .flex-shrink(0);
+      flex-shrink: 0;
       margin-left: 0;
       margin-right: 2px;
       width: 100%;
     }
 
     .editing & {
-      .widget {
-        .flex-shrink(1);
+      .widgetWrapper {
+        flex-shrink: 1;
       }
-
       top: 0;
       min-width: 8em;
     }
@@ -210,19 +204,29 @@
   .widgetContainer.horizontal>&{
     flex: 1;
     min-width: max-content;
+    &.expand{
+      min-width: 98%; //expand a widget in the bottom rows
+    }
   }
   .widgetContainer.vertical>&{
-    flex:1;
     min-height: max-content;
   }
   &>.widget{
-    flex-shrink: 1;
+   flex:1;
+  }
+  .widgetContainer>&:empty{
+    display: none;
+  }
+  .editing .widgetContainer>&:empty{
+    display: flex;
   }
   .editing .widgetContainer>&:empty:after {
     content: attr(data-name);
     z-index: 100;
     background-color: yellow;
     display: block;
+    min-width: 2em;
+    min-height: 2em;
   }
 }
 
@@ -658,7 +662,9 @@ width: auto;
   .flex-direction(row);
   height: 100%;
   width: 100%;
-
+  &>.widgetWrapper {
+    flex: 1 1 0;
+  }
   .widget {
     height: 100%;
     .flex-grow(1);

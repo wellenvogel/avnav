@@ -116,7 +116,7 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
     const creator=useCallback((item:WidgetListItem)=>{
         return createWidget(item,itemCreator)
     },[itemCreator])
-    const className=Helper.concatsp(props.mode || DEFAULT_MODE,props.panelName)
+    const className=Helper.concatsp(props.mode || DEFAULT_MODE,props.panelName,panel?.list?undefined:"disabled")
     return <WidgetDisplayList
         reverse={props.reverse}
         listRef={props.listRef}
