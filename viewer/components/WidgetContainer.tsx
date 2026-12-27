@@ -50,6 +50,7 @@ export interface WidgetDisplayListProps{
     onItemClick?: (ev:ButtonEvent) => void
     onClick?: (ev:ButtonEvent) => void
     dragdrop?: boolean
+    horizontal?: boolean
     onSortEnd?: (oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => void,
     dragFrame?:string,
     allowOther?:true
@@ -159,6 +160,7 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
                 />);
         }}
         dragdrop={isEditing}
+        horizontal={(props.mode || DEFAULT_MODE) === 'horizontal'}
         dragFrame={isEditing?props.panelName:undefined}
         allowOther={true}
         onSortEnd={(oldIndex:number, newIndex:number, frameId:string, targetFrameId:string) => {

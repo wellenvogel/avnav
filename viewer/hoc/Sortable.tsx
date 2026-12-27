@@ -124,7 +124,7 @@ class SortHandler{
             //check if we are more after
             if (this.reverse){
                 if (bestMatching[0].id === maxid && itemstart < minv) {
-                    return minid;
+                    return maxid+1;
                 }
             }
             else {

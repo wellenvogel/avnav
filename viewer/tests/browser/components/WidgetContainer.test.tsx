@@ -188,47 +188,157 @@ describe("editlayout widget container",()=>{
         Layouthandler.revertAction()
         await expect.element(screen.getByCss('.widget.COG .infoLeft')).toHaveTextContent(/^COG$/)
     })
-    test("add Widget",async()=>{
-        const TestFrame=new TestFrameHolder();
-        const name="user.editLayout"
-        Layouthandler.setLayoutAndName(LAYOUT1,name,true)
-        globalstore.storeData(keys.nav.gps.course,0)
-        Layouthandler.startEditing(name)
-        const screen=await render(<TestFrame.Render>
-            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL1} />
-        </TestFrame.Render>)
-        const container=screen.getByCss('.widgetContainer')
-        await expect.element(container).toBeInTheDocument()
-        fireEvent.click(container.element())
-        await expect.element(screen.getByCss('.dialogTitle')).toHaveTextContent("Select Widget")
-        await screen.getByCss('.selectElement .input').click()
-        await screen.getByText('BRG').click()
-        await screen.getDialogButton('DBInsert').click()
-        //BRG widget should be visible in the cont5ainer
-        await expect.element(screen.getByCss('.widget.BRG')).toBeInTheDocument()
-        expect(Layouthandler.getLayout().widgets[TESTPAGE][TEST_PANEL1][2].name).toEqual('BRG')
-    })
-    test("moves a widget by drag and drop",async ()=>{
-        const TestFrame=new TestFrameHolder();
-        const name="user.editLayout"
-        Layouthandler.setLayoutAndName(LAYOUT1,name,true)
-        globalstore.storeData(keys.nav.gps.course,0)
-        Layouthandler.startEditing(name)
-        const screen=await render(<TestFrame.Render>
-            <WidgetContainer page={{location:TESTPAGE}} panelName={TEST_PANEL1} />
-        </TestFrame.Render>)
-        const first=screen.getByCss('.widget.COG')
-        const second=screen.getByCss('.widget.SOG')
-        const container=screen.getByCss('.widgetContainer')
-        await expect.element(first).toBeInTheDocument()
-        await expect.element(first.getByCss('.widgetData')).toHaveTextContent('000')
-        await expect.element(second).toBeInTheDocument()
-        await expect.element(container).toBeInTheDocument()
-        //moves the second element (SOG) at the first position
-        await userEvent.dragAndDrop(second,container)
-        await expect.element(container.getByCss('.widget').first().getByCss('.infoLeft')).toHaveTextContent('SOG')
-        await expect.element(first.getByCss('.widgetData')).toHaveTextContent('000')
-    })
 },5000)
 
- 
+describe("widget container editing integration", () => {
+    const LEFT = "bottomLeft"
+    const RIGHT = "bottomRight"
+    const initialSource = ["COG", "SOG", "BRG"]
+    const initialTarget = ["DST", "VMG"]
+
+    const namesInLayout = (panel: string) =>
+        Layouthandler.getLayout().widgets[TESTPAGE][panel].map(widget => widget.name)
+
+    const displayedNames = (container: Element) =>
+        Array.from(container.querySelectorAll(".widgetWrapper"))
+            .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+            .map(widget => widget.getAttribute("data-name"))
+
+    const checkOrder = async (container: Element, panel: string, expected: string[], reverse: boolean) => {
+        await expect.poll(() => namesInLayout(panel)).toEqual(expected)
+        await expect.poll(() => displayedNames(container)).toEqual(reverse ? [...expected].reverse() : expected)
+    }
+
+    const setup = async (reverse: boolean) => {
+        const source = reverse ? LEFT : RIGHT
+        const target = reverse ? RIGHT : LEFT
+        const layout: LayoutData = {
+            layoutVersion: "1",
+            widgets: {
+                [TESTPAGE]: {
+                    [source]: initialSource.map(name => ({name})),
+                    [target]: initialTarget.map(name => ({name}))
+                }
+            }
+        }
+        const frame = new TestFrameHolder()
+        const name = "user.editLayout"
+        Layouthandler.setLayoutAndName(layout, name, true)
+        Layouthandler.startEditing(name)
+        const screen = await render(<frame.Render>
+            <div className="mapPage editing">
+                <div className="bottomSection">
+                    <WidgetContainer page={{location: TESTPAGE}} panelName={LEFT} reverse/>
+                    <WidgetContainer page={{location: TESTPAGE}} panelName={RIGHT}/>
+                </div>
+            </div>
+        </frame.Render>)
+        return {
+            screen,
+            source,
+            target,
+            sourceContainer: screen.getByCss(`.widgetContainer.${source}`),
+            targetContainer: screen.getByCss(`.widgetContainer.${target}`)
+        }
+    }
+
+    for (const reverse of [false, true]) {
+        const mode = reverse ? "reverse" : "normal"
+
+        for (const position of ["beginning", "end"] as const) {
+            test(`adds at the layout ${position} in ${mode} mode`, async () => {
+                const {screen, source, sourceContainer} = await setup(reverse)
+                if (position === "beginning") {
+                    await sourceContainer.getByCss(".widget.COG").click()
+                }
+                else {
+                    fireEvent.click(sourceContainer.element())
+                }
+                await expect.element(screen.getByCss(".dialogTitle")).toHaveTextContent("Select Widget")
+                await screen.getByCss(".selectElement .input").click()
+                await screen.getByText("STW", {exact: true}).click()
+                await screen.getDialogButton(position === "beginning" ? "DBBefore" : "DBInsert").click()
+
+                const expected = position === "beginning"
+                    ? ["STW", ...initialSource]
+                    : [...initialSource, "STW"]
+                await checkOrder(sourceContainer.element(), source, expected, reverse)
+            })
+
+            test(`removes the widget at the layout ${position} in ${mode} mode`, async () => {
+                const {screen, source, sourceContainer} = await setup(reverse)
+                const selected = position === "beginning" ? "COG" : "BRG"
+                await sourceContainer.getByCss(`.widget.${selected}`).click()
+                await screen.getDialogButton("DBDelete").click()
+
+                const expected = position === "beginning" ? ["SOG", "BRG"] : ["COG", "SOG"]
+                await checkOrder(sourceContainer.element(), source, expected, reverse)
+            })
+        }
+
+        for (const move of [
+            {from: "COG", to: "BRG", expected: ["SOG", "BRG", "COG"]},
+            {from: "BRG", to: "COG", expected: ["BRG", "COG", "SOG"]}
+        ]) {
+            test(`drags ${move.from} to ${move.to} in ${mode} mode`, async () => {
+                const {source, sourceContainer} = await setup(reverse)
+                await userEvent.dragAndDrop(
+                    sourceContainer.getByCss(`.widget.${move.from}`),
+                    sourceContainer.getByCss(`.widget.${move.to}`)
+                )
+                await checkOrder(sourceContainer.element(), source, move.expected, reverse)
+            })
+        }
+
+        test(`moves a widget between containers in ${mode} mode`, async () => {
+            const {source, target, sourceContainer, targetContainer} = await setup(reverse)
+            await userEvent.dragAndDrop(
+                sourceContainer.getByCss(".widget.SOG"),
+                targetContainer.getByCss(".widget.VMG")
+            )
+            await checkOrder(sourceContainer.element(), source, ["COG", "BRG"], reverse)
+            await checkOrder(targetContainer.element(), target, ["DST", "SOG", "VMG"], !reverse)
+        })
+    }
+
+    test("moves the first layout widget past the last widget in a reverse container", async () => {
+        const {source, sourceContainer} = await setup(true)
+        const dragged = sourceContainer.getByCss('.widgetWrapper[data-name="COG"]')
+        const last = sourceContainer.getByCss('.widgetWrapper[data-name="BRG"]')
+        const draggedRect = dragged.element().getBoundingClientRect()
+        const lastRect = last.element().getBoundingClientRect()
+        const sourcePosition = {x: draggedRect.width * 0.9, y: draggedRect.height / 2}
+        const targetPosition = {x: lastRect.width * 0.1, y: lastRect.height / 2}
+        const droppedLeft = lastRect.left + targetPosition.x - sourcePosition.x
+        const overlap = droppedLeft + draggedRect.width - lastRect.left
+
+        // The dragged rectangle extends beyond the last widget with less than 50% overlap.
+        expect(droppedLeft).toBeLessThan(lastRect.left)
+        expect(overlap).toBeGreaterThan(0)
+        expect(overlap).toBeLessThan(draggedRect.width / 2)
+        await userEvent.dragAndDrop(dragged, last, {sourcePosition, targetPosition})
+        await checkOrder(sourceContainer.element(), source, ["SOG", "BRG", "COG"], true)
+    })
+
+    test("reorders a vertical widget container", async () => {
+        const layout: LayoutData = {
+            layoutVersion: "1",
+            widgets: {[TESTPAGE]: {[TEST_PANEL1]: initialSource.map(name => ({name}))}}
+        }
+        const frame = new TestFrameHolder()
+        const name = "user.editLayout"
+        Layouthandler.setLayoutAndName(layout, name, true)
+        Layouthandler.startEditing(name)
+        const screen = await render(<frame.Render>
+            <div className="editing">
+                <WidgetContainer page={{location: TESTPAGE}} panelName={TEST_PANEL1} mode="vertical"/>
+            </div>
+        </frame.Render>)
+        const container = screen.getByCss(".widgetContainer")
+        await userEvent.dragAndDrop(container.getByCss(".widget.BRG"), container.getByCss(".widget.COG"))
+        await expect.poll(() => namesInLayout(TEST_PANEL1)).toEqual(["BRG", "COG", "SOG"])
+        await expect.poll(() => Array.from(container.element().querySelectorAll(".widgetWrapper"))
+            .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+            .map(widget => widget.getAttribute("data-name"))).toEqual(["BRG", "COG", "SOG"])
+    })
+}, 10000)
