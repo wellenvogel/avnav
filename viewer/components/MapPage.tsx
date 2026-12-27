@@ -157,6 +157,9 @@ interface InternalMapPageProps extends MapPageProps{
     reloadSequence: number,
     sequence: number,
 }
+const EXPAND_CLASS='expand'
+const TWOROW_CLASS="twoRows"
+const WRAPPER_CLASS='widgetWrapper'
 const MapPage =(iprops:MapPageProps)=>{
     const sprops:InternalMapPageProps=useStore(iprops,{storeKeys:LayoutHandler.getStoreKeys({
             widgetFontSize:keys.properties.widgetFontSize,
@@ -178,41 +181,96 @@ const MapPage =(iprops:MapPageProps)=>{
     const maxBottomHeightRef=useRef<number>(0);
     const dialogContext=useDialogContext();
     const layoutPage=getLayoutPage(sprops);
+    const mapEventCallback=sprops.mapEventCallback
     const mapEvent=useCallback((evdata:MapEvent)=>{
         if (globalStore.getData(keys.gui.global.layoutEditing)) return;
-        if (sprops.mapEventCallback) return sprops.mapEventCallback(evdata);
-    },[sprops.mapEventCallback]);
+        if (mapEventCallback) return mapEventCallback(evdata);
+    },[mapEventCallback]);
     const alignWidgets=()=>{
         if (!bottomRef.current) {
             maxBottomHeightRef.current=0;
             return;
         }
-        //check if both containers have the same height
-        const children=Array.from(bottomRef.current.children);
-        const rectangles=[];
-        for (const c of children){
-            rectangles.push(c.getBoundingClientRect());
+        if (!bottomRef.current.classList.contains(TWOROW_CLASS)) {
+            maxBottomHeightRef.current=0;
+            for (const el of Array.from(bottomRef.current.querySelectorAll(`.${WRAPPER_CLASS}.${EXPAND_CLASS}`))){
+                el.classList.remove(EXPAND_CLASS);
+            }
+            return;
         }
+        let frames: { element:Element,rect: DOMRect, expand: HTMLElement[] }[] = []
+        const children = Array.from(bottomRef.current.children);
         let maxHeight=0;
-        for (const rect of rectangles){
-            if (rect.height > maxHeight){
-                maxHeight=rect.height;
+        let minHeight=undefined
+        for (let round=0;round < 2; round++) {
+            //check if both containers have the same height
+            frames=[]
+            for (const c of children) {
+                frames.push({
+                    element:c,
+                    rect: c.getBoundingClientRect(),
+                    expand: Array.from(c.querySelectorAll(`.${WRAPPER_CLASS}.${EXPAND_CLASS}`))
+                });
             }
-        }
-        if (maxHeight==maxBottomHeightRef.current) return;
-        maxBottomHeightRef.current=maxHeight;
-        for (let i=0;i<children.length;i++){
-            const rect=rectangles[i];
-            const widgets=Array.from(children[i].children);
-            if (rect?.height < maxHeight){
-                //must enlarge widget
-                widgets[widgets.length-1]?.classList.add("expand");
+            const numExpand=frames.reduce((sum,cur)=>cur.expand.length?sum+1:sum,0)
+            if (numExpand > 1 && round == 0){
+                //more than one expand makes no sense
+                //so remove them and try again
+                frames.forEach(frame=>{
+                    frame.expand.forEach(expand=>{
+                        expand.classList.remove(EXPAND_CLASS);
+                    })
+                })
+                continue
             }
-            else{
-                for (const widget of widgets){
-                    widget.classList.remove("expand");
+            //check if all frames have the same height
+            frames.sort((a,b)=>{
+                return a.rect.height - b.rect.height
+            })
+            let lastHeight=undefined;
+            let differ=false;
+            for (const frame of frames){
+                if (frame.rect.height > maxHeight){
+                    maxHeight=frame.rect.height;
+                }
+                if (minHeight == null || frame.rect.height < minHeight){
+                    minHeight=frame.rect.height;
+                }
+                if (frame.rect.height != lastHeight && lastHeight != null){
+                    differ=true;
+                }
+                lastHeight=frame.rect.height;
+            }
+            if (! differ){
+                return
+            }
+            //we know that the frames differ
+            //now check if there are any expands on frames higher then min
+            //this would make no sense - so remove them and try again
+            if (round == 0){
+                let tryAgain=false;
+                for (const frame of frames){
+                    if (frame.rect.height > minHeight && frame.expand.length > 0){
+                        tryAgain=true;
+                        frame.expand.forEach(expand=>{
+                            expand.classList.remove(EXPAND_CLASS);
+                        })
+                    }
+                }
+                if (tryAgain){
+                    continue
                 }
             }
+            break
+        }
+        //we only arrive here if the heights differ
+        //now we set the expand on the frames with the lowest height
+        //they are sorted this way...
+        for (const frame of frames){
+            if (frame.rect.height > minHeight)break;
+            const widgets=Array.from(frame.element.children);
+            //must enlarge widget
+            widgets[widgets.length-1]?.classList.add("expand");
         }
     }
     useTimer((sequence ,handler)=>{
