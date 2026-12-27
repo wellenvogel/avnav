@@ -191,6 +191,7 @@ const MapWidgetsDialog = () => {
     const dialogContext = useDialogContext();
     const onItemClick = useCallback((item: ItemListEntry) => {
         dialogContext.showDialog(() => <EditWidgetDialogWithFunc
+            index={item.index}
             widgetItem={item}
             panelname={OVERLAYPANEL}
             panelList={[OVERLAYPANEL]}
@@ -663,17 +664,6 @@ const NavPage=(props:PageProps)=>{
         const idx=pagePanels.indexOf(OVERLAYPANEL);
         if (idx >=0){
             pagePanels.splice(idx,1);
-        }
-        if (LayoutHandler.isEditing()) {
-            const invertEditDirection=av.invertEditDirection;
-            showDialog(dialogCtx, () => <EditWidgetDialogWithFunc
-                widgetItem={item}
-                pageWithOptions={PAGENAME}
-                panelname={panel}
-                panelList={pagePanels}
-                opt_options={{beginning: invertEditDirection, types: ["!map"]}}
-            />)
-            return;
         }
         if (item.name == "AisTarget"){
             const mmsi=av.mmsi;

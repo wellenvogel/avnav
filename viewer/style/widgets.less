@@ -117,14 +117,12 @@
   .widgetContainer>&:empty{
     display: none;
   }
-  .editing .widgetContainer>&:empty{
-    display: flex;
+  &>.placeHolder {
+    display: none;
   }
-  .editing .widgetContainer>&:empty:after {
-    content: attr(data-name);
-    z-index: 100;
-    background-color: yellow;
+  .editing .widgetContainer  &>.placeHolder:first-child {
     display: block;
+    padding:0.3em;
     min-width: 2em;
     min-height: 2em;
   }

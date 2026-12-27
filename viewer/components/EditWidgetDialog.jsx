@@ -250,6 +250,7 @@ EditWidgetDialog.propTypes = {
     panelList: PropTypes.array,
     current: PropTypes.any,
     weight: PropTypes.bool,
+    index: PropTypes.number,
     insertCallback: PropTypes.func,
     updateCallback: PropTypes.func,
     removeCallback: PropTypes.func,
@@ -264,20 +265,16 @@ const filterObject=(data)=>{
     return data;
 };
 
-export const EditWidgetDialogWithFunc=({widgetItem,pageWithOptions,panelname,opt_options,panelList})=>{
+export const EditWidgetDialogWithFunc=({index,widgetItem,pageWithOptions,panelname,opt_options,panelList})=>{
     const ipanelList=panelList||LayoutHandler.getPagePanels(pageWithOptions);
-    if (! opt_options) opt_options={};
-    let index=opt_options.beginning?-1:1;
-    if (widgetItem){
-        index=widgetItem.index;
-    }
+    if (index == null) index=opt_options?.beginning?-1:1;
     return <EditWidgetDialog
         title="Select Widget"
         panel={panelname}
-        types={opt_options.types}
+        types={opt_options?.types}
         panelList={ipanelList}
         current={widgetItem?widgetItem:{}}
-        weight={opt_options.weight}
+        weight={opt_options?.weight}
         insertCallback={(selected,before,newPanel)=>{
             if (! selected || ! selected.name) return;
             let addMode=ADD_MODES.noAdd;
@@ -285,7 +282,7 @@ export const EditWidgetDialogWithFunc=({widgetItem,pageWithOptions,panelname,opt
                 addMode=before?ADD_MODES.beforeIndex:ADD_MODES.afterIndex;
             }
             else{
-                addMode=opt_options.beginning?ADD_MODES.beginning:ADD_MODES.end;
+                addMode=opt_options?.beginning?ADD_MODES.beginning:ADD_MODES.end;
             }
             LayoutHandler.withTransaction(pageWithOptions,(handler)=> {
                 return handler.replaceItem(pageWithOptions, newPanel, index, filterObject(selected), addMode);

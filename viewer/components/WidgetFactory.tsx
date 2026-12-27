@@ -26,7 +26,7 @@ import {DynamicProps} from "../hoc/Dynamic";
 import {Input, InputReadOnly} from "./Inputs";
 import {shallowEqual, shallowEqualArrays} from "shallow-equal";
 import Helper from "../util/helper";
-import {SortablePropsFlags} from "../hoc/Sortable";
+import {SortablePropsFlags, useAvNavSortable} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
 import {DynamicWidgetProps, RenderWidget} from "../util/types.ts";
 import {ResizeContextHolder} from "../hoc/Resizable.tsx";
@@ -278,6 +278,7 @@ const forbiddenEditables={
     wclass: true,
     handleVisible: true,
     editableParameters: true,
+    weight: true,
     ...allowedDynamicProps
 }
 const fixedStoreKeys={
@@ -307,9 +308,11 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
             }:undefined
         });
     const {handleVisible,...forward}=props;
-    const {visible,weightPercent, ...dynForward}=dynamic||{}
+    const {visible,weightPercent,dragId, ...dynForward}=dynamic||{}
+    const sortable=useAvNavSortable(dragId)
+    let isVisible=true;
     if (handleVisible && !Helper.unsetorTrue(visible)) {
-        return <div className={'widgetWrapper empty'} data-name={wprops.name}></div>
+        isVisible=false
     }
     let style=undefined
     if (weightPercent != null){
@@ -324,11 +327,14 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
             }
         }
     }
-
-    return <div style={style} className={'widgetWrapper'} data-name={wprops.name}>
-        <ResizeContextHolder>
+    return <div style={style} className={'widgetWrapper'} {...sortable} data-name={wprops.name}>
+        {isVisible && <ResizeContextHolder>
             <Widget {...forward} {...dynForward}/>
         </ResizeContextHolder>
+        }
+        <div className={'placeHolder widget'} onClick={dynamic.onClick}>
+            {wprops.name}
+        </div>
         </div>
 }
 

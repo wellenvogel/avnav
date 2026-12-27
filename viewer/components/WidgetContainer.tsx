@@ -145,7 +145,9 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
             const av=getav(ev);
             const widget=av.item?.widget;
             if (! widget) return;
+            const index=av.item?.index
             showDialog(dialogContext, () => <EditWidgetDialogWithFunc
+                    index={index}
                     widgetItem={widget}
                     pageWithOptions={props.page}
                     panelname={props.panelName}

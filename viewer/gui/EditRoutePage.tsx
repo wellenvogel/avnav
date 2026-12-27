@@ -25,8 +25,6 @@ import mapholder, {LOCK_MODES} from '../map/mapholder';
 import {EventTypes, MapEvent} from '../map/maptypes';
 import WayPointDialog, {updateWaypoint} from '../components/WaypointDialog';
 import RouteEdit, {RouteStoreDataType, StateHelper} from '../nav/routeeditor';
-// @ts-ignore
-import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';
 import {createDialog, RawButtonDef} from '../components/EditPageDialog';
 import LayoutHandler, {LAYOUT_OPTIONS} from '../util/layouthandler';
 // @ts-ignore
@@ -739,7 +737,6 @@ const EditRoutePage = (props:PageProps) => {
         const av=getav(ev);
         const item=av.item||{};
         const panel=av.panelName;
-        const invertEditDirection=av.invertEditDirection;
         const currentEditor = getCurrentEditor();
         if (item.name === "EditRoute") {
             showRouteDialog();
@@ -756,15 +753,6 @@ const EditRoutePage = (props:PageProps) => {
                     startWaypointDialog(point, point.idx, dialogContext);
                 }
             }
-            return;
-        }
-        if (LayoutHandler.isEditing()) {
-            showDialog(dialogContext, () => <EditWidgetDialogWithFunc
-                widgetItem={item}
-                pageWithOptions={PAGENAME}
-                panelname={panel}
-                opt_options={{beginning: invertEditDirection, types: ["!map"]}}
-            />);
             return;
         }
         if (panel === 'bottomRight') {
