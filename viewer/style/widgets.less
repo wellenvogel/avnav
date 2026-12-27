@@ -1,7 +1,4 @@
-@import "flexbox.less";
 @import "defines.less";
-
-@x: rgba(255, 20, 7, 0.54);
 
 @horizontalWidgetHeight: var(--avnav-horizontal-widgets-height);
 @horizontalContainerHeight: calc( @horizontalWidgetHeight + 0.2em );
@@ -26,9 +23,10 @@
   .widgetContainer.bottomLeft { padding-right: 0; }
 }
 .widget{
-  &.horizontal{
-    min-width: max-content;
-  }
+  //always inside a wrapper
+  //so the size will be width: 100%, height: auto
+  max-width: 100%;
+  max-height: 100%;
   position: relative;
   z-index: 100;
   margin: 0;
@@ -37,19 +35,17 @@
   font-variant-numeric: tabular-nums;
   background: var(--avnav-back-color);
   color:var(--avnav-fore-color);
-  .flex-shrink(0);
-  .flex-grow(1);
-  .flex-basis(auto);
-  .flex-display();
-  .flex-direction(column);
-  .flex-justify-content(flex-start);
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   .widgetHead {
     margin: 0;
     padding: 0.1em 0.2em 0;
     display: flex;
     column-gap: 0.5em;
-    .flex-direction(row);
-    .flex-justify-content(space-between);
+    flex-direction: row;
+    justify-content: space-between;
     white-space: nowrap;
     .infoLeft{
       .widgetInfo();
@@ -79,24 +75,58 @@
   .label {
     .mdText2();
   }
-  .editing &{
-    .flex-grow(0);
-    min-width: 3em;
-  }
-  #gpspage.editing &{
-    .flex-grow(1);
-  }
   .unit{
     font-size: @infoFontSize;
     opacity: 0.7;
     margin-left: 0.2em;
   }
   .resize,.noresize{
-    .flex(1);
+    flex: 1;
     min-width: 0;
     min-height: 0;
-    .flex-display();
-    .flex-direction(column);
+    display: flex;
+    flex-direction: column;
+  }
+}
+//wrapper around widgets
+.widgetWrapper {
+  display:flex;
+  flex-direction: inherit;
+  min-width: 0;
+  min-height: 0;
+  .widgetContainer.horizontal>&{
+    flex: 1;
+    min-width: max-content;
+    &.expand{
+      min-width: 98%; //expand a widget in the bottom rows
+    }
+  }
+  .widgetContainer.vertical>&{
+    min-height: max-content;
+  }
+  .widgetContainer.gps>&{
+    .resize,.noresize{
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      max-height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+  }
+  .widgetContainer>&:empty{
+    display: none;
+  }
+  .editing .widgetContainer>&:empty{
+    display: flex;
+  }
+  .editing .widgetContainer>&:empty:after {
+    content: attr(data-name);
+    z-index: 100;
+    background-color: yellow;
+    display: block;
+    min-width: 2em;
+    min-height: 2em;
   }
 }
 
@@ -124,8 +154,6 @@
     border: 1px solid;
     border-color: var(--avnav-border-color);
     .widget {
-      flex-shrink: 1;
-      min-width: 0;
       .widgetHead {
         border-top: @normalBorder;
         background-color: var(--avnav-widget-head-color);
@@ -173,15 +201,9 @@
     flex-direction: column;
     justify-content: flex-end;
     align-items: stretch;
-
-    .widget {
-      min-width: 0;
-      flex-shrink: 0;
-      margin-left: 0;
-      margin-right: 2px;
+    .widgetWrapper{
       width: 100%;
     }
-
     .editing & {
       .widgetWrapper {
         flex-shrink: 1;
@@ -194,40 +216,6 @@
 .mapWidgetContainer.widgetContainer {
   width: 0;
   height: 0;
-}
-//separate weight container around widgets
-.widgetWrapper {
-  display:flex;
-  flex-direction: inherit;
-  min-width: 0;
-  min-height: 0;
-  .widgetContainer.horizontal>&{
-    flex: 1;
-    min-width: max-content;
-    &.expand{
-      min-width: 98%; //expand a widget in the bottom rows
-    }
-  }
-  .widgetContainer.vertical>&{
-    min-height: max-content;
-  }
-  &>.widget{
-   flex:1;
-  }
-  .widgetContainer>&:empty{
-    display: none;
-  }
-  .editing .widgetContainer>&:empty{
-    display: flex;
-  }
-  .editing .widgetContainer>&:empty:after {
-    content: attr(data-name);
-    z-index: 100;
-    background-color: yellow;
-    display: block;
-    min-width: 2em;
-    min-height: 2em;
-  }
 }
 
 //------------------ dedicated widgets -------------------------
@@ -250,7 +238,6 @@
 }
 
 .widget{
-  width: min-content; // allow dynamic scaling to size of content
   background-color: var(--avnav-widget-color);
   color: var(--avnav-widget-fore-color);
   .widgetData {
@@ -406,18 +393,18 @@
       min-width: fit-content;
       width: 100%;
       column-gap: 0.2em;
-      .widgetData{
+      &>*{
         text-align: left;
         margin: 0;
         flex: 1;
       }
     }
     .aisSmall {
-      .flex-display();
-      .flex-direction(column);
+      display: flex;
+      flex-direction: column;
       .upper {
-        .flex-display();
-        .flex-direction(row);
+        display: flex;
+        flex-direction: row;
         .aisParts {
           flex-grow: 1;
         }
@@ -618,7 +605,7 @@ canvas{
 }
 &.routePointsWidget {
   overflow: hidden;
-  .flex-shrink(1) !important;
+  flex-shrink: 1 !important;
 }
 &.alarmWidget{
 position: absolute;
@@ -658,8 +645,8 @@ width: auto;
   color: var(--avnav-attention-color);
 }
 & > .listContainer {
-  .flex-display();
-  .flex-direction(row);
+  display:flex;
+  flex-direction: row;
   height: 100%;
   width: 100%;
   &>.widgetWrapper {
@@ -667,8 +654,8 @@ width: auto;
   }
   .widget {
     height: 100%;
-    .flex-grow(1);
-    .flex-shrink(1);
+    flex-grow: 1;
+    flex-shrink: 1;
     margin: 0;
     min-width: 0;
     border-right: @normalBorder;
@@ -688,15 +675,15 @@ width: auto;
 }
 &.vertical {
   & > .listContainer {
-    .flex-direction(column);
+    flex-direction:  column;
   }
 
   .widget {
     height: unset;
     min-height: 0;
     width: 100%;
-    .flex-grow(1);
-    .flex-shrink(1);
+    flex-grow: 1;
+    flex-shrink: 1;
     border-right: unset;
   }
 }
@@ -711,9 +698,9 @@ canvas {
   width: 100%;
   height: 100%;
   position: relative;
-  .flex-display();
-  .flex-align-items(center);
-  .flex-justify-content(center);
+  display:flex;
+  align-items:  center;
+  justify-content: center;
 
 }
 .gaugeValue {
