@@ -333,7 +333,7 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
         </ResizeContextHolder>
         }
         <div className={'placeHolder widget'} onClick={dynamic.onClick}>
-            {wprops.name}
+            [{wprops.name}]
         </div>
         </div>
 }

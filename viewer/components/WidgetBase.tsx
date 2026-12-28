@@ -69,7 +69,7 @@ export const WidgetFrame=(props:WidgetFrameProps)=> {
     const frameRef=useRef(null);
     const sortableProps = useAvNavSortable(props.dragId)
     const classes = Helper.concatsp(
-        "widget ",
+        "widget realWidget",
         (props.isAverage)?"average":undefined,
         props.className,
         props.addClass,

@@ -114,8 +114,11 @@
       min-height: 0;
     }
   }
-  .widgetContainer>&:empty{
+  .widgetContainer>&:not(:has(.realWidget)){
     display: none;
+    .editing &{
+      display: flex;
+    }
   }
   &>.placeHolder {
     display: none;
