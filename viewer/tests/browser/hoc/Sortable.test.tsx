@@ -1,8 +1,7 @@
 import React from "react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
-import {fireEvent} from "@testing-library/react";
 import {cleanup, render} from "vitest-browser-react";
-import {page} from "vitest/browser";
+import {page, userEvent} from "vitest/browser";
 import {
     SortContext,
     SortModes,
@@ -14,27 +13,6 @@ const ITEM_SIZE = 40;
 const PADDING = 60;
 const FRAME_ID = "source";
 const OTHER_ID = "target";
-
-// Exercise the drag handlers without relying on browser pointer delivery or rounding.
-const dragAndDrop = (source: Element, target: Element, position?: {x: number, y: number}) => {
-    const dataTransfer = new DataTransfer();
-    const sourceRect = source.getBoundingClientRect();
-    const targetRect = target.getBoundingClientRect();
-    const clientX = position?.x ?? targetRect.left + targetRect.width / 2;
-    const clientY = position?.y ?? targetRect.top + targetRect.height / 2;
-    const dispatch = (element: Element, type: string, x: number, y: number) => {
-        fireEvent(element, new DragEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            dataTransfer,
-            clientX: x,
-            clientY: y
-        }));
-    };
-    dispatch(source, "dragstart", sourceRect.left + sourceRect.width / 2, sourceRect.top + sourceRect.height / 2);
-    dispatch(target, "dragover", clientX, clientY);
-    dispatch(target, "drop", clientX, clientY);
-};
 
 const SortItem = ({id, disabled = false}: {id: number, disabled?: boolean}) => {
     const sortable = useAvNavSortable(id, disabled);
@@ -96,30 +74,15 @@ describe("Sortable", () => {
                 const screen = await render(<SortFrame ids={[0, 1, 2]} frameId={FRAME_ID}
                     mode={mode} reverse={reverse} onDragEnd={onDragEnd}/>);
                 const frame = screen.getByTestId(FRAME_ID);
-
-                const dragTo = (from: number, endpoint: number, overlap: number) => {
-                    const item = frame.getByTestId(`item-${from}`);
-                    const target = frame.getByTestId(`item-${endpoint}`);
-                    const targetRect = target.element().getBoundingClientRect();
-                    const itemRect = item.element().getBoundingClientRect();
-                    const towardLow = (endpoint === 2) === reverse;
-                    const itemStart = horizontal ? targetRect.left : targetRect.top;
-                    const distance = ITEM_SIZE - Math.round(ITEM_SIZE * overlap) + (overlap === 0 ? 5 : 0);
-                    const desiredStart = itemStart + (towardLow ? -1 : 1) * distance;
-                    dragAndDrop(item.element(), frame.element(), {
-                        x: horizontal ? desiredStart + ITEM_SIZE / 2 : itemRect.left + ITEM_SIZE / 2,
-                        y: horizontal ? itemRect.top + ITEM_SIZE / 2 : desiredStart + ITEM_SIZE / 2
-                    });
-                };
-                return {onDragEnd, frame, dragTo};
+                return {onDragEnd, frame};
             };
 
             for (const move of [{from: 0, to: 2}, {from: 2, to: 0}]) {
                 test(`moves ${move.from} to ${move.to} in ${direction}`, async () => {
                     const {onDragEnd, frame} = await setup();
-                    dragAndDrop(
-                        frame.getByTestId(`item-${move.from}`).element(),
-                        frame.getByTestId(`item-${move.to}`).element()
+                    await userEvent.dragAndDrop(
+                        frame.getByTestId(`item-${move.from}`),
+                        frame.getByTestId(`item-${move.to}`)
                     );
                     expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(move.from, move.to, FRAME_ID, FRAME_ID);
                 });
@@ -128,31 +91,27 @@ describe("Sortable", () => {
             test(`does not report a drop on the same item in ${direction}`, async () => {
                 const {onDragEnd, frame} = await setup();
                 const item = frame.getByTestId("item-1");
-                dragAndDrop(item.element(), item.element());
+                await userEvent.dragAndDrop(item, item);
                 expect(onDragEnd).not.toHaveBeenCalled();
             });
 
-            for (const edge of [
-                {name: "beginning", from: 2, endpoint: 0, expected: 0},
-                {name: "end", from: 0, endpoint: 2, expected: 3}
+            // Source starts at its center; offsets are measured from the frame's top or left.
+            for (const drop of [
+                {name: "before beginning, no overlap", from: 2, normal: 35, reverse: 205, expected: 0},
+                {name: "before beginning, about 25% overlap", from: 2, normal: 50, reverse: 190, expected: 0},
+                {name: "after end, no overlap", from: 0, normal: 205, reverse: 35, expected: 3},
+                {name: "after end, about 25% overlap", from: 0, normal: 190, reverse: 50, expected: 3},
+                {name: "after end, below 50% overlap", from: 0, normal: 182, reverse: 58, expected: 3},
+                {name: "after end, above 50% overlap", from: 0, normal: 178, reverse: 62, expected: 2}
             ]) {
-                for (const overlap of [0, 0.25]) {
-                    test(`drops at the ${edge.name} with ${overlap * 100}% overlap in ${direction}`, async () => {
-                        const {onDragEnd, dragTo} = await setup();
-                        dragTo(edge.from, edge.endpoint, overlap);
-                        expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(edge.from, edge.expected, FRAME_ID, FRAME_ID);
+                test(`drops ${drop.name} in ${direction}`, async () => {
+                    const {onDragEnd, frame} = await setup();
+                    const offset = reverse ? drop.reverse : drop.normal;
+                    await userEvent.dragAndDrop(frame.getByTestId(`item-${drop.from}`), frame, {
+                        sourcePosition: {x: 20, y: 20},
+                        targetPosition: horizontal ? {x: offset, y: 20} : {x: 20, y: offset}
                     });
-                }
-            }
-
-            // Two CSS pixels either side of 50% remain distinguishable at browser zoom levels.
-            for (const overlap of [0.45, 0.5, 0.55]) {
-                test(`drops at the end with ${(overlap * 100).toFixed(1)}% overlap in ${direction}`, async () => {
-                    const {onDragEnd, dragTo} = await setup();
-                    dragTo(0, 2, overlap);
-                    expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
-                        0, overlap < 0.5 ? 3 : 2, FRAME_ID, FRAME_ID
-                    );
+                    expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(drop.from, drop.expected, FRAME_ID, FRAME_ID);
                 });
             }
         }
@@ -175,17 +134,20 @@ describe("Sortable", () => {
             const destination = target.ids.length
                 ? screen.getByTestId(OTHER_ID).getByTestId("item-1")
                 : screen.getByTestId(OTHER_ID);
-            dragAndDrop(source.element(), destination.element());
+            await userEvent.dragAndDrop(source, destination);
             expect(sourceCallback).not.toHaveBeenCalled();
             if (target.expected === undefined) expect(targetCallback).not.toHaveBeenCalled();
             else expect(targetCallback).toHaveBeenCalledExactlyOnceWith(1, target.expected, FRAME_ID, OTHER_ID);
         });
     }
 
-    test("marks a disabled item as not draggable", async () => {
+    test("does not start dragging a disabled item", async () => {
+        const onDragEnd = vi.fn();
         const screen = await render(<SortFrame ids={[0, 1]} frameId={FRAME_ID}
-            mode={SortModes.horizontal} disabledId={0} onDragEnd={vi.fn()}/>);
+            mode={SortModes.horizontal} disabledId={0} onDragEnd={onDragEnd}/>);
         const item = screen.getByTestId("item-0");
         await expect.element(item).toHaveAttribute("draggable", "false");
+        await userEvent.dragAndDrop(item, screen.getByTestId("item-1"));
+        expect(onDragEnd).not.toHaveBeenCalled();
     });
 });
