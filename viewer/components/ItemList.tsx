@@ -11,8 +11,8 @@
  */
 
 import React, {useEffect, useRef} from 'react';
-import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame} from "../hoc/Sortable";
-import Helper, {getav} from "../util/helper";
+import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame, useFindDragElement} from "../hoc/Sortable";
+import Helper, {getav, setav} from "../util/helper";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
 
 export type EntryBase=object
@@ -63,6 +63,7 @@ interface ContentProps<TData extends EntryBase=EntryBase>{
 const SELECTED_CLASS='focusSelect';
 const Content=<TData extends EntryBase=EntryBase>(props:ContentProps<TData>)=>{
     const sortFrameProps=useAvNavSortFrame();
+    const findClickPos=useFindDragElement()
     return (
         <div {...sortFrameProps}
             className={props.className}
@@ -71,6 +72,9 @@ const Content=<TData extends EntryBase=EntryBase>(props:ContentProps<TData>)=>{
              onClick={(ev)=>{
                  if (props.onClick){
                      ev.stopPropagation();
+                     const idx=findClickPos(ev)
+                     console.log("click idx",idx)
+                     setav(ev,{clickIndex:idx})
                      props.onClick(ev);
                  }
              }}

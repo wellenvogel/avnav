@@ -398,3 +398,12 @@ export const getColor = (element: HTMLElement,
     if (newAlpha == 1) return cv.toHexString();
     return cv.toRgbString();
 }
+
+export function isPointerEvent<T = Element>(
+    e: React.SyntheticEvent<T>
+): e is React.PointerEvent<T> {
+    return (
+        (typeof PointerEvent !== 'undefined' && e.nativeEvent instanceof PointerEvent) ||
+        'pointerId' in e
+    );
+}

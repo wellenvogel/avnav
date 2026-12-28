@@ -37,6 +37,7 @@ import {EditWidgetDialogWithFunc} from './EditWidgetDialog.jsx';
 import LayoutHandler from "../util/layouthandler.ts";
 
 
+
 interface WidgetListItem extends DynamicWidgetProps {
     key?:string,
     widget:InternalWidgetDefinition,
@@ -125,13 +126,15 @@ export const WidgetContainer=(props:WidgetContainerProps)=>{
         itemCreator={creator}
         itemList={displayList}
         fontSize={props.fontSize}
-        onClick={() => {
+        onClick={(ev) => {
             if (!isEditing) return;
+            const clickIndex=getav(ev)?.clickIndex;
+            const beginning=clickIndex === 0
             showDialog(dialogContext, () => <EditWidgetDialogWithFunc
                 pageWithOptions={props.page}
                 panelname={props.panelName}
                 widgetItem={undefined}
-                opt_options={{beginning: false, weight: props.useWeight, types: ["!map"]}}
+                opt_options={{beginning: beginning, weight: props.useWeight, types: ["!map"]}}
             />);
         }}
         onItemClick={(ev:ButtonEvent) => {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, {SyntheticEvent} from "react";
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import {cleanup, render} from "vitest-browser-react";
 import {page, userEvent} from "vitest/browser";
@@ -6,8 +6,9 @@ import {
     SortContext,
     SortModes,
     useAvNavSortable,
-    useAvNavSortFrame
+    useAvNavSortFrame, useFindDragElement
 } from "@/hoc/Sortable";
+import {getav, setav} from "@/util/helper.ts";
 
 const ITEM_SIZE = 40;
 const PADDING = 60;
@@ -23,19 +24,27 @@ const SortItem = ({id, disabled = false}: {id: number, disabled?: boolean}) => {
     }}>{id}</div>;
 };
 
-const SortFrame = ({ids, frameId, mode, reverse = false, allowOther = false, onDragEnd, disabledId}:
+const SortFrame = ({ids, frameId, mode, reverse = false, allowOther = false, onDragEnd, disabledId,onClick}:
     {ids: number[], frameId: string, mode: SortModes, reverse?: boolean, allowOther?: boolean,
-        onDragEnd: (oldIndex: number, newIndex: number, frameId: string | number, targetFrameId: string | number) => void,
-        disabledId?: number}) => {
+        onDragEnd?: (oldIndex: number, newIndex: number, frameId: string | number, targetFrameId: string | number) => void,
+        disabledId?: number,onClick?:(ev:SyntheticEvent)=>void}) => {
     return <SortContext id={frameId} mode={mode} reverse={reverse} allowOther={allowOther} onDragEnd={onDragEnd}>
-        <FrameContent ids={ids} frameId={frameId} mode={mode} reverse={reverse} disabledId={disabledId}/>
+        <FrameContent ids={ids} frameId={frameId} mode={mode} reverse={reverse} disabledId={disabledId} onClick={onClick}/>
     </SortContext>;
 };
 
-const FrameContent = ({ids, frameId, mode, reverse, disabledId}:
-    {ids: number[], frameId: string, mode: SortModes, reverse: boolean, disabledId?: number}) => {
+const FrameContent = ({ids, frameId, mode, reverse, disabledId,onClick}:
+    {ids: number[], frameId: string, mode: SortModes, reverse: boolean, disabledId?: number,onClick?:(ev:SyntheticEvent)=>void}) => {
     const frame = useAvNavSortFrame();
     const horizontal = mode === SortModes.horizontal;
+    const findPosition=useFindDragElement()
+    const click=(ev:SyntheticEvent) => {
+        if (onClick){
+            const clickIndex=findPosition(ev);
+            setav(ev,{clickIndex:clickIndex})
+            onClick(ev)
+        }
+    }
     return <div {...frame} data-testid={frameId} style={{
         display: "flex",
         flexDirection: horizontal ? (reverse ? "row-reverse" : "row") : (reverse ? "column-reverse" : "column"),
@@ -44,7 +53,7 @@ const FrameContent = ({ids, frameId, mode, reverse, disabledId}:
         boxSizing: "border-box",
         padding: horizontal ? `0 ${PADDING}px` : `${PADDING}px 0`,
         flex: "none"
-    }}>
+    }} onClick={click}>
         {ids.map(id => <SortItem key={id} id={id} disabled={id === disabledId}/>)}
     </div>;
 };
@@ -113,6 +122,30 @@ describe("Sortable", () => {
                     });
                     expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(drop.from, drop.expected, FRAME_ID, FRAME_ID);
                 });
+            }
+
+            for (const find of [
+                {name:'before beginning',normal:35,reverse: 205, expected: 0},
+                {name:'after end',normal:205,reverse: 35, expected: 3},
+            ]){
+                test(`find target on container click ${find.name}`,async ()=>{
+                    const setup = async () => {
+                        const onClick = vi.fn();
+                        const screen = await render(<SortFrame ids={[0, 1, 2]} frameId={FRAME_ID}
+                                                               mode={mode} reverse={reverse} onClick={onClick}/>);
+                        const frame = screen.getByTestId(FRAME_ID);
+                        return {onClick, frame};
+                    };
+                    const {onClick, frame} = await setup();
+                    const offset = reverse ? find.reverse : find.normal;
+                    await userEvent.click(frame,{
+                        position: horizontal? {x:offset, y:20}:{x:20,y:offset}
+                    })
+                    expect(onClick).toHaveBeenCalledOnce()
+                    const idx=getav(onClick.mock.calls[0][0])?.clickIndex
+                    expect(idx).not.toBeNullable()
+                    expect(idx)
+                })
             }
         }
     }

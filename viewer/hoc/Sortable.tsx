@@ -20,8 +20,9 @@
 #  DEALINGS IN THE SOFTWARE.
 */
 
-import React, {createContext, DragEvent, useContext} from 'react';
+import React, {createContext, DragEvent, SyntheticEvent,useContext} from 'react';
 import {SortableProps} from "../util/types";
+import {isPointerEvent} from "../util/UiHelper.ts";
 
 export enum SortModes{
     horizontal=0,
@@ -135,18 +136,27 @@ class SortHandler{
         }
         return bestMatching[0].id;
     }
+    findDragElement(ev:SyntheticEvent){
+        if (! isPointerEvent(ev)) return undefined;
+        const x = ev.clientX
+        const y = ev.clientY
+        return this.findPosition({top:y,height:1,left:x,width:1})
+    }
 }
 interface SortContextImplProps extends SortContextProps{
     handler:any,
-    uniqId:number|string
+    uniqId:number|string,
+    findDragElement:(ev:SyntheticEvent)=>number
 }
-const DefaultSortContext:SortContextImplProps={
-    id:undefined,
-        onDragEnd:undefined as OnDragEnd,
-        handler:undefined,
-        allowOther: false,
-        uniqId: undefined,
-        mode:SortModes.vertical
+
+const DefaultSortContext: SortContextImplProps = {
+    id: undefined,
+    onDragEnd: undefined as OnDragEnd,
+    handler: undefined,
+    allowOther: false,
+    uniqId: undefined,
+    mode: SortModes.vertical,
+    findDragElement: () => undefined
 }
 const SortContextImpl=createContext(DefaultSortContext);
 
@@ -184,6 +194,10 @@ export const useAvNavSortable=(id:DragId,opt_nodrag?:boolean)=>{
         rt.draggable=true;
     }
     return rt;
+}
+export const useFindDragElement=()=>{
+    const context=useContext(SortContextImpl);
+    return (ev:SyntheticEvent)=> context.findDragElement(ev)
 }
 const isSet=(val:any)=>val !== null && val !== undefined;
 export const useAvNavSortFrame=()=>{
@@ -236,13 +250,15 @@ export interface SortContextProps{
     reverse?: boolean
 }
 export const SortContext=({onDragEnd,id,mode,children,allowOther,reverse}:SortContextProps)=>{
+    const handler=new SortHandler(mode,reverse)
     return <SortContextImpl.Provider value={{
         onDragEnd: onDragEnd,
         id:id,
-        handler: new SortHandler(mode,reverse),
+        handler: handler,
         allowOther: allowOther,
         uniqId: uniqId(),
-        mode:mode
+        mode:mode,
+        findDragElement:(ev:SyntheticEvent)=>handler.findDragElement(ev)
     }}>
         {children}
     </SortContextImpl.Provider>
