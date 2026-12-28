@@ -10,6 +10,7 @@ import {ErrorBoundary} from "./ErrorBoundary";
 import {UserHtml} from "./UserHtml";
 import {WidgetContext} from "../api/api.interface";
 import {useResize} from "../hoc/Resizable.tsx";
+import {Widget} from "../util/types.ts";
 
 interface ExternalStore<T>{
     getSnapshot: () => T | null;
@@ -53,7 +54,7 @@ const getProps=(props:ExternalWidgetProps)=>{
     if (props.translateFunction) return {...props,...props.translateFunction({...props})};
     return props;
 };
-export const ExternalWidget =(props:ExternalWidgetProps)=>{
+export const ExternalWidget:Widget =(props:ExternalWidgetProps)=>{
     const [,setUpdateCount]=useState(1);
     const {triggerResize}=useResize()
     const [userData]=useState(()=>
@@ -134,6 +135,8 @@ export default ExternalWidget;
    this wrapper will be in the widget list for any external widget
    As this is each a new component it will be distinct for any external widget
  */
-export const createExternalWidgetWrapper=()=>{
-    return (props:ExternalWidgetProps) => <ExternalWidget {...props}/>
+export const createExternalWidgetWrapper=():Widget=>{
+    const rt:Widget=(props:ExternalWidgetProps) => <ExternalWidget {...props}/>
+    rt.editableParameters=ExternalWidget.editableParameters
+    return rt
 }

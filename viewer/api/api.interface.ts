@@ -251,7 +251,8 @@ export type PConditionValue=WidgetParameterValue|PConditionCheckFunction
 export interface PCondition extends Record<string,PConditionValue> {
 }
 export type PCheckFunction=(ownValue:WidgetParameterValue,allValues:WidgetParameterValues)=>boolean;
-export interface WidgetParameter{
+export type WidgetParameter=WidgetParameterDef|boolean;
+export interface WidgetParameterDef{
     type: WidgetParameterType;
     displayName?:string;                        //the label to be shown, defaults to the name
     default?:WidgetParameterValue;
@@ -265,7 +266,7 @@ export interface WidgetParameter{
     readOnly?:boolean;                          //default false
     checker?:PCheckFunction;                    //optional check function
 }
-export interface ParametersWithName extends WidgetParameter{
+export interface ParametersWithName extends WidgetParameterDef{
     name:string;
 }
 

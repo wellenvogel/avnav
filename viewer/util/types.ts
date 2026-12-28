@@ -23,6 +23,7 @@
 
 import PropTypes from "prop-types";
 import {SyntheticEvent} from "react";
+import {StoreKeys, WidgetParameter} from "../api/api.interface.ts";
 
 
 export type WidgetMode='horizontal'|'gps'|'vertical'
@@ -51,6 +52,15 @@ export interface IWidgetProps extends SortableProps {
 
 export type InternalWidgetDefinition = IWidgetProps & Record<(string|symbol), any>;
 
+export type WidgetFunction=(props:InternalWidgetDefinition)=>React.JSX.Element;
+export type Widget=WidgetFunction &{
+    editableParameters?: Record<string, WidgetParameter>
+    propTypes?:Record<string, any>
+    predefined?:{
+        editableParameters?: Record<string, WidgetParameter>
+        storeKeys?:StoreKeys
+    }
+}
 export const WidgetProps: Record<keyof IWidgetProps, any> = {
     dragId: PropTypes.any,
     name: PropTypes.any,

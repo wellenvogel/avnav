@@ -7,7 +7,7 @@ import PropTypes from 'prop-types';
 import Value from './Value';
 import {WidgetFrame, WidgetFrameProps} from "./WidgetBase";
 import {useStringsChanged} from "../hoc/Resizable";
-import {WidgetProps} from "../util/types";
+import {Widget, WidgetProps} from "../util/types";
 
 const finalDefault='---';
 export interface DirectWidgetProps extends WidgetFrameProps, Record<string, unknown> {
@@ -19,7 +19,7 @@ export interface DirectWidgetProps extends WidgetFrameProps, Record<string, unkn
     translateFunction?: (props:DirectWidgetProps)=>Partial<DirectWidgetProps>;
 }
 
-const DirectWidget=(wprops:DirectWidgetProps)=>{
+const DirectWidget:Widget=(wprops:DirectWidgetProps)=>{
     let props;
     try {
         props = wprops.translateFunction ? {...wprops, ...wprops.translateFunction({...wprops})} : wprops;

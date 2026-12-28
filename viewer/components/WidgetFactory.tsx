@@ -28,7 +28,7 @@ import {shallowEqual, shallowEqualArrays} from "shallow-equal";
 import Helper from "../util/helper";
 import {SortablePropsFlags, useAvNavSortable} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
-import {DynamicWidgetProps, RenderWidget} from "../util/types.ts";
+import {DynamicWidgetProps, InternalWidgetDefinition, RenderWidget, Widget} from "../util/types.ts";
 import {ResizeContextHolder} from "../hoc/Resizable.tsx";
 
 interface WidgetDescription extends WidgetDefinition,Record<string,any> {
@@ -412,7 +412,7 @@ class WidgetFactory{
         const widgetData=this.findWidget(widget);
         if (! widgetData) return[];
         const rt:EditableParameterUI[]=[];
-        const wClass=widgetData.wclass;
+        const wClass:Widget=widgetData.wclass;
         const predefined=wClass.predefined||{};
         const classParameters={ ...wClass.editableParameters,...predefined.editableParameters};
         const configParameters=widgetData.editableParameters||{};
@@ -467,7 +467,7 @@ class WidgetFactory{
                 continue;
             }
             const overrides:Properties={name:pname};
-            const defaultv = widgetData[pname]||wClass[pname];
+            const defaultv = widgetData[pname];
             if (defaultv !== undefined) {
                 //default values from the widget class or from the widget list will win against
                 //defaults from the parameter defines
@@ -669,14 +669,24 @@ class WidgetFactory{
         }
         return false;
     }
-    getWidgetFromTypeName(typeName:string){
+    getWidgetFromTypeName(typeName:string):Widget{
+        let Rt:Widget=undefined
         switch(typeName){
             case 'radialGauge':
-                return (props:any)=> <GaugeRadial {...props}/>
+                Rt=GaugeRadial
+                break;
             case 'linearGauge':
-                return (props:any)=><GaugeLinear {...props}/>
+                Rt=GaugeLinear
+                break
             case 'map':
-                return (props:any)=><MapWidget {...props}/>;
+                Rt=MapWidget
+                break
+        }
+        if (Rt){
+            const widget=(props:InternalWidgetDefinition)=><Rt {...props}/>
+            if ('editableParameters' in Rt) widget.editableParameters=Rt.editableParameters;
+            if ('predefined' in Rt) widget.predefined=Rt.predefined;
+            return widget;
         }
     }
     registerWidget(description:WidgetDescription,opt_editableParameters?:Record<string,boolean|Properties>){
