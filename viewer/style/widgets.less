@@ -654,17 +654,13 @@ width: auto;
   width: 100%;
   &>.widgetWrapper {
     flex: 1 1 0;
-  }
-  .widget {
     height: 100%;
-    flex-grow: 1;
-    flex-shrink: 1;
     margin: 0;
     min-width: 0;
     border-right: @normalBorder;
   }
 
-  .widget:last-of-type {
+  .widgetWrapper:last-of-type {
     border-right: unset;
   }
 
