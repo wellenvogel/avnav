@@ -32,6 +32,8 @@ import Helper from "../util/helper";
 import {IWidgetProps} from "../util/types";
 import {WidgetParameter} from "../api/api.interface";
 import {KeyComponents} from "../util/keyhandler";
+import {useStoreState} from "../hoc/Dynamic.tsx";
+import keys from "../util/keys.ts";
 
 export interface WidgetHeadProps{
     unit?: string,
@@ -63,9 +65,11 @@ export interface WidgetFrameProps extends IWidgetProps,WidgetHeadProps{
     addClass?: string
     isAverage?:boolean,
     children?:React.ReactNode,
+    hidden?: boolean,
 }
 export const WidgetFrame=(props:WidgetFrameProps)=> {
     useKeyEventHandler(props, KeyComponents.WIDGET);
+    const [editing]=useStoreState(keys.gui.global.layoutEditing)
     const frameRef=useRef(null);
     const sortableProps = useAvNavSortable(props.dragId)
     const classes = Helper.concatsp(
@@ -75,17 +79,21 @@ export const WidgetFrame=(props:WidgetFrameProps)=> {
         props.addClass,
         (props.mode === 'horizontal')?"horizontal":undefined);
     const resize=!(props.resize === false) && props.mode === 'gps';
+    const hidden=!!props.hidden;
+    if (hidden && ! editing) return null;
+    const hiddenText=hidden?props.name||props.className:''
     return <div className={classes}
                 onClick={props.onClick} {...sortableProps}
                 ref={frameRef}
                 style={props.style}>
-        <WidgetHead {...props}/>
-        {resize &&
+        {editing && <div className={'editOverlay'} onClick={props.onClick}>{hiddenText}</div>}
+        {! hidden && <WidgetHead {...props}/>}
+        {! hidden && resize &&
             <ResizeFrame>
                 {props.children}
             </ResizeFrame>
         }
-        {!resize &&
+        {! hidden && !resize &&
             <div className="noresize">
                 {props.children}
             </div>

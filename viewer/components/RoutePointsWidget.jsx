@@ -16,11 +16,6 @@ import {WidgetProps} from "../util/types";
 
 const editor=new RouteEdit(RouteEdit.MODES.EDIT);
 
-const RoutePoint=(showLL)=>{
-    return (props)=>{
-        return <WaypointItem {...props} showLatLon={showLL}/>
-    }
-}
 const RoutePointsWidget = (props) => {
     let listRef = useRef();
     const scrollSelected = () => {
@@ -39,14 +34,15 @@ const RoutePointsWidget = (props) => {
     if ((!route || !route.points || route.points.length < 1) && !props.isEditing) return null;
     let classes = "routePointsWidget";
     if (isActive) classes += " activeRoute ";
-    if (props.mode === 'horizontal' && !props.isEditing) return null; //we do not display...
+    let hidden=false;
+    if (props.mode === 'horizontal' && !props.isEditing) hidden=true; //we do not display...
     return (
-        <WidgetFrame {...props} addClass={classes} caption={undefined} unit={undefined}>
+        <WidgetFrame {...props} addClass={classes} caption={undefined} unit={undefined} hidden={hidden}>
             <ItemList
-                itemList={route ? route.getRoutePoints(index, props.useRhumbLine) : []}
-                itemCreator={() => {
-                    return RoutePoint(props.showLatLon)
-                }}
+                itemList={route ? route.getRoutePoints(index, props.useRhumbLine).map((item)=>{
+                    return {...item,showLatLon:props.showLatLon};
+                }) : []}
+                itemClass={WaypointItem}
                 scrollable={true}
                 onItemClick={(ev) => {
                     if (props.onClick) {

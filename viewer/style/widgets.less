@@ -39,6 +39,16 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  .editOverlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    min-width: 3em;
+    min-height: 3em;
+  }
   .widgetHead {
     margin: 0;
     padding: 0.1em 0.2em 0;
@@ -646,7 +656,10 @@ width: auto;
   left: calc(50% - 1.7em);
   z-index: 101;
   color: var(--avnav-attention-color);
-}
+  }
+  &.empty{
+    border-top: 1px solid;
+  }
 & > .listContainer {
   display:flex;
   flex-direction: row;
@@ -666,10 +679,6 @@ width: auto;
 
   padding: 0;
   margin: 0;
-  .Empty:after {
-    height: 4em;
-    content: "Combined";
-  }
 
 }
 &.vertical {

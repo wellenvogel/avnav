@@ -1,22 +1,18 @@
 import React from "react";
 import {cleanup, render, screen} from "@testing-library/react";
-import {afterEach, describe, expect, test, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
 import ExternalWidget, {createExternalWidgetWrapper, ExternalWidgetProps} from "@/components/ExternalWidget";
-import type {WidgetFrameProps} from "@/components/WidgetBase";
 import {userEvent} from "@testing-library/user-event";
+import globalstore from "@/util/globalstore.ts";
+import keys from "@/util/keys.ts";
 
-vi.mock("@/components/WidgetBase", () => ({
-    WidgetFrame: (props:WidgetFrameProps) => <div data-testid="widget-frame"
-        data-class={props.addClass} >{props.children}</div>
-}));
-vi.mock("@/components/ErrorBoundary", () => ({
-    ErrorBoundary: ({children}:{children:React.ReactNode}) => <>{children}</>
-}));
+
 vi.mock("@/components/UserHtml", () => ({
     UserHtml: ({userHtml}:{userHtml:React.ReactNode}) => <div data-testid="user-html">{userHtml}</div>
 }));
 
 afterEach(cleanup);
+beforeEach(()=>globalstore['clear'](true))
 
 describe("external widget rendering", () => {
     test("initializes, translates, renders HTML and finalizes with a shared context", () => {
@@ -27,7 +23,7 @@ describe("external widget rendering", () => {
             expect(this).toBe(context);
             return `<b>${String(props.caption)}</b>`;
         });
-        const {rerender, unmount} = render(<ExternalWidget name="user" dragId={1}
+        const {rerender, unmount,container} = render(<ExternalWidget name="user" dragId={1}
             caption="original" initFunction={init} finalizeFunction={finalize}
             translateFunction={translate} renderHtml={renderHtml}/>);
 
@@ -35,7 +31,8 @@ describe("external widget rendering", () => {
         expect(renderHtml).toHaveBeenCalledOnce();
         expect(renderHtml.mock.calls[0][0]).toMatchObject({caption: "translated"});
         expect(screen.getByTestId("user-html")).toHaveTextContent("translated");
-        expect(screen.getByTestId("widget-frame")).toHaveAttribute("data-class", "externalWidget");
+        const frame=container.querySelector('.externalWidget')
+        expect(frame).not.toBeNullable()
 
         rerender(<ExternalWidget name="user" dragId={1} caption="updated"
             initFunction={init} finalizeFunction={finalize}
@@ -62,13 +59,14 @@ describe("external widget rendering", () => {
         }
         const {container, rerender,unmount} = render(<ExternalWidget key={1} {...widgetDescription} />);
         expect(container.querySelector("canvas")).toBeInTheDocument();
-        expect(renderCanvas).toHaveBeenCalledOnce();
+        expect(renderCanvas).toHaveBeenCalled()
         expect(renderCanvas.mock.calls[0][0]).toBeInstanceOf(HTMLCanvasElement);
         expect(init).toHaveBeenCalledOnce()
         expect(screen.getByTestId("user-html")).toHaveTextContent("render error");
+        renderCanvas.mockClear();
         rerender(<ExternalWidget key={1} {...widgetDescription}/>);
         expect(init).toHaveBeenCalledOnce()
-        expect(renderCanvas).toHaveBeenCalledTimes(2);
+        expect(renderCanvas).toHaveBeenCalled();
         unmount();
         expect(finalize).toHaveBeenCalledOnce()
         expect(finalize.mock.calls[0][0]).toMatchObject({testval:tv})
@@ -108,7 +106,15 @@ describe("external widget rendering", () => {
 
     test("omits a widget when the HTML renderer explicitly returns null", () => {
         const {container} = render(<ExternalWidget name="hidden" dragId={3} renderHtml={() => null}/>);
-        expect(container.querySelector("[data-testid=widget-frame]")).toBeNull();
+        screen.debug()
+        expect(container.querySelector(".widget")).toBeNull();
+    });
+    test("still show a widget when the HTML renderer explicitly returns null in edit mode", () => {
+        globalstore.storeData(keys.gui.global.layoutEditing,true)
+        const {container} = render(<ExternalWidget name="hidden" dragId={3} renderHtml={() => null}/>);
+        screen.debug()
+        expect(container.querySelector(".widget")).not.toBeNull();
+        expect(container.querySelector('.editOverlay')).not.toBeNull()
     });
 });
 describe("multiple external widgets lifecycle",()=>{

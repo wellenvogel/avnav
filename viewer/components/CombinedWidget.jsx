@@ -32,7 +32,7 @@ import {DialogButtons} from "./OverlayDialog";
 import EditWidgetDialog from "./EditWidgetDialog";
 import keys from "../util/keys";
 import {EditableParameter} from "../util/EditableParameter";
-import Helper, {avitem} from "../util/helper";
+import Helper, {avitem, concatsp} from "../util/helper";
 import {useDialogContext} from "./DialogContext";
 import Layouthandler from "../util/layouthandler";
 import {WidgetProps} from "../util/types";
@@ -46,11 +46,28 @@ const ChildWidget=(props)=>{
         <div className="input" onClick={props.onClick}>{props.name}</div>
     </div>
 }
+const KP='CW'
+const keyNum=(child)=>{
+    if (child?.key == null) return;
+    const kv=(child.key+"").replace(new RegExp(`^${KP}`),'')
+    return parseInt(kv);
+}
+const nextKey=(children)=>{
+    let max=0
+    children.forEach((child)=>{
+        const cv=keyNum(child);
+        if (cv != null && ! isNaN(cv) && cv > max){max=cv}
+    })
+    max++;
+    return KP+max
+}
 
 const updateChildren=(children,index,data)=>{
     if (index === undefined) return;
     let next=[...children];
     if (data !== undefined) {
+        const cur=keyNum(data);
+        if (cur == null) data.key=nextKey(next)
         next[index] = data;
     }
     else{
@@ -158,18 +175,10 @@ export const CombinedWidget=(props)=>{
     }
     let cidx = 0;
     if (childProperties) delete childProperties.style;
-    className = (className || '') + " widget";
-    if (props.name !== DEFAULT_NAME) className+=" "+DEFAULT_NAME;
-    if (vertical) className+=" vertical";
+    className = concatsp(className,'widget',
+        (props.name !== DEFAULT_NAME)?DEFAULT_NAME:undefined,vertical?"vertical":undefined,children?.length?undefined:'empty');
     let weightSum=0;
-    if (! children || !  Array.isArray(children) || ! children.length) {
-        if (editing) {
-            children = [{
-                name:'Empty'
-            }]
-        }
-    }
-    (children||[]).forEach((child)=>{
+    children?.forEach((child)=>{
         weightSum+=getWeight(child);
     });
     const dragFrame=Layouthandler.subPanelName(sortContext.id,dragId);
@@ -184,7 +193,9 @@ export const CombinedWidget=(props)=>{
             onSortEnd={(oldIndex,newIndex,oldFrame,targetFrame)=>{
                 sortContext.onDragEnd(oldIndex,newIndex,oldFrame,targetFrame);
             }}
-            itemList={children||[]}
+            itemList={(children||[]).map((child)=>{
+                return {...child,mode:mode,editing:editing};
+            })}
             itemCreator={(item)=>{
                 let weight=getWeight(item);
                 let percent=(weightSum !== 0)?100*weight/weightSum:undefined;
@@ -193,12 +204,8 @@ export const CombinedWidget=(props)=>{
                     if (vertical) style.height=percent+"%";
                     else style.width=percent+"%";
                 }
-                let Item = theFactory.createWidget(item, {...childProperties,style:style});
-                cidx++;
-                return (iprops)=>{
-                    return  <Item key={cidx} {...iprops} mode={mode} editing={editing} />
+                return  theFactory.createWidget(item, {...childProperties,style:style});
             }}
-            }
             onItemClick={itemClick}
 
         />

@@ -80,10 +80,11 @@ const ActiveRouteWidget =(props:ActiveRouteWidgetProps)=>{
         };
         const isServer=routeobjects.isServerName(props.routeName);
         useStringsChanged(display);
-        if (!props.routeName && ! props.isEditing) return null;
+        let hidden=false;
+        if (!props.routeName && ! props.isEditing) hidden=true;
         const small = (props.mode === "horizontal");
         return (
-            <WidgetFrame {...props} addClass={classes} caption="RTE" unit={isServer?'server':'local'}  disconnect={!isServer}>
+            <WidgetFrame hidden={hidden} {...props} addClass={classes} caption="RTE" unit={isServer?'server':'local'}  disconnect={!isServer}>
                 <div className={Helper.concatsp("widgetData",small?"small":undefined)}>
                     <div className="routeName">{display.name}</div>
                     {small && <SecondRow eta={display.eta} sog={props.sog} approach={approaching && ! props.legacy} remain={display.remain} small={small} />}

@@ -138,8 +138,9 @@ const AlarmWidget = (props:AlarmWidgetProps) => {
             }
         }
     }
+    let hidden=false;
     if (! alarmText){
-        if (! props.isEditing || ! props.mode) return null;
+        if (! props.isEditing || ! props.mode) hidden=true
     }
     let status:StatusIconType='grey';
     if (list && list.length > 0) {
@@ -147,6 +148,7 @@ const AlarmWidget = (props:AlarmWidgetProps) => {
     }
     return (
         <WidgetFrame
+            hidden={hidden}
             {...props}
             addClass="alarmWidget"
             caption="Alarm"

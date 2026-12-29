@@ -157,30 +157,30 @@ const AisTargetWidget = (props:AisTargetWidgetProps) => {
         display.iconColor = color;
     }
     useStringsChanged(display);
+    let hidden=true;
     if (target.mmsi !== undefined || props.mode === "gps" || props.isEditing) {
-        const style = {...props.style};
-        if (props.legacy){
-            style.backgroundColor=color;
-        }
-        return (
-            <WidgetFrame {...props}
-                         addClass="aisTargetWidget"
-                         style={style}
-                         onClick={click}
-                         unit={`${props.numtargets} ${props.source}`}
-                         caption='AIS'>
-                {! small && <AisFullDisplay
-                    dashboard={props.mode==='gps'}
-                    {...display}
-                />}
-                { small && <AisSmallDisplay
-                    {...display}
-                />}
-            </WidgetFrame>
-        );
-    } else {
-        return null;
+        hidden = false;
     }
+    const style = {...props.style};
+    if (props.legacy) {
+        style.backgroundColor = color;
+    }
+    return (
+        <WidgetFrame hidden={hidden}{...props}
+                     addClass="aisTargetWidget"
+                     style={style}
+                     onClick={click}
+                     unit={`${props.numtargets} ${props.source}`}
+                     caption='AIS'>
+            {!small && <AisFullDisplay
+                dashboard={props.mode === 'gps'}
+                {...display}
+            />}
+            {small && <AisSmallDisplay
+                {...display}
+            />}
+        </WidgetFrame>
+    );
 
 }
 

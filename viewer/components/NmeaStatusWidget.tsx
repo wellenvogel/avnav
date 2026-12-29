@@ -52,15 +52,15 @@ interface NmeaStatus{
 export const NmeaStatusWidget:IWidgetBase = (props:NmeaStatusWidgetProps) => {
     const [status,setStatus]=useState<NmeaStatus>({});
     const [connectionLost] = useStoreState(keys.nav.gps.connectionLost);
-    const timer=useTimer((seq:number)=>{
+    useTimer((seq:number,handler)=>{
         Requests.getJson({
             type:'decoder',
             command:'nmeaStatusV2'
         }).then((json)=>{
             setStatus(json?.data);
-            timer.startTimer(seq)
+            handler.startTimer(seq)
         },
-            ()=>timer.startTimer(seq));
+            ()=>handler.startTimer(seq));
     },1000,true,true);
     const display:Record<string,any>= {
         nmeaColor: connectionLost ? "yellow" : status?.nmea?.status||'grey',

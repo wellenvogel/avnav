@@ -96,31 +96,36 @@ export const ExternalWidget:Widget =(props:ExternalWidgetProps)=>{
             props.renderCanvas.apply(resource,[canvasRef.current,getProps(props),resource]);
         }
     })
-    if (resource == null) return null;
-    const convertedProps=getProps(props);
-    let innerHtml:string|null=null;
-    if (props.renderHtml){
-        try {
-            innerHtml = props.renderHtml.apply(resource,[convertedProps,resource]);
-        }catch (e){
-            base.log("External Widget: render error "+e);
-            innerHtml="<p>render error </p>";
-        }
-        if (innerHtml == null){
-            return null;
+    let hidden=false;
+    const convertedProps = getProps(props);
+    let innerHtml: string | null = null;
+    if (resource == null){
+        hidden=true;
+    }
+    else {
+        if (props.renderHtml) {
+            try {
+                innerHtml = props.renderHtml.apply(resource, [convertedProps, resource]);
+            } catch (e) {
+                base.log("External Widget: render error " + e);
+                innerHtml = "<p>render error </p>";
+            }
+            if (innerHtml == null) {
+                hidden=true;
+            }
         }
     }
     return (
-        <ErrorBoundary fallback={"render error in widget"}>
-            <WidgetFrame {...convertedProps} addClass={Helper.concatsp("externalWidget", props.className)}
+            <WidgetFrame hidden={hidden} {...convertedProps} addClass={Helper.concatsp("externalWidget", props.className)}
                          onClick={props.onClick} >
+                <ErrorBoundary fallback={"render error in widget"}>
                 {props.renderCanvas ? <canvas className='widgetData' ref={canvasRef}></canvas> : null}
                 {(innerHtml != null) && <UserHtml
                 context={resource}
                 userHtml={innerHtml}
                 />}
+                </ErrorBoundary>
             </WidgetFrame>
-        </ErrorBoundary>
     );
 }
 
