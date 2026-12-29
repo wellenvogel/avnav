@@ -177,7 +177,6 @@ export default function() {
         loadScripts(addList);
     }
     const doLateLoads = async () => {
-        createRoot(document.getElementById('new_pages')).render(<App/>);
         //ios browser sometimes has issues with less...
         setTimeout(function () {
             propertyHandler.incrementSequence();
@@ -188,7 +187,9 @@ export default function() {
         } catch (error) {
             Toast("unable to load plugin/user data: " + error);
         }
+        createRoot(document.getElementById('new_pages')).render(<App/>);
         pluginmanager.setDialogStarter(showParameterDialog);
+
     };
     //register some widget definitions
     registerRadial();

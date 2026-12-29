@@ -5,6 +5,7 @@ import compare from '../util/compare.ts';
 import globalStore from '../util/globalstore';
 import keys from '../util/keys';
 import base from "../base";
+import soundurl from '@sounds/1-minute-of-silence.mp3?url'
 
 class SoundHandler extends React.Component{
     audioRef=createRef();
@@ -49,7 +50,7 @@ class SoundHandler extends React.Component{
         Toast("click to allow sounds",60000,()=>{
             this.setState({initialized:true});
             if (!this.audioRef.current.src){
-                this.audioRef.current.src=globalStore.getData(keys.properties.silenceSound);
+                this.audioRef.current.src=soundurl;
             }
             const rt=this.audioRef.current.play();
             if (rt instanceof Promise){
@@ -71,7 +72,7 @@ class SoundHandler extends React.Component{
         let src=enabled?this.props.src:undefined;
         this.repeatCount=this.props.repeat;
         if (! src && ! this.state.initialized && enabled) {
-            src = globalStore.getData(keys.properties.silenceSound);
+            src = soundurl;
             this.repeatCount = 10000;
         }
         if (this.repeatCount === undefined) this.repeatCount=10000;

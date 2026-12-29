@@ -154,7 +154,6 @@ const copyStaticPlugin = (outDir: string, isProduction: boolean): Plugin => ({
     async closeBundle() {
         await copyEntries(path.resolve(__dirname, "layout"), path.join(outDir, "layout"));
         await copyEntries(path.resolve(__dirname, "settings"), path.join(outDir, "settings"));
-        await copyEntries(path.resolve(__dirname, "../sounds/1-minute-of-silence.mp3"), path.join(outDir, "sounds/1-minute-of-silence.mp3"));
         await copyEntries(path.resolve(__dirname, "demo"), path.join(outDir, "demo"), {match: (entry) => /\.xml$/i.test(entry)});
         if (!isProduction) {
             await copyEntries(path.resolve(__dirname, "test/static"), path.join(outDir, "test"));
@@ -181,7 +180,7 @@ function versionPlugin(version: string): Plugin {
         },
     }
 }
-
+const soundsDir=path.resolve(__dirname, "../sounds")
 export function sharedViewerConfig(mode: string, base: string): UserConfig {
     return {
         plugins: [
@@ -193,7 +192,10 @@ export function sharedViewerConfig(mode: string, base: string): UserConfig {
             })
         ],
         resolve: {
-            alias: [{find: "React", replacement: "react"}]
+            alias: [
+                {find: "React", replacement: "react"},
+                {find: "@sounds", replacement: soundsDir}
+            ]
         },
         css: {
             modules: {
@@ -234,6 +236,9 @@ export default defineConfig(({command, mode}) => {
         },
         publicDir: false, //command === "serve" ? false : "static",
         server: {
+            fs:{
+              allow:[soundsDir,__dirname],
+            },
             host: devHost,
             port: Number.isNaN(devPort) ? 5173 : devPort,
             proxy: {

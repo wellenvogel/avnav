@@ -392,7 +392,6 @@ const keys={
         alarmShowMode: Property.create(AlarmShowMode.both,"Alarm info",PropertyType.SELECT,Object.values(AlarmShowMode),
             "Type of information to be shown in the alarm widget:\nboth: show path and message\npath: show path\nmessage: show message"),
         readOnlyServer: Property.create(false),
-        silenceSound: Property.create("sounds/1-minute-of-silence.mp3"),
         pluginCatalog: Property.create("https://raw.githubusercontent.com/wellenvogel/avnav-plugin-catalog/refs/heads/master/docs/_data/plugins.yml"),
         pluginCatalogUi: Property.create("https://wellenvogel.github.io/avnav-plugin-catalog/en/list.html"),
         maxZoom: Property.create(21),  //only allow upscaling up to this zom level
