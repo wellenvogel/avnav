@@ -17,8 +17,10 @@
   .widgetContainer {
     padding: var(--avnav-widget-border-width);
     gap: var(--avnav-widget-border-width);
+    &:not(:has(.widget)){
+      padding: 0;
+    }
   }
-  div&:not(.editing) .widgetContainer:empty { display: none; }
   .widgetContainer.vertical   { padding-bottom: 0; }
   .widgetContainer.bottomLeft { padding-right: 0; }
 }
