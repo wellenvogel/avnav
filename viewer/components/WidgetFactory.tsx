@@ -25,7 +25,7 @@ import {StoreKeys, WidgetDefinition,FormatterFunction} from "../api/api.interfac
 import {DynamicProps} from "../hoc/Dynamic";
 import {Input, InputReadOnly} from "./Inputs";
 import {shallowEqual, shallowEqualArrays} from "shallow-equal";
-import Helper from "../util/helper";
+import Helper, {concatsp} from "../util/helper";
 import {SortablePropsFlags, useAvNavSortable} from "../hoc/Sortable";
 import UndefinedWidget from "./UndefinedWidget";
 import {DynamicWidgetProps, InternalWidgetDefinition, RenderWidget, Widget} from "../util/types.ts";
@@ -327,7 +327,8 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
             }
         }
     }
-    return <div style={style} className={'widgetWrapper'} {...sortable} data-name={wprops.name}>
+    const className=concatsp('widgetWrapper',wprops.name)
+    return <div style={style} className={className} {...sortable} >
         <ResizeContextHolder>
             <Widget {...forward} {...hiddenProps} {...dynForward} />
         </ResizeContextHolder>

@@ -607,9 +607,12 @@ canvas{
   }
 }
 }
-&.routePointsWidget {
+&.RoutePoints{
   overflow: hidden;
   flex-shrink: 1 !important;
+  .widgetContainer.vertical .widgetWrapper:has(&){
+    min-height: 3em;
+  }
 }
 &.alarmWidget{
 position: absolute;
