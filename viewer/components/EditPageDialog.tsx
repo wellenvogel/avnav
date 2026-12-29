@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import LayoutHandler, {LAYOUT_OPTIONS, LayoutOptionArray, LayoutOptionFlags, LayoutPage} from '../util/layouthandler';
-import {DialogButtons, DialogFrame, showDialog} from './OverlayDialog';
+import {DialogButtons, DialogFrame} from './OverlayDialog';
 import {Checkbox} from './Inputs';
 import DB from './DialogButton';
 // @ts-ignore
@@ -12,7 +12,6 @@ import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {TEditableParameterUI} from "./ParameterDialog";
 import {shallowEqual} from "shallow-equal";
-import {IDialogContext} from "./DialogContext.types";
 
 interface OptionCombination{
     display:string,
@@ -39,27 +38,20 @@ const OPTION_COMBINATIONS:OptionCombination[] = [
 ];
 
 
-const writeToLayoutHandler=(handler:typeof LayoutHandler,page:string,panel:string,combinations:OptionCombination[],checkOnly?:boolean):boolean => {
+const writeToLayoutHandler=(handler:typeof LayoutHandler,page:string,panel:string,combinations:OptionCombination[]):boolean => {
     if (! combinations) return false;
-    //1.find if we have changes
-    if (checkOnly) {
-        for (const combination of combinations) {
-            const panelName = handler.getPanelNameForCombination(panel, combination.options)
-            const data = handler.getDirectPanelData(page, panelName);
-            const hasChanges = !!data !== combination.active;
-            if (hasChanges) return true;
-        }
-        return false;
-    }
+    let hasChanges=false;
     for (const combination of combinations) {
         const panelName = handler.getPanelNameForCombination(panel, combination.options)
+        const data = handler.getDirectPanelData(page, panelName);
+        if (!!data !== combination.active) hasChanges=true
         if (!combination.active) {
             handler.removePanel(page, panelName);
         } else {
             handler.getDirectPanelData(page, panelName, true);
         }
     }
-    return false;
+    return hasChanges;
 }
 /**
  * find the index in an option combination list that the layout handler will use
@@ -200,10 +192,10 @@ const getLayoutPage=(page: LayoutPage):string=>{
     return "unknown";
 }
 
-const EditPageDialog=(props:EditPageDialogProps)=>{
+export const EditPageDialog=(props:EditPageDialogProps)=>{
         const pageName=getLayoutPage(props.page)
         const [currentOptions,setCurrentOptions]=useState(LayoutHandler.getOptionValues(props.handledOptions));
-        const [panelList,setPanelList]=useState(getPanelList(pageName,props.panelNames,props.handledOptions));
+        const [panelList,setPanelList]=useState(()=>getPanelList(pageName,props.panelNames,props.handledOptions));
         const [values,setValues]=useState(props.pvalues||{});
 
     const setMode=(option:LAYOUT_OPTIONS)=>{
@@ -296,31 +288,6 @@ const EditPageDialog=(props:EditPageDialogProps)=>{
             </DialogFrame>
         );
 }
-
-
-/**
- *
- * @param pagename
- * @param panelnames
- * @param handledOptions
- * @param opt_dialogContext
- * @return {boolean}
- */
-export const createDialog=(pagename:LayoutPage,panelnames:string[],
-                             handledOptions:LAYOUT_OPTIONS[],
-                             opt_dialogContext?:IDialogContext)=>{
-    if (! LayoutHandler.isEditing()) return false;
-    showDialog(opt_dialogContext,(props)=> {
-        return <EditPageDialog
-            {...props}
-            title="Edit Page Layout"
-            page={pagename}
-            panelNames={panelnames}
-            handledOptions={handledOptions}
-            />
-    });
-    return true;
-};
 
 export const RawButtonDef={
         ...ButtonDefs.EditPage,

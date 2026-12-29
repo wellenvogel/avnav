@@ -34,7 +34,7 @@ import RouteEdit, {StateHelper} from '../nav/routeeditor';
 import LayoutHandler, {LAYOUT_OPTIONS} from '../util/layouthandler';
 // @ts-ignore
 import {EditWidgetDialogWithFunc} from '../components/EditWidgetDialog';
-import {createDialog, RawButtonDef} from '../components/EditPageDialog';
+import {EditPageDialog, RawButtonDef} from '../components/EditPageDialog';
 // @ts-ignore
 import anchorWatch, {AnchorWatchKeys, isWatchActive} from '../components/AnchorWatchDialog';
 import Dimmer from '../util/dimhandler';
@@ -815,9 +815,12 @@ const NavPage=(props:PageProps)=>{
     const editLayoutButtons=propsToDefs([
         {
             ...RawButtonDef,
-            onClick: () => createDialog(PAGENAME,
-                MapPage.PANELS,
-                [LAYOUT_OPTIONS.SMALL, LAYOUT_OPTIONS.ANCHOR])
+            onClick: () => {
+                if (! globalStore.getData(keys.gui.global.layoutEditing)) return;
+                dialogCtx?.showDialog(()=><EditPageDialog
+                    page={PAGENAME} panelNames={MapPage.PANELS} handledOptions={[LAYOUT_OPTIONS.SMALL, LAYOUT_OPTIONS.ANCHOR]}/> )
+
+            }
         },
         {
             ...ButtonDefs.NavMapWidgets,

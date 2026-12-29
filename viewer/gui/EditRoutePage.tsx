@@ -25,7 +25,7 @@ import mapholder, {LOCK_MODES} from '../map/mapholder';
 import {EventTypes, MapEvent} from '../map/maptypes';
 import WayPointDialog, {updateWaypoint} from '../components/WaypointDialog';
 import RouteEdit, {RouteStoreDataType, StateHelper} from '../nav/routeeditor';
-import {createDialog, RawButtonDef} from '../components/EditPageDialog';
+import {EditPageDialog, RawButtonDef} from '../components/EditPageDialog';
 import LayoutHandler, {LAYOUT_OPTIONS} from '../util/layouthandler';
 // @ts-ignore
 import {CenterActionButton, GuardedFeatureListDialog, hideAction, linkAction} from "../components/FeatureInfoDialog";
@@ -1048,8 +1048,13 @@ const EditRoutePage = (props:PageProps) => {
         },
         {
             ...RawButtonDef,
-            onClick:()=>createDialog(PAGENAME,
-            MapPage.PANELS, [LAYOUT_OPTIONS.SMALL], dialogContext)
+            onClick:()=>{
+                if (! globalStore.getData(keys.gui.global.layoutEditing)) return;
+                dialogContext?.showDialog(()=><EditPageDialog
+                    page={PAGENAME}
+                    panelNames={MapPage.PANELS}
+                    handledOptions={[LAYOUT_OPTIONS.SMALL]}/>)
+            }
         },
         {
             ...ButtonDefs.NavActions,

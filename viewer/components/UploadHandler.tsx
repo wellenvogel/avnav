@@ -28,9 +28,7 @@ import Requests, {prepareUrl} from "../util/requests";
 import AndroidEventHandler, {AndroidEvent, AndroidHandlerType, getAndroidApi} from "../util/androidInterface.ts";
 import {useDialogContext} from "./DialogContext";
 import base from "../base";
-// @ts-ignore
-import {createItemActions} from './FileDialog';
-import {ItemType} from "../util/itemFunctions";
+import { getExtensionsForUpload, ItemType} from "../util/itemFunctions";
 import Toast from "./Toast";
 import ButtonDefs from "./ButtonDefs";
 import {ButtonEventHandler} from "./Button.types";
@@ -357,10 +355,9 @@ export const useUploadHelperHandler =(
     ButtonEventHandler,
     (file?: File) => void
 ] => {
-    const actions = createItemActions(type);
     const [uploadFile, setUploadFile] = useState(undefined);
     const clickHandler = async () => {
-        const allowed = extensionListToAccept(await actions.getAllowedExtensions());
+        const allowed = extensionListToAccept(await getExtensionsForUpload(type));
         uploadClick((ev: UploadEvent) => {
             ev.preventDefault();
             setUploadFile(ev.target.files[0]);
@@ -405,14 +402,14 @@ export const useUploadHelper=
 
 export interface UploadHandlerWithActionProps{
     type: ItemType;
-    itemAction?:any;
+    itemAction:any;
     file:File,
     doneCallback?: (name?:string,rs?:any) => void;
     errorCallback?: (error?:string) => void;
 }
 
 export const UploadHandlerWithActions=(props: UploadHandlerWithActionProps) => {
-    const itemActions=props.itemAction||createItemActions(props.type);
+    const itemActions=props.itemAction
     if (! itemActions) {
         return null
     }

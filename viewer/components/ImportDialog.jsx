@@ -95,22 +95,7 @@ ImportDialog.propTypes={
     allowNameChange: PropTypes.bool
 };
 
-export const readImportExtensions=()=>{
-    return new Promise((resolve,reject)=>{
-        if (!globalStore.getData(keys.gui.capabilities.uploadImport)) resolve([]);
-        Requests.getJson({
-            request:'api',
-            type:'import',
-            command:'extensions'
-        })
-            .then((data)=>{
-                resolve(data.items);
-            })
-            .catch(()=>{
-                resolve([])
-            });
-    })
-}
+
 export const checkExt=(ext,extensionList)=>{
     if (!ext || ! extensionList) return {allow:false,subdir:false}
     ext=ext.toUpperCase();

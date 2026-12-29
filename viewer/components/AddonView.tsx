@@ -54,7 +54,7 @@ export const AddonView = (iprops: AddonViewProps): React.ReactNode => {
     const url= sprops.url?new URL(sprops.url,window.location.href):undefined;
     const isCrossDomain=url?.origin !== window.location.origin;
     return <div className={Helper.concatsp("addOnFrame", sprops.className)}>
-        {sprops.title && <Headline dynamicTitleIcons={false} title={sprops.title}/>}
+        {sprops.title && <Headline title={sprops.title}/>}
         <div className={'addonInner'}>
             {(!sprops.renderHtml && !sprops.url) && <div>{`no url/html for ${iprops.name}`}</div>}
             {iprops.renderHtml && iprops.renderHtml(iprops)}

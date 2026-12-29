@@ -60,6 +60,7 @@ import keyhandler from "../util/keyhandler.ts";
 import baseLayerUrl from '../static/countries-110m.json?url';
 import {getExtensionForView} from "../util/itemFunctions";
 import {CallbackHandler} from "../util/callbackhandler.ts";
+import {setMapClick} from "./eventguard.ts";
 
 
 const AV_SOURCEIDX='sourceIndex'; //avitem being set at each layer
@@ -354,13 +355,7 @@ class MapHolder extends DrawingPositionConverter {
             } catch (e) {
             }
         })
-        /**
-         * registered guards will be called back on some handled map events (click,dblclick) with the event type
-         * this call is synchronous
-         * @private
-         * @type {*[]}
-         */
-        this.eventGuards = [];
+
 
         /**
          * pepjs polyfill handling for converting touch events to pointer events
@@ -2149,16 +2144,10 @@ class MapHolder extends DrawingPositionConverter {
         this.userLayer.setImageStyles(styles);
     }
 
-    registerEventGuard(callback) {
-        if (!callback) return;
-        if (this.eventGuards.indexOf(callback) >= 0) return;
-        this.eventGuards.push(callback);
-    }
-
     _callGuards(eventName) {
-        this.eventGuards.forEach((guard) => {
-            guard(eventName);
-        })
+        if (name === 'click'){
+            setMapClick()
+        }
     }
 
     registerMapWidget(page, config, callback) {

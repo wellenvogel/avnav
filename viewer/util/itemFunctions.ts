@@ -29,6 +29,8 @@ import Helper from "./helper";
 import base from "../base";
 import iconClasses from '../style/icons.module.less';
 import {injectBaseUrl} from "./windowHelper";
+import globalStore from "./globalstore.ts";
+import keys from "./keys.ts";
 
 export type ItemType='chart'|'track'|'route'|'layout'|'settings'|'overlay'|'images'|'user'|'plugins';
 export interface ItemBaseInfoType extends Record<string, any> {
@@ -46,17 +48,59 @@ export interface ItemHandler{
 }
 const itemHandler:Partial<Record<ItemType,ItemHandler>> = {
 }
+export const KNOWN_OVERLAY_EXTENSIONS = ['gpx', 'kml', 'kmz', 'geojson'];
+export const IMAGES = ['png', 'jpg', 'jpeg', 'svg', 'bmp', 'tiff', 'gif'];
 
 const fixedExtensionMap:Partial<Record<ItemType,string>> = {
     route:'gpx',
     layout:'json',
     settings:'json',
 }
+const allowedExtensionMap:Partial<Record<ItemType, string[]>> = {
+    chart: ['gemf','mbtiles','xml','pmtiles'],
+    track: ['gpx'],
+    images: IMAGES,
+    plugins: ['zip']
+}
 
 export const getFixedExtension=(type:ItemType)=>{
     return fixedExtensionMap[type];
 }
-
+export const getAllowedExtensions=(type:ItemType):string[]=>{
+    const rt=allowedExtensionMap[type];
+    return rt;
+}
+export interface ImportExtension{
+    ext:string,
+    sub?:boolean
+}
+export const readImportExtensions=async ():Promise<ImportExtension[]|undefined>=>{
+        if (!globalStore.getData(keys.gui.capabilities.uploadImport)) return;
+        return Requests.getJson({
+            request:'api',
+            type:'import',
+            command:'extensions'
+        })
+            .then((data)=>{
+                return data.items as ImportExtension[];
+            })
+            .catch(():undefined=>{
+                return undefined;
+            });
+}
+export const getExtensionsForUpload=async (type:ItemType)=>{
+    const fixed=getFixedExtension(type);
+    if (fixed) return [fixed]
+    const allowed=getAllowedExtensions(type);
+    if (type !== 'chart'){
+        return allowed
+    }
+    const importExt:string[]=(await readImportExtensions()).map(
+        (ie)=>ie.ext?.replace(/^\./,'')
+    )
+    if (! allowed) return importExt
+    return allowed.concat(importExt)
+}
 const getDefaultHandler=(type:ItemType):ItemHandler=>{
     return  {
         getType: () => undefined,
@@ -157,8 +201,6 @@ export const getUrlWithBase=(item:Record<string, any>,element='url')=>{
     return injectBaseUrl(url,item.baseUrl);
 }
 
-export const KNOWN_OVERLAY_EXTENSIONS = ['gpx', 'kml', 'kmz', 'geojson'];
-export const IMAGES = ['png', 'jpg', 'jpeg', 'svg', 'bmp', 'tiff', 'gif'];
 
 const ICONCLASS_TYPES:Record<string,string>= {
     chart: iconClasses.Charts,

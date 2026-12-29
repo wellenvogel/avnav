@@ -63,7 +63,7 @@ import {useHistory} from "./HistoryProvider";
 import globalStore from '../util/globalstore';
 import {readTextFile} from "./UploadHandler";
 import routeobjects from "../nav/routeobjects";
-import ImportDialog, {checkExt, getAcceptedExtensions, readImportExtensions} from "./ImportDialog";
+import ImportDialog, {checkExt, getAcceptedExtensions} from "./ImportDialog";
 import PropTypes from "prop-types";
 import {BlobReader, ZipReader} from "@zip.js/zip.js";
 import {
@@ -72,7 +72,8 @@ import {
     KNOWN_OVERLAY_EXTENSIONS,
     listItems,
     getExtensionForView,
-    getFixedExtension
+    getFixedExtension,
+    readImportExtensions, getAllowedExtensions
 } from "../util/itemFunctions";
 import {EDITABLES, EditDialog, EditDialogWithSaveAndDownload, MAXEDITSIZE, VIEWABLES} from "./EditDialog";
 import EditHandlerDialog from "./EditHandlerDialog";
@@ -740,7 +741,6 @@ export class ItemActions extends CopyAware {
         this.type=type;
         this.headline=type
         this.fixedExtension=getFixedExtension(type); //if set we always remove this from names before sending to the server and expect files to have this
-        this.allowedExtensions=undefined; //allowed file extensions for upload, cen be left empty if fixed extension is set or if all are allowed
         this.hasScope=false;
         /**
          * if this is set call this function to upload a new item
@@ -759,11 +759,6 @@ export class ItemActions extends CopyAware {
         this.nameForCheck = this.nameForCheck.bind(this);
         this.prefixForDisplay = this.prefixForDisplay.bind(this);
         this.getExtensionForView = this.getExtensionForView.bind(this);
-        if (!this.allowedExtensions) {
-            if (this.fixedExtension) {
-                this.allowedExtensions = [this.fixedExtension];
-            }
-        }
     }
     getExtensionForView(item) {
         if (this.fixedExtension) {
@@ -771,19 +766,7 @@ export class ItemActions extends CopyAware {
         }
         return getExtensionForView(item);
     }
-    /**
-     * allowed extensions for upload buttons
-     * @returns {Promise<*|*[]>}
-     */
-    async getAllowedExtensions() {
-        if (this.fixedExtension) {
-            return [this.fixedExtension];
-        }
-        if (!this.allowedExtensions) {
-            return;
-        }
-        return this.allowedExtensions;
-    }
+
     /**
      * convert an item.name into a base name that can be used
      * to upload a new item
@@ -847,7 +830,7 @@ export class ItemActions extends CopyAware {
     }
     getUploadAction() {
         let rt = new UploadAction({type: this.type, accessor: (data) => this.nameForCheck(data)});
-        if (!this.fixedExtension && (!this.allowedExtensions || this.allowedExtensions.length < 1)) {
+        if (!getAllowedExtensions(this.type)?.length) {
             return rt;
         }
         const nameChecker = (userData, name) => {
@@ -903,10 +886,11 @@ export class ItemActions extends CopyAware {
      * @param opt_title
      */
     checkExtension(ext, opt_title) {
-        if (!ext || !this.allowedExtensions) return;
-        if (this.allowedExtensions.indexOf(ext) >= 0) return;
+        const allowed=getAllowedExtensions(this.type);
+        if (!ext || !allowed) return;
+        if (allowed.indexOf(ext) >= 0) return;
         const title = opt_title ? opt_title + ": " : "";
-        return title + `extension ${ext} not allowed, only ` + this.allowedExtensions.join(",");
+        return title + `extension ${ext} not allowed, only ` + allowed.join(",");
     }
     isConnected() {
         return globalStore.getData(keys.gui.global.connectedMode);
@@ -958,7 +942,6 @@ class ChartItemActions extends ItemActions{
     }
     build(){
         this.headline='Charts';
-        this.allowedExtensions=['gemf','mbtiles','xml','pmtiles']; //import extensions separately
         this.hasScope=true;
 
     }
@@ -1054,12 +1037,6 @@ class ChartItemActions extends ItemActions{
             close: false,
             visible:item.hasImportLog
         }))
-    }
-
-    async getAllowedExtensions() {
-        const rt=(await super.getAllowedExtensions())||[];
-        const importExtensions = (await readImportExtensions())||[];
-        return rt.concat(getAcceptedExtensions(importExtensions));
     }
 
     getUploadAction() {
@@ -1461,7 +1438,6 @@ class TrackItemActions extends ItemActions{
 
     }
     build() {
-        this.allowedExtensions=['gpx'];
         this.headline='Tracks';
     }
 
@@ -1800,7 +1776,6 @@ class ImageItemActions extends ItemActions{
 
     build() {
        this.headline = 'Images';
-       this.allowedExtensions = IMAGES;
     }
 }
 
@@ -1876,7 +1851,6 @@ class PluginItemActions extends ItemActions{
     build() {
         this.headline='Plugins';
         this.hasScope=true;
-        this.allowedExtensions=['zip'];
     }
 
     prefixForDisplay() {

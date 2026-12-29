@@ -39,6 +39,7 @@ import {shallowEqual} from "shallow-equal";
 import {EditableParameter} from "../util/EditableParameter";
 import ButtonDefs from "./ButtonDefs";
 import {IDialogContext} from "./DialogContext.types";
+import {DynamicTitleIcons} from "./TitleIcons.tsx";
 
 export type TEditableParameterUI=EditableParameterUI;
 export interface TParameterDialog extends Omit<DialogConfig, "parameters"> {
@@ -116,7 +117,9 @@ export const ParameterDialog = (props:TParameterDialog) => {
     }
     return<ErrorBoundary>
     <DialogFrame fullscreen={props.fullscreen} title={props.fullscreen?undefined:props.title} className={className}>
-        {(props.fullscreen && props.title) && <Headline title={props.title}/>}
+        {(props.fullscreen && props.title) && <Headline title={props.title}>
+            <DynamicTitleIcons/>
+        </Headline>}
         {text && <DialogRow>{text}</DialogRow>}
         <UserHtml userHtml={props.html} context={props.context}/>
         {props.parameters && <EditableParameterListUI

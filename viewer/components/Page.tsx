@@ -22,6 +22,7 @@ import {ButtonDef} from "./Button";
 import {PageType} from "../util/pageids";
 import {addonViewManager} from "./AddonView";
 import {DynamicButtonProps} from "./Button.types";
+import {DynamicTitleIcons} from "./TitleIcons.tsx";
 
 export interface PageFrameProps{
     className?: string;
@@ -131,7 +132,11 @@ export const PageLeft=
     const AddOn=addonViewManager.getPageAddon(id);
     return <div className={Helper.concatsp("leftPart","dialogAnchor", className)}
             >
-            {(title && ! AddOn) ? <Headline title={title} connectionLost={true}/> : null}
+            {(title && ! AddOn) ?
+                <Headline title={title} connectionLost={true}>
+                    <DynamicTitleIcons/>
+                </Headline>
+                : null}
             <DialogDisplay name={'page'}/>
             {AddOn?<AddOn></AddOn>:children}
             <Alarm/>

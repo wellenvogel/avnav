@@ -287,7 +287,7 @@ export const DialogFrame=(props:DialogFrameProps)=>{
     const {title,className,flex,children,...fwprops}=props;
     if (props.fullscreen){
         return <div className={Helper.concatsp('dialog',className,'fullscreen')} ref={frameRef}>
-            {title &&<Headline title={title} dynamicTitleIcons={false}/>}
+            {title &&<Headline title={title}/>}
             {children}
         </div>
     }

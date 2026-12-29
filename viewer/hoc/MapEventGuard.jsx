@@ -28,18 +28,11 @@
  */
 
 
-import globalStore from "../util/globalstore.ts";
 import React, {useEffect, useState} from 'react';
-import keys from '../util/keys.ts';
-import MapHolder from '../map/mapholder';
 import Helper from "../util/helper";
+import {allowClickTime, isMapDeadTime} from "../map/eventguard.ts";
 
-let lastMapClickTime=undefined;
-MapHolder.registerEventGuard((eventName)=>{
-    if (eventName === 'click'){
-        lastMapClickTime=(new Date()).getTime();
-    }
-});
+
 /**
  * HOC to wrap other components when called from within a map environment to avoid
  * immediate clicks that are created after the map "click" event
@@ -79,21 +72,3 @@ export default  (Component)=>{
     })
 };
 
-const allowClickTime=()=>{
-    let timeDiff = globalStore.getData(keys.properties.mapClickWorkaroundTime, 300);
-    let now=Helper.now();
-    if (lastMapClickTime !== undefined){
-        let diff=lastMapClickTime+timeDiff-now;
-        if (diff <= 0) return;
-        return diff;
-    }
-}
-
-export const isMapDeadTime=()=>{
-    let timeDiff = globalStore.getData(keys.properties.mapClickWorkaroundTime, 300);
-    if (lastMapClickTime !== undefined) {
-        let now = (new Date()).getTime();
-        if ((now - timeDiff) <= lastMapClickTime) return true;
-    }
-    return false;
-}
