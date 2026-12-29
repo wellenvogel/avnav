@@ -183,6 +183,7 @@ export const useAvNavSortable=(id:DragId,opt_nodrag?:boolean)=>{
             };
             data.offset={x:data.client.x-data.rect.left,y:data.client.y-data.rect.top}
             ev.dataTransfer.setData(TYPE,JSON.stringify(data));
+            ev.stopPropagation();
         },
         ref: (el:HTMLElement)=>{
             context.handler.ref(id,el);
@@ -209,6 +210,7 @@ export const useAvNavSortFrame=()=>{
                 const tdatas=ev.dataTransfer.getData(TYPE);
                 if (tdatas !== undefined) {
                     ev.preventDefault();
+                    ev.stopPropagation();
                 }
             }
         },
