@@ -328,7 +328,7 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
         }
     }
     const className=concatsp('widgetWrapper',wprops.name)
-    return <div style={style} className={className} {...sortable} >
+    return <div style={style} className={className} {...sortable} data-name={wprops.name}>
         <ResizeContextHolder>
             <Widget dragId={dragId} {...forward} {...hiddenProps} {...dynForward} />
         </ResizeContextHolder>
