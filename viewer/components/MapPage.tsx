@@ -160,6 +160,7 @@ interface InternalMapPageProps extends MapPageProps{
 const EXPAND_CLASS='expand'
 const TWOROW_CLASS="twoRows"
 const WRAPPER_CLASS='widgetWrapper'
+const handledLayoutOptions=[LAYOUT_OPTIONS.SMALL,LAYOUT_OPTIONS.ANCHOR]
 const MapPage =(iprops:MapPageProps)=>{
     const sprops:InternalMapPageProps=useStore(iprops,{storeKeys:LayoutHandler.getStoreKeys({
             widgetFontSize:keys.properties.widgetFontSize,
@@ -387,6 +388,7 @@ const MapPage =(iprops:MapPageProps)=>{
                                 page={layoutPage}
                                 itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
+                                handledOptions={handledLayoutOptions}
                             />
                             <WidgetContainer
                                 listRef={(el)=>topRef.current=el}
@@ -396,6 +398,7 @@ const MapPage =(iprops:MapPageProps)=>{
                                 page={layoutPage}
                                 itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
+                                handledOptions={handledLayoutOptions}
                             />
                             {sprops.mapFloat && <DynamicTitleIcons/> }
                             {(!!loading || !! loadingError) && <div className="loading">
@@ -422,6 +425,7 @@ const MapPage =(iprops:MapPageProps)=>{
                                 page={layoutPage}
                                 itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
+                                handledOptions={handledLayoutOptions}
                             />
                             <WidgetContainer
                                 fontSize={sprops.widgetFontSize}
@@ -430,6 +434,7 @@ const MapPage =(iprops:MapPageProps)=>{
                                 page={layoutPage}
                                 itemCreator={widgetCreator}
                                 onItemClick={sprops.onItemClick}
+                                handledOptions={handledLayoutOptions}
                             />
                         </div>
                 </PageLeft>
