@@ -600,12 +600,6 @@ class App extends React.Component {
         let inDialog=globalStore.getData(keys.gui.global.hasActiveInputs,false);
         KeyHandler.handleKeyEvent(evt,inDialog);
     }
-    shouldComponentUpdate(nextProps, nextState, nextContext) {
-        const rtp=!shallowEqual(nextProps, this.props);
-        const rts= ! shallowEqual(nextState, this.state);
-        console.log("app shouldComponentUpdate", rtp,rts,this.props,nextProps,this.state,nextState);
-        return rtp || rts
-    }
 
     checkReload(){
         let newVersion=globalStore.getData(keys.nav.gps.version);
