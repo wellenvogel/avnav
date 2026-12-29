@@ -46,8 +46,11 @@
     left: 0;
     right: 0;
     z-index: 200;
-    min-width: 3em;
-    min-height: 3em;
+  }
+  &.empty .editOverlay {
+      position: unset;
+      min-width: 3em;
+      min-height: 3em;
   }
   .widgetHead {
     margin: 0;
@@ -104,6 +107,9 @@
   flex-direction: inherit;
   min-width: 0;
   min-height: 0;
+  &:not(:has(.widget)){
+    display: none;
+  }
   .widgetContainer.horizontal>&{
     flex: 1;
     min-width: max-content;
@@ -123,21 +129,6 @@
       min-width: 0;
       min-height: 0;
     }
-  }
-  .widgetContainer>&:not(:has(.realWidget)){
-    display: none;
-    .editing &{
-      display: flex;
-    }
-  }
-  &>.placeHolder {
-    display: none;
-  }
-  .editing .widgetContainer  &>.placeHolder:first-child {
-    display: block;
-    padding:0.3em;
-    min-width: 2em;
-    min-height: 2em;
   }
 }
 
@@ -634,11 +625,14 @@ margin: 0.5em;
 border-radius: 4px;
 width: auto;
 .mdShadow2();
+&.empty{
+  display: none;
+}
 .widgetContainer &{
   position: inherit;
   padding: inherit;
   height: inherit;
-  width: 4em;
+  width: inherit;
   margin: inherit;
 }
   .alarmInfo{

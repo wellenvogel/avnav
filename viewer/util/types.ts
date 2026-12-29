@@ -48,6 +48,7 @@ export interface IWidgetProps extends SortableProps {
     caption?: string,
     nightMode?: boolean,
     unit?: string,
+    hidden?:boolean,
 }
 
 export type InternalWidgetDefinition = IWidgetProps & Record<(string|symbol), any>;
@@ -71,6 +72,7 @@ export const WidgetProps: Record<keyof IWidgetProps, any> = {
     caption: PropTypes.any,
     nightMode: PropTypes.any,
     unit: PropTypes.string,
+    hidden: PropTypes.bool,
 }
 
 export interface SortableProps {

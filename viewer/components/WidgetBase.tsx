@@ -28,7 +28,7 @@ import React, {useRef} from "react";
 import {useKeyEventHandler} from "../util/UiHelper";
 import {useAvNavSortable} from "../hoc/Sortable";
 import {ResizeFrame} from "../hoc/Resizable";
-import Helper from "../util/helper";
+import Helper, {concatsp} from "../util/helper";
 import {IWidgetProps} from "../util/types";
 import {WidgetParameter} from "../api/api.interface";
 import {KeyComponents} from "../util/keyhandler";
@@ -72,21 +72,23 @@ export const WidgetFrame=(props:WidgetFrameProps)=> {
     const [editing]=useStoreState(keys.gui.global.layoutEditing)
     const frameRef=useRef(null);
     const sortableProps = useAvNavSortable(props.dragId)
-    const classes = Helper.concatsp(
-        "widget realWidget",
-        (props.isAverage)?"average":undefined,
-        props.className,
-        props.addClass,
-        (props.mode === 'horizontal')?"horizontal":undefined);
     const resize=!(props.resize === false) && props.mode === 'gps';
     const hidden=!!props.hidden;
     if (hidden && ! editing) return null;
     const hiddenText=hidden?props.name||props.className:''
+    const ovlClass=concatsp('editOverlay')
+    const classes = Helper.concatsp(
+        "widget",
+        (props.isAverage)?"average":undefined,
+        props.className,
+        props.addClass,
+        (props.mode === 'horizontal')?"horizontal":undefined,
+        hidden?'empty':undefined);
     return <div className={classes}
                 onClick={props.onClick} {...sortableProps}
                 ref={frameRef}
                 style={props.style}>
-        {editing && <div className={'editOverlay'} onClick={props.onClick}>{hiddenText}</div>}
+        {editing && <div className={ovlClass} onClick={props.onClick}>{hiddenText}</div>}
         {! hidden && <WidgetHead {...props}/>}
         {! hidden && resize &&
             <ResizeFrame>

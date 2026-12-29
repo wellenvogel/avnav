@@ -310,9 +310,9 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
     const {handleVisible,...forward}=props;
     const {visible,weightPercent,dragId, ...dynForward}=dynamic||{}
     const sortable=useAvNavSortable(dragId)
-    let isVisible=true;
+    const hiddenProps:{hidden?:boolean}={};
     if (handleVisible && !Helper.unsetorTrue(visible)) {
-        isVisible=false
+        hiddenProps.hidden=true
     }
     let style=undefined
     if (weightPercent != null){
@@ -328,13 +328,10 @@ const WidgetWrapper=({Widget,wprops,storeKeys,dynamic}:WidgetWrapperProps)=>{
         }
     }
     return <div style={style} className={'widgetWrapper'} {...sortable} data-name={wprops.name}>
-        {isVisible && <ResizeContextHolder>
-            <Widget {...forward} {...dynForward}/>
+        <ResizeContextHolder>
+            <Widget {...forward} {...hiddenProps} {...dynForward} />
         </ResizeContextHolder>
-        }
-        <div className={'placeHolder widget'} onClick={dynamic.onClick}>
-            [{wprops.name}]
-        </div>
+
         </div>
 }
 

@@ -138,7 +138,7 @@ const AlarmWidget = (props:AlarmWidgetProps) => {
             }
         }
     }
-    let hidden=false;
+    let hidden=props.hidden;
     if (! alarmText){
         if (! props.isEditing || ! props.mode) hidden=true
     }
