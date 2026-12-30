@@ -600,10 +600,10 @@ const NavPage=(props:PageProps)=>{
                     return;
                 }
             })
-            loadTimer.startTimer(seq);
+            handler.startTimer(seq);
         })
             .catch(() => {
-                loadTimer.startTimer(seq)
+                handler.startTimer(seq)
             });
     }, 1000,false,true);
     useEffect(() => {
@@ -620,7 +620,7 @@ const NavPage=(props:PageProps)=>{
         return ()=>{
             globalStore.storeData(keys.map.activeMeasure,undefined);
         }
-    }, []);
+    }, [loadTimer]);
     useKeyEventHandlerPlain("centerToTarget",KeyComponents.PAGE, setCenterToTarget);
     useKeyEventHandlerPlain("navNext",KeyComponents.PAGE,navNext);
     useKeyEventHandlerPlain("toggleNav",KeyComponents.PAGE,()=>navToWp(!activeRoute.hasActiveTarget()));
