@@ -71,7 +71,8 @@ import imageConfigUrl from './static/images.json?url';
 import keyConfigUrl from './static/keys.json?url';
 import {reloadPage} from "./util/windowHelper";
 import {registerMulti} from "./util/callbackhandler.ts";
-import {shallowEqual} from "shallow-equal";
+import {DialogRoot,showDialog as showNewDialog,useDialog as useNewDialog} from "./components/DialogProvider.tsx";
+import DB from './components/DialogButton.tsx'
 
 const DynamicSound=Dynamic(SoundHandler);
 
@@ -348,6 +349,43 @@ const HandlerHelper=({history})=>{
     return null
 }
 
+function NestedDialog(){
+    const {close,closeAll}=useNewDialog()
+    return <div className={"newDialog"}>
+        <h2>Nested Dialog</h2>
+        <DB onClick={close}>Close</DB>
+        <DB onClick={closeAll}>CloseAll</DB>
+    </div>
+}
+
+function TestDialog(){
+    const {close,showDialog}=useNewDialog()
+    const [remaining, setRemaining] = useState(10);
+    useEffect(()=>{
+        const iv=window.setInterval(()=>{
+            let done=false;
+            setRemaining(old=>{
+                return old-1
+            });
+        },1000)
+        return ()=>window.clearInterval(iv)
+    },[])
+    useEffect(()=>{
+        if (remaining <=0) close();
+    },[remaining])
+    return <div className={"newDialog"}>
+        <h2>TestDialog</h2>
+        <p>Remain: <span>{remaining}</span></p>
+        <DB onClick={()=>{
+            showDialog(()=><NestedDialog/>,{
+                onClose:()=>{
+                    console.log("nested closed")
+                }
+            })
+        }}>Nested</DB>
+        <DB onClick={()=>{close()}}>Close</DB>
+    </div>
+}
 class App extends React.Component {
     appRef=createRef();
     constructor(props) {
@@ -664,7 +702,7 @@ class App extends React.Component {
             globalStore.getData(keys.gui.global.preventAlarms) ||
             globalStore.getData(keys.gui.global.preventAlarmSound)
         ) && globalStore.getData(keys.properties.localAlarmSound)
-        return <div
+        return <DialogRoot><div
             className={appClass}
             ref={this.appRef}
             style={{fontSize: this.props.fontSize+"px"}}
@@ -688,7 +726,13 @@ class App extends React.Component {
                 this.buttonSizer=el;
                 this.computeButtonSizes();
             }}/>
+            <Button onClick={()=>{
+                showNewDialog(()=><TestDialog/>,{
+                    onClose:()=>{console.log("TestDialog closed")}
+                })
+            }} className={'TestButton'}>Test</Button>
         </div>
+        </DialogRoot>
     };
 }
 export default   Dynamic(App,{
