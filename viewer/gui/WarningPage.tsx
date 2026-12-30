@@ -61,16 +61,16 @@ const loadSettingsOrLayouts=async (dialogContext:IDialogContext,history:IHistory
         }
     }
     if (settings && settings.length > 1 && !hasLoaded) {
-        await dialogContext.showDialog(() => <LoadSettingsDialog
+        dialogContext.showDialog(() => <LoadSettingsDialog
             force={true}
             title={'Select initial settings to load'}
-        />, () => {
+        />, {onClose:() => {
             gotoNav();
-        })
+        }})
         return;
     }
     //only default settings, select the layout
-    await dialogContext.showDialog(()=><SelectLayoutDialog
+    dialogContext.showDialog(()=><SelectLayoutDialog
         allowUnchanged={true}
         okCallback={() => gotoNav()}
         noEdit={true}

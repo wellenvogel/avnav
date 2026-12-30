@@ -89,7 +89,6 @@ interface ImporterProps extends ChildStatusProps{
     selected?:boolean
 }
 const ImporterItem=(props:ImporterProps)=>{
-    if (!props.name || !props.name.match(/^conv:/)) return null;
     const canEdit=globalstore.getData(keys.gui.global.connectedMode);
     const dialogContext=useDialogContext();
     const showEditDialog=useCallback(()=> {
@@ -97,6 +96,7 @@ const ImporterItem=(props:ImporterProps)=>{
                     {...props}
                 />);
     },[]);
+    if (!props.name || !props.name.match(/^conv:/)) return null;
     return <ListItem selected={props.selected} className={props.className} onClick={()=>showEditDialog()} >
         <ListSlot>
             <StatusIcon type={statusTextToImageUrl(props.status)}></StatusIcon>
@@ -254,11 +254,10 @@ export const ImportStatusDialog=(props:ImporterStatusDialogProps)=>{
                             command:'getlog',
                             name:props.name
                         });
-                        dialogContext.replaceDialog((dlprops)=>{
+                        dialogContext.replaceDialog(()=>{
                             return <LogDialog
                                 baseUrl={url}
                                 title={props.name}
-                                {...dlprops}
                             />
                         })
                     }}
@@ -308,11 +307,10 @@ const ConverterDialog=(props:ConverterDialogProps)=>{
                             command:'getlog',
                             name:'_current'
                         });
-                        dialogContext.replaceDialog((dlprops)=>{
+                        dialogContext.replaceDialog(()=>{
                             return <LogDialog
                                 baseUrl={url}
                                 title={"Converter"}
-                                {...dlprops}
                             />
                         })
                     }}
@@ -389,18 +387,18 @@ const handleStatus=(items:any[],error?:boolean)=>{
         lastActive.current=isActive;
     }
 }
-const timer = useTimer((seq) => {
+useTimer((seq,handler) => {
     Requests.getJson({
         request:'api',
         command: 'list',
         type: 'import'
     }).then((json:Record<string,any>) => {
         handleStatus(json.items);
-        timer.startTimer(seq);
+        handler.startTimer(seq);
     })
         .catch(() => {
             handleStatus(undefined,true);
-            timer.startTimer(seq)
+            handler.startTimer(seq)
         })
 }, 1000, true);
 

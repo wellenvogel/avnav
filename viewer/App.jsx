@@ -17,7 +17,7 @@ import EditRoutePage from './gui/EditRoutePage';
 import WarningPage from './gui/WarningPage';
 import AddonConfigPage from './gui/AddOnConfigPage';
 import {
-    DialogContext, DialogDisplay,
+    DialogFrame,
     showPromiseDialog
 } from './components/OverlayDialog';
 import globalStore from './util/globalstore.ts';
@@ -71,7 +71,7 @@ import imageConfigUrl from './static/images.json?url';
 import keyConfigUrl from './static/keys.json?url';
 import {reloadPage} from "./util/windowHelper";
 import {registerMulti} from "./util/callbackhandler.ts";
-import {DialogRoot,showDialog as showNewDialog,useDialog as useNewDialog} from "./components/DialogProvider.tsx";
+import {DialogRoot,showDialog as showNewDialog,useDialogContext as useNewDialog} from "./components/DialogProvider.tsx";
 import DB from './components/DialogButton.tsx'
 
 const DynamicSound=Dynamic(SoundHandler);
@@ -225,9 +225,6 @@ let lastError={
 
 const MainBody = ({ history, nightMode}) => {
     return (
-        <HistoryContext history={history}>
-        <DialogContext>
-            <DialogDisplay name={'app'}/>
             <DynamicRouter
                 storeKeys={{
                     sequence: keys.gui.global.propertySequence,
@@ -249,8 +246,6 @@ const MainBody = ({ history, nightMode}) => {
                 history={history}
                 nightMode={nightMode}
             />
-        </DialogContext>
-        </HistoryContext>
     )
 };
 MainBody.propTypes = {
@@ -351,11 +346,10 @@ const HandlerHelper=({history})=>{
 
 function NestedDialog(){
     const {close,closeAll}=useNewDialog()
-    return <div className={"newDialog"}>
-        <h2>Nested Dialog</h2>
+    return <DialogFrame className={"Nested"} title="Nested Dialog">
         <DB onClick={close}>Close</DB>
         <DB onClick={closeAll}>CloseAll</DB>
-    </div>
+    </DialogFrame>
 }
 
 function TestDialog(){
@@ -372,8 +366,7 @@ function TestDialog(){
     useEffect(()=>{
         //if (remaining <=0) close();
     },[remaining])
-    return <div className={"newDialog"}>
-        <h2>TestDialog</h2>
+    return <DialogFrame className={"TestDialog"} title={"Test Dialog"}>
         <p>Remain: <span>{remaining}</span></p>
         <DB onClick={()=>{
             showDialog(()=><NestedDialog/>,{
@@ -383,13 +376,11 @@ function TestDialog(){
             })
         }}>Nested</DB>
         <DB onClick={()=>{close()}}>Close</DB>
-    </div>
+    </DialogFrame>
 }
 function DialogShell({children, onBackdropClick}){
-    return <div className={"overlay_cover_active"} onClick={()=>onBackdropClick()}>
-        <div className={"dialog"} onClick={(ev)=>ev.stopPropagation()}>
-            {children}
-        </div>
+    return <div className={"overlay_cover_active new-dialog-container"} onClick={()=>onBackdropClick()}>
+        {children}
     </div>
 }
 class App extends React.Component {
@@ -708,7 +699,8 @@ class App extends React.Component {
             globalStore.getData(keys.gui.global.preventAlarms) ||
             globalStore.getData(keys.gui.global.preventAlarmSound)
         ) && globalStore.getData(keys.properties.localAlarmSound)
-        return <DialogRoot Shell={DialogShell}><div
+        return <HistoryContext history={this.history}>
+            <DialogRoot Shell={DialogShell}><div
             className={appClass}
             ref={this.appRef}
             style={{fontSize: this.props.fontSize+"px"}}
@@ -739,6 +731,7 @@ class App extends React.Component {
             }} className={'TestButton'}>Test</Button>
         </div>
         </DialogRoot>
+        </HistoryContext>
     };
 }
 export default   Dynamic(App,{

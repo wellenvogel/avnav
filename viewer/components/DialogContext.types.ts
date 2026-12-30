@@ -21,20 +21,8 @@
  #
  */
 
-import React from "react";
+import {DialogContextType} from "./dialogTypes.ts";
 
-export type DialogCallback = () => (Promise<void> | void);
+export * from './dialogTypes'
 
-export interface SetDialogOptions extends Record<string, any> {
-    coverClassName?: string;
-}
-
-export type SetDialogFunction = (dialog?: React.ElementType, closeCallback?: DialogCallback, options?: SetDialogOptions) => Promise<DialogCallback>;
-
-export interface IDialogContext {
-    showDialog: SetDialogFunction;
-    closeDialog: DialogCallback;
-    replaceDialog: SetDialogFunction;
-
-    getId(): number;
-}
+export type IDialogContext=DialogContextType

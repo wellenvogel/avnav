@@ -20,7 +20,7 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-//https://share.google/aimode/R5m8EL3yVuDktfMqZ
+//https://share.google/aimode/nrkBIlYDbTBfSTKAg
 import React, {
     createContext,
     useContext,
@@ -45,14 +45,14 @@ export * from './dialogTypes';
 
 const DialogContext = createContext<DialogContextType | null>(null);
 
-export const useDialog = (): DialogContextType => {
+export const useDialogContext = (): DialogContextType => {
     const ctx = useContext(DialogContext);
-    if (!ctx) throw new Error('useDialog must be used within <DialogRoot> or a dialog');
+    if (!ctx) throw new Error('useDialogContext must be used within <DialogRoot> or a dialog');
     return ctx;
 };
 
 export function usePreventDialogClose(guard: PreventCloseGuard | null): void {
-    const { setPreventClose } = useDialog();
+    const { setPreventClose } = useDialogContext();
     useLayoutEffect(() => {
         setPreventClose(guard);
         return () => setPreventClose(null);
@@ -62,7 +62,11 @@ export function usePreventDialogClose(guard: PreventCloseGuard | null): void {
 let nextDialogId = 0;
 const createId = () => `dialog-${++nextDialogId}`;
 
-type Bridge = Pick<DialogContextType, 'showDialog' | 'closeAll'>;
+type Bridge = Pick<DialogContextType, 'showDialog' | 'closeAll'> & {
+    closeTop: (options?: CloseOptions) => Promise<boolean>;
+    hasOpen: () => boolean;
+};
+
 let externalBridge: Bridge | null = null;
 
 export function showDialog<T = any>(
@@ -73,19 +77,21 @@ export function showDialog<T = any>(
     return externalBridge.showDialog(render, options);
 }
 
+export function closeTopDialog(options?: CloseOptions): Promise<boolean> {
+    return externalBridge ? externalBridge.closeTop(options) : Promise.resolve(true);
+}
+
 export function closeAllDialogs(options?: CloseOptions): Promise<boolean> {
     return externalBridge ? externalBridge.closeAll(options) : Promise.resolve(true);
 }
 
+export function hasOpenDialogs(): boolean {
+    return externalBridge ? externalBridge.hasOpen() : false;
+}
+
 const DefaultShell: React.FC<DialogShellRenderProps> = ({ children, onBackdropClick }) => (
-    <div
-        className="dialog-backdrop"
-        onClick={onBackdropClick}
-    >
-        <div
-            className="dialog-container"
-            onClick={(e) => e.stopPropagation()}
-        >
+    <div className="dialog-backdrop" onClick={onBackdropClick}>
+        <div className="dialog-container" onClick={(e) => e.stopPropagation()}>
             {children}
         </div>
     </div>
@@ -99,16 +105,6 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
     useLayoutEffect(() => {
         nodesRef.current = nodes;
     }, [nodes]);
-
-    const hasOpenDialogs = nodes.length > 0;
-    useEffect(() => {
-        if (!hasOpenDialogs) return;
-        const prev = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.body.style.overflow = prev;
-        };
-    }, [hasOpenDialogs]);
 
     const registerGuard = useCallback((id: string, guard: PreventCloseGuard | null) => {
         if (guard) guardsRef.current.set(id, guard);
@@ -151,6 +147,16 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
         []
     );
 
+    const closeTop = useCallback(
+        async (options?: CloseOptions): Promise<boolean> => {
+            const current = nodesRef.current;
+            const topNode = current[current.length - 1];
+            if (!topNode) return true;
+            return closeSubtree(topNode.id, undefined, options);
+        },
+        [closeSubtree]
+    );
+
     const closeAll = useCallback(async (options?: CloseOptions): Promise<boolean> => {
         const allTopDown = [...nodesRef.current].reverse();
         if (allTopDown.length === 0) return true;
@@ -168,6 +174,8 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
         for (const node of allTopDown) node.onClose?.(undefined);
         return true;
     }, []);
+
+    const hasOpen = useCallback(() => nodesRef.current.length > 0, []);
 
     const spawn = useCallback(
         <T = any>(
@@ -191,17 +199,17 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
     );
 
     useLayoutEffect(() => {
-        externalBridge = { showDialog: showRootDialog, closeAll };
+        externalBridge = { showDialog: showRootDialog, closeTop, closeAll, hasOpen };
         return () => {
             externalBridge = null;
         };
-    }, [showRootDialog, closeAll]);
+    }, [showRootDialog, closeTop, closeAll, hasOpen]);
 
     const rootContext = useMemo<DialogContextType>(
         () => ({
             showDialog: showRootDialog,
-            replace: showRootDialog,
-            close: (_res, opts) => closeAll(opts),
+            replaceDialog: showRootDialog,
+            closeDialog: (_res, opts) => closeAll(opts),
             closeAll,
             setPreventClose: () => {},
         }),
@@ -211,10 +219,11 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
     return (
         <DialogContext.Provider value={rootContext}>
             {children}
-            {nodes.map((node) => (
+            {nodes.map((node, index) => (
                 <DialogInstance
                     key={node.id}
                     node={node}
+                    index={index}
                     spawn={spawn}
                     closeSubtree={closeSubtree}
                     closeAll={closeAll}
@@ -228,6 +237,7 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
 
 type DialogInstanceProps = {
     node: DialogNode;
+    index: number;
     spawn: <T = any>(
         parentId: string | null,
         render: () => React.ReactNode,
@@ -241,6 +251,7 @@ type DialogInstanceProps = {
 
 const DialogInstance = React.memo(function DialogInstance({
                                                               node,
+                                                              index,
                                                               spawn,
                                                               closeSubtree,
                                                               closeAll,
@@ -254,11 +265,11 @@ const DialogInstance = React.memo(function DialogInstance({
         const el = dialogRef.current;
         if (el && !el.open) {
             closingRef.current = false;
-            el.showModal();
+            el.show();
         }
     }, []);
 
-    const close = useCallback(
+    const closeDialog = useCallback(
         async (result?: any, options?: CloseOptions): Promise<boolean> => {
             if (closingRef.current) return true;
             closingRef.current = true;
@@ -275,11 +286,11 @@ const DialogInstance = React.memo(function DialogInstance({
         [node.id, spawn]
     );
 
-    const replace = useCallback(
+    const replaceDialog = useCallback(
         <T = any>(render: () => React.ReactNode, options?: ShowDialogOptions<T>) => {
             let closeReplacement: ((opts?: CloseOptions) => Promise<boolean>) | null = null;
             let cancelled = false;
-            void close(undefined).then((didClose) => {
+            void closeDialog(undefined).then((didClose) => {
                 if (didClose && !cancelled) closeReplacement = spawn(node.parentId, render, options);
             });
             return (closeOptions?: CloseOptions) => {
@@ -288,7 +299,7 @@ const DialogInstance = React.memo(function DialogInstance({
                 return Promise.resolve(Boolean(closeOptions?.force));
             };
         },
-        [node.parentId, close, spawn]
+        [node.parentId, closeDialog, spawn]
     );
 
     const setPreventClose = useCallback(
@@ -296,11 +307,13 @@ const DialogInstance = React.memo(function DialogInstance({
         [node.id, registerGuard]
     );
 
-    const handleBackdropClick = useCallback(() => close(undefined), [close]);
+    const handleBackdropClick = useCallback(() => {
+        void closeDialog(undefined);
+    }, [closeDialog]);
 
     const contextValue = useMemo<DialogContextType>(
-        () => ({ showDialog: showChildDialog, replace, close, closeAll, setPreventClose }),
-        [showChildDialog, replace, close, closeAll, setPreventClose]
+        () => ({ showDialog: showChildDialog, replaceDialog, closeDialog, closeAll, setPreventClose }),
+        [showChildDialog, replaceDialog, closeDialog, closeAll, setPreventClose]
     );
 
     const content = useMemo(() => node.render(), [node]);
@@ -308,13 +321,7 @@ const DialogInstance = React.memo(function DialogInstance({
     return (
         <dialog
             ref={dialogRef}
-            onCancel={(e) => {
-                e.preventDefault();
-                void close(undefined);
-            }}
-            onClose={() => {
-                if (!closingRef.current) void close(undefined);
-            }}
+            style={{ zIndex: 1000 + index * 10 }}
             className="dialog-host"
         >
             <DialogContext.Provider value={contextValue}>

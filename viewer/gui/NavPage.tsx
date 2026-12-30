@@ -557,17 +557,18 @@ const NavPage=(props:PageProps)=>{
             //only called once when page is loaded
             if (MapHolder.getCurrentChartEntry()) return;
             if (neededChart) {
-                dialogCtx.showDialog(() => {
+                const waitDialog=dialogCtx.showDialog(() => {
                     return (<DialogFrame title={"Waiting for chart"}>
                             <DialogText>{neededChart.displayName || neededChart.name || neededChart.key}</DialogText>
                             <DialogButtons buttonList={DBCancel()}/>
                         </DialogFrame>
                     );
-                }, () => {
+                }, {onClose:() => {
                     const runDialog = !!initialDialogRef.current;
                     initialDialogRef.current = undefined;
                     if (!MapHolder.getCurrentChartEntry() && runDialog) runSelectChart();
-                }).then((cancel) => initialDialogRef.current = cancel);
+                }})
+                initialDialogRef.current = waitDialog;
                 handler.startTimer(seq);
             }
             else{

@@ -69,6 +69,7 @@ import {getPageTitle} from "../components/pagetitles";
 import {ButtonEvent, ButtonEventHandler} from "../components/Button.types";
 import {IDialogContext} from "../components/DialogContext.types";
 import {getAndroidApi} from "../util/androidInterface.ts";
+import base from "../base.ts";
 
 class Page extends CopyAware{
     name:string;
@@ -243,7 +244,7 @@ export interface MainNavProps{
 }
 const runActionDialog=(dialogContext:IDialogContext)=>{
     dialogContext.replaceDialog(()=><ActionDialog actionButtons={actionButtons().concat(addons.getPageUserButtons(PAGEIDS.ACTIONS,false,true))}/>,
-        ()=>dialogContext.closeDialog());
+        {onClose:()=>dialogContext.closeDialog()});
 };
 const KeyActions={
     Cancel:'Cancel',
@@ -430,6 +431,7 @@ export const InjectMainMenu=(
             if (columns == MainColumns.five && ! noExpand) colClass="col5";
             else if (columns == MainColumns.seven && ! noExpand) colClass="col7";
             else if (columns == MainColumns.all && ! noExpand) colClass="full";
+            base.log("col class",colClass)
             const cleanup=await showDialog(dialogContext,()=><MainNav
                 current={pagename}
                 currentButtons={computedButtons}
@@ -437,7 +439,7 @@ export const InjectMainMenu=(
                 cancelCallback={mainCancel}
             />,()=>{
                 globalstore.storeData(keys.gui.global.mainNavVisible,undefined);
-            },{coverClassName:Helper.concatsp('MainNavCover',colClass)})
+            },{/* TODOcoverClassName:Helper.concatsp('MainNavCover',colClass)*/})
             globalstore.storeData(keys.gui.global.mainNavVisible,cleanup);
         },
         storeKeys:{

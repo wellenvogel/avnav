@@ -17,7 +17,6 @@ import KeyHandler from '../util/keyhandler';
 import {useTimer} from "../util/UiHelper";
 import Helper from "../util/helper";
 import {useStore, useStoreState} from "../hoc/Dynamic";
-import {DialogDisplay} from "./OverlayDialog";
 import {ButtonDef} from "./Button";
 import {PageType} from "../util/pageids";
 import {addonViewManager} from "./AddonView";
@@ -82,7 +81,7 @@ export const PageFrame=
     useEffect(() => {
         if (hideCallback) hideCallback(hidden);
     },[hidden]);
-    const timer=useTimer((sequence)=>{
+    useTimer((sequence,handler)=>{
         if (autoHideButtons !== undefined && ! isEditing){
             const now=Helper.now();
             if (globalStore.getData(keys.gui.global.hasActiveInputs)){
@@ -94,7 +93,7 @@ export const PageFrame=
                 }
             }
         }
-        timer.startTimer(sequence);
+        handler.startTimer(sequence);
     },1000,true);
     const userEvent=useCallback((ev:SyntheticEvent)=>{
         lastUserEvent.current=Helper.now();
@@ -137,7 +136,6 @@ export const PageLeft=
                     <DynamicTitleIcons/>
                 </Headline>
                 : null}
-            <DialogDisplay name={'page'}/>
             {AddOn?<AddOn></AddOn>:children}
             <Alarm/>
 
@@ -145,7 +143,6 @@ export const PageLeft=
 }
 
 const Page=
-    // eslint-disable-next-line react/display-name
     (props:PageProps)=>{
         return <PageFrame
             className={props.className}

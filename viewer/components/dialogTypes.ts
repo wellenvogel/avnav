@@ -37,11 +37,11 @@ export type DialogContextType = {
         render: () => React.ReactNode,
         options?: ShowDialogOptions<T>
     ) => (closeOptions?: CloseOptions) => Promise<boolean>;
-    replace: <T = any>(
+    replaceDialog: <T = any>(
         render: () => React.ReactNode,
         options?: ShowDialogOptions<T>
     ) => (closeOptions?: CloseOptions) => Promise<boolean>;
-    close: <T = any>(result?: T, options?: CloseOptions) => Promise<boolean>;
+    closeDialog: <T = any>(result?: T, options?: CloseOptions) => Promise<boolean>;
     closeAll: (options?: CloseOptions) => Promise<boolean>;
     setPreventClose: (guard: PreventCloseGuard | null) => void;
 };
