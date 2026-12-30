@@ -24,6 +24,41 @@
   z-index: 100;
 
 }
+.dialog-host {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100vh;
+  background: transparent;
+  border: none;
+  overflow: visible;
+}
+
+.dialog-host::backdrop {
+  background: transparent;
+}
+/* 2. DefaultShell: Full-screen dimmed backdrop */
+.dialog-backdrop {
+  position: fixed;            /* fixed */
+  inset: 0;                   /* inset-0 (top: 0; right: 0; bottom: 0; left: 0) */
+  display: flex;              /* flex */
+  align-items: center;        /* items-center */
+  justify-content: center;    /* justify-center */
+  background-color: rgba(0, 0, 0, 0.5); /* bg-black/50 */
+  padding: 1rem;              /* p-4 (16px) */
+}
+
+/* 3. DefaultShell: Centered modal container */
+.dialog-container {
+  background-color: #ffffff;  /* bg-white */
+  border-radius: 0.75rem;     /* rounded-xl (12px) */
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); /* shadow-2xl */
+  max-width: 32rem;           /* max-w-lg (512px) */
+  width: 100%;                /* w-full */
+  overflow: hidden;           /* overflow-hidden */
+}
 ///-----tests end
 
 //----------------------------------------------------------------------------------------

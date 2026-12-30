@@ -20,7 +20,7 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-//https://share.google/aimode/1npfBCC3lx0h1WvCE
+//https://share.google/aimode/R5m8EL3yVuDktfMqZ
 import React, {
     createContext,
     useContext,
@@ -31,132 +31,142 @@ import React, {
     useCallback,
     useMemo,
 } from 'react';
+import type {
+    ShowDialogOptions,
+    CloseOptions,
+    PreventCloseGuard,
+    DialogContextType,
+    DialogNode,
+    DialogShellRenderProps,
+    DialogRootProps,
+} from './dialogTypes';
 
-type ShowDialogOptions<T = any> = {
-    onClose?: (result?: T) => void;
-};
-
-type DialogContextType = {
-    showDialog: <T = any>(
-        render: () => React.ReactNode,
-        options?: ShowDialogOptions<T>
-    ) => () => void;
-    replace: <T = any>(
-        render: () => React.ReactNode,
-        options?: ShowDialogOptions<T>
-    ) => () => void;
-    close: <T = any>(result?: T) => void;
-    closeAll: () => void;
-};
-
-type DialogNode = {
-    id: string;
-    parentId: string | null;
-    render: () => React.ReactNode;
-    onClose?: (result?: any) => void;
-};
+export * from './dialogTypes';
 
 const DialogContext = createContext<DialogContextType | null>(null);
 
-export const useDialog = () => {
+export const useDialog = (): DialogContextType => {
     const ctx = useContext(DialogContext);
-    if (!ctx) throw new Error('useDialog must be used within <DialogRoot> or a <Dialog>');
+    if (!ctx) throw new Error('useDialog must be used within <DialogRoot> or a dialog');
     return ctx;
 };
 
-// ============================================================================
-// MODULE-LEVEL COUNTER & IMPERATIVE BRIDGE
-// ============================================================================
-let nextDialogId = 0;
-function createId(): string {
-    nextDialogId += 1;
-    return `dialog-${nextDialogId}`;
+export function usePreventDialogClose(guard: PreventCloseGuard | null): void {
+    const { setPreventClose } = useDialog();
+    useLayoutEffect(() => {
+        setPreventClose(guard);
+        return () => setPreventClose(null);
+    }, [guard, setPreventClose]);
 }
 
-type ExternalDialogBridge = {
-    showDialog: DialogContextType['showDialog'];
-    closeAll: () => void;
-};
+let nextDialogId = 0;
+const createId = () => `dialog-${++nextDialogId}`;
 
-let externalBridge: ExternalDialogBridge | null = null;
+type Bridge = Pick<DialogContextType, 'showDialog' | 'closeAll'>;
+let externalBridge: Bridge | null = null;
 
-/**
- * Can be called from anywhere (legacy code, plain JS/TS functions, callbacks)
- * without needing useDialog() or access to a parent component.
- */
 export function showDialog<T = any>(
     render: () => React.ReactNode,
     options?: ShowDialogOptions<T>
-): () => void {
-    if (!externalBridge) {
-        throw new Error('showDialog() called before <DialogRoot> was mounted.');
-    }
+): (closeOptions?: CloseOptions) => Promise<boolean> {
+    if (!externalBridge) throw new Error('showDialog() called before <DialogRoot> mounted.');
     return externalBridge.showDialog(render, options);
 }
 
-export function closeAllDialogs(): void {
-    externalBridge?.closeAll();
+export function closeAllDialogs(options?: CloseOptions): Promise<boolean> {
+    return externalBridge ? externalBridge.closeAll(options) : Promise.resolve(true);
 }
 
-// ============================================================================
-// 1. ROOT PROVIDER (Single source of truth for the dialog tree)
-// ============================================================================
-export function DialogRoot({ children }: { children: React.ReactNode }) {
-    const [nodes, setNodes] = useState<DialogNode[]>([]);
-    const nodesRef = useRef<DialogNode[]>(nodes);
+const DefaultShell: React.FC<DialogShellRenderProps> = ({ children, onBackdropClick }) => (
+    <div
+        className="dialog-backdrop"
+        onClick={onBackdropClick}
+    >
+        <div
+            className="dialog-container"
+            onClick={(e) => e.stopPropagation()}
+        >
+            {children}
+        </div>
+    </div>
+);
 
-    // React 18 & 19 Compiler-safe ref sync (avoids mutating refs during render)
+export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) {
+    const [nodes, setNodes] = useState<DialogNode[]>([]);
+    const nodesRef = useRef<DialogNode[]>([]);
+    const guardsRef = useRef<Map<string, PreventCloseGuard>>(new Map());
+
     useLayoutEffect(() => {
         nodesRef.current = nodes;
     }, [nodes]);
 
-    // Prevent background scroll bleed-through (specifically fixes iOS 15.4–16.3)
     const hasOpenDialogs = nodes.length > 0;
     useEffect(() => {
         if (!hasOpenDialogs) return;
-
-        const prevOverflow = document.body.style.overflow;
+        const prev = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => {
-            document.body.style.overflow = prevOverflow;
+            document.body.style.overflow = prev;
         };
     }, [hasOpenDialogs]);
 
-    // Recursively closes all descendants (deepest first), then closes `id` itself
-    const closeSubtree = useCallback((id: string, result?: any) => {
-        const current = nodesRef.current;
-        if (!current.some((n) => n.id === id)) return;
-
-        const toClose: DialogNode[] = [];
-        const collectDescendants = (targetId: string) => {
-            const children = current.filter((n) => n.parentId === targetId).reverse();
-            for (const child of children) {
-                collectDescendants(child.id);
-                toClose.push(child);
-            }
-        };
-
-        collectDescendants(id);
-        const targetNode = current.find((n) => n.id === id);
-        if (targetNode) toClose.push(targetNode);
-
-        const idsToRemove = new Set(toClose.map((n) => n.id));
-        setNodes((prev) => prev.filter((n) => !idsToRemove.has(n.id)));
-
-        // Fire onClose callbacks from deepest child up to `id`
-        for (const node of toClose) {
-            node.onClose?.(node.id === id ? result : undefined);
-        }
+    const registerGuard = useCallback((id: string, guard: PreventCloseGuard | null) => {
+        if (guard) guardsRef.current.set(id, guard);
+        else guardsRef.current.delete(id);
     }, []);
 
-    const closeAll = useCallback(() => {
-        const allTopDown = [...nodesRef.current].reverse();
-        if (allTopDown.length === 0) return;
+    const closeSubtree = useCallback(
+        async (id: string, result?: any, options?: CloseOptions): Promise<boolean> => {
+            const current = nodesRef.current;
+            if (!current.some((n) => n.id === id)) return true;
 
-        setNodes([]);
-        for (const node of allTopDown) {
-            node.onClose?.(undefined);
+            const toClose: DialogNode[] = [];
+            const collect = (targetId: string) => {
+                for (const child of current.filter((n) => n.parentId === targetId).reverse()) {
+                    collect(child.id);
+                    toClose.push(child);
+                }
+            };
+            collect(id);
+            const targetNode = current.find((n) => n.id === id);
+            if (targetNode) toClose.push(targetNode);
+
+            if (!options?.force) {
+                for (const node of toClose) {
+                    const guard = guardsRef.current.get(node.id);
+                    if (guard && (await guard())) return false;
+                }
+            }
+
+            const ids = new Set(toClose.map((n) => n.id));
+            ids.forEach((removedId) => guardsRef.current.delete(removedId));
+            nodesRef.current = nodesRef.current.filter((n) => !ids.has(n.id));
+            setNodes((prev) => prev.filter((n) => !ids.has(n.id)));
+
+            for (const node of toClose) {
+                node.onClose?.(node.id === id ? result : undefined);
+            }
+            return true;
+        },
+        []
+    );
+
+    const closeAll = useCallback(async (options?: CloseOptions): Promise<boolean> => {
+        const allTopDown = [...nodesRef.current].reverse();
+        if (allTopDown.length === 0) return true;
+
+        if (!options?.force) {
+            for (const node of allTopDown) {
+                const guard = guardsRef.current.get(node.id);
+                if (guard && (await guard())) return false;
+            }
         }
+
+        guardsRef.current.clear();
+        nodesRef.current = [];
+        setNodes([]);
+        for (const node of allTopDown) node.onClose?.(undefined);
+        return true;
     }, []);
 
     const spawn = useCallback(
@@ -167,12 +177,9 @@ export function DialogRoot({ children }: { children: React.ReactNode }) {
         ) => {
             const id = createId();
             const newNode: DialogNode = { id, parentId, render, onClose: options?.onClose };
-
-            // Keep nodesRef immediately consistent if multiple dialogs spawn synchronously in the same tick
             nodesRef.current = [...nodesRef.current, newNode];
             setNodes((prev) => [...prev, newNode]);
-
-            return () => closeSubtree(id, undefined);
+            return (closeOptions?: CloseOptions) => closeSubtree(id, undefined, closeOptions);
         },
         [closeSubtree]
     );
@@ -183,7 +190,6 @@ export function DialogRoot({ children }: { children: React.ReactNode }) {
         [spawn]
     );
 
-    // Register module-level bridge synchronously before child effects run
     useLayoutEffect(() => {
         externalBridge = { showDialog: showRootDialog, closeAll };
         return () => {
@@ -195,8 +201,9 @@ export function DialogRoot({ children }: { children: React.ReactNode }) {
         () => ({
             showDialog: showRootDialog,
             replace: showRootDialog,
-            close: closeAll,
+            close: (_res, opts) => closeAll(opts),
             closeAll,
+            setPreventClose: () => {},
         }),
         [showRootDialog, closeAll]
     );
@@ -205,38 +212,41 @@ export function DialogRoot({ children }: { children: React.ReactNode }) {
         <DialogContext.Provider value={rootContext}>
             {children}
             {nodes.map((node) => (
-                <DialogShell
+                <DialogInstance
                     key={node.id}
                     node={node}
                     spawn={spawn}
                     closeSubtree={closeSubtree}
                     closeAll={closeAll}
+                    registerGuard={registerGuard}
+                    Shell={Shell}
                 />
             ))}
         </DialogContext.Provider>
     );
 }
 
-// ============================================================================
-// 2. DIALOG SHELL (Memoized native <dialog> wrapper per node)
-// ============================================================================
-type DialogShellProps = {
+type DialogInstanceProps = {
     node: DialogNode;
     spawn: <T = any>(
         parentId: string | null,
         render: () => React.ReactNode,
         options?: ShowDialogOptions<T>
-    ) => () => void;
-    closeSubtree: (id: string, result?: any) => void;
-    closeAll: () => void;
+    ) => (closeOptions?: CloseOptions) => Promise<boolean>;
+    closeSubtree: (id: string, result?: any, options?: CloseOptions) => Promise<boolean>;
+    closeAll: (options?: CloseOptions) => Promise<boolean>;
+    registerGuard: (id: string, guard: PreventCloseGuard | null) => void;
+    Shell: React.ComponentType<DialogShellRenderProps>;
 };
 
-const DialogShell = React.memo(function DialogShell({
-                                                        node,
-                                                        spawn,
-                                                        closeSubtree,
-                                                        closeAll,
-                                                    }: DialogShellProps) {
+const DialogInstance = React.memo(function DialogInstance({
+                                                              node,
+                                                              spawn,
+                                                              closeSubtree,
+                                                              closeAll,
+                                                              registerGuard,
+                                                              Shell,
+                                                          }: DialogInstanceProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closingRef = useRef(false);
 
@@ -249,10 +259,12 @@ const DialogShell = React.memo(function DialogShell({
     }, []);
 
     const close = useCallback(
-        (result?: any) => {
-            if (closingRef.current) return;
+        async (result?: any, options?: CloseOptions): Promise<boolean> => {
+            if (closingRef.current) return true;
             closingRef.current = true;
-            closeSubtree(node.id, result);
+            const didClose = await closeSubtree(node.id, result, options);
+            if (!didClose) closingRef.current = false;
+            return didClose;
         },
         [node.id, closeSubtree]
     );
@@ -263,23 +275,32 @@ const DialogShell = React.memo(function DialogShell({
         [node.id, spawn]
     );
 
-    // Semantic replace: close this dialog (+ children) and spawn on its parent
     const replace = useCallback(
         <T = any>(render: () => React.ReactNode, options?: ShowDialogOptions<T>) => {
-            close(undefined);
-            return spawn(node.parentId, render, options);
+            let closeReplacement: ((opts?: CloseOptions) => Promise<boolean>) | null = null;
+            let cancelled = false;
+            void close(undefined).then((didClose) => {
+                if (didClose && !cancelled) closeReplacement = spawn(node.parentId, render, options);
+            });
+            return (closeOptions?: CloseOptions) => {
+                if (closeReplacement) return closeReplacement(closeOptions);
+                cancelled = true;
+                return Promise.resolve(Boolean(closeOptions?.force));
+            };
         },
         [node.parentId, close, spawn]
     );
 
+    const setPreventClose = useCallback(
+        (guard: PreventCloseGuard | null) => registerGuard(node.id, guard),
+        [node.id, registerGuard]
+    );
+
+    const handleBackdropClick = useCallback(() => close(undefined), [close]);
+
     const contextValue = useMemo<DialogContextType>(
-        () => ({
-            showDialog: showChildDialog,
-            replace,
-            close,
-            closeAll,
-        }),
-        [showChildDialog, replace, close, closeAll]
+        () => ({ showDialog: showChildDialog, replace, close, closeAll, setPreventClose }),
+        [showChildDialog, replace, close, closeAll, setPreventClose]
     );
 
     const content = useMemo(() => node.render(), [node]);
@@ -287,17 +308,19 @@ const DialogShell = React.memo(function DialogShell({
     return (
         <dialog
             ref={dialogRef}
+            onCancel={(e) => {
+                e.preventDefault();
+                void close(undefined);
+            }}
             onClose={() => {
-                if (!closingRef.current) close(undefined);
+                if (!closingRef.current) void close(undefined);
             }}
-            onClick={(e) => {
-                if (e.target === dialogRef.current) close(undefined);
-            }}
-            className="rounded-lg p-6 shadow-xl backdrop:bg-black/50"
+            className="dialog-host"
         >
             <DialogContext.Provider value={contextValue}>
-                {content}
+                <Shell onBackdropClick={handleBackdropClick}>{content}</Shell>
             </DialogContext.Provider>
         </dialog>
     );
 });
+

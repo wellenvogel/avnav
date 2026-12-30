@@ -363,7 +363,6 @@ function TestDialog(){
     const [remaining, setRemaining] = useState(10);
     useEffect(()=>{
         const iv=window.setInterval(()=>{
-            let done=false;
             setRemaining(old=>{
                 return old-1
             });
@@ -371,7 +370,7 @@ function TestDialog(){
         return ()=>window.clearInterval(iv)
     },[])
     useEffect(()=>{
-        if (remaining <=0) close();
+        //if (remaining <=0) close();
     },[remaining])
     return <div className={"newDialog"}>
         <h2>TestDialog</h2>
@@ -384,6 +383,13 @@ function TestDialog(){
             })
         }}>Nested</DB>
         <DB onClick={()=>{close()}}>Close</DB>
+    </div>
+}
+function DialogShell({children, onBackdropClick}){
+    return <div className={"overlay_cover_active"} onClick={()=>onBackdropClick()}>
+        <div className={"dialog"} onClick={(ev)=>ev.stopPropagation()}>
+            {children}
+        </div>
     </div>
 }
 class App extends React.Component {
@@ -702,7 +708,7 @@ class App extends React.Component {
             globalStore.getData(keys.gui.global.preventAlarms) ||
             globalStore.getData(keys.gui.global.preventAlarmSound)
         ) && globalStore.getData(keys.properties.localAlarmSound)
-        return <DialogRoot><div
+        return <DialogRoot Shell={DialogShell}><div
             className={appClass}
             ref={this.appRef}
             style={{fontSize: this.props.fontSize+"px"}}
