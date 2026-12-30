@@ -266,17 +266,15 @@ export const EditPageDialog=(props:EditPageDialogProps)=>{
                             LayoutHandler.withTransaction(props.page,
                                     (handler)=>{
                                         let hasChanges=false;
-                                        for (const pn in panelList){
-                                            const panel=panelList[pn];
-                                            hasChanges ||= writeToLayoutHandler(handler,pageName,panel.name,panel.combinations);
+                                        // always write first: "hasChanges ||= write()" would skip the write
+                                        for (const panel of panelList){
+                                            hasChanges = writeToLayoutHandler(handler,pageName,panel.name,panel.combinations) || hasChanges;
                                         }
-                                        if (props.updateValues) hasChanges ||=props.updateValues(values);
-                                        if (! hasChanges){
-                                            const oldOptions=LayoutHandler.getOptionValues(props.handledOptions);
-                                            if (! shallowEqual(oldOptions,currentOptions)){
-                                                hasChanges=true;
-                                                handler.setTemporaryOptionValues(currentOptions);
-                                            }
+                                        if (props.updateValues) hasChanges = props.updateValues(values) || hasChanges;
+                                        const oldOptions=LayoutHandler.getOptionValues(props.handledOptions);
+                                        if (! shallowEqual(oldOptions,currentOptions)){
+                                            hasChanges=true;
+                                            handler.setTemporaryOptionValues(currentOptions);
                                         }
                                         return hasChanges;
                                     })
