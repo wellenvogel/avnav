@@ -69,6 +69,7 @@ export const showPromiseDialog=<T=any,>(
                     if (!resolved) reject()
                 })
             })
+            return
         }
         newShowDialog(()=>{
             return <Dialog {...args} resolveFunction={(val:T)=>{
