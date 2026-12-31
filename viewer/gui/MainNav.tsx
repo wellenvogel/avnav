@@ -70,6 +70,7 @@ import {ButtonEvent, ButtonEventHandler} from "../components/Button.types";
 import {IDialogContext} from "../components/DialogContext.types";
 import {getAndroidApi} from "../util/androidInterface.ts";
 import base from "../base.ts";
+import {closeAllDialogs} from "../components/DialogProvider.tsx";
 
 class Page extends CopyAware{
     name:string;
@@ -432,6 +433,7 @@ export const InjectMainMenu=(
             else if (columns == MainColumns.seven && ! noExpand) colClass="col7";
             else if (columns == MainColumns.all && ! noExpand) colClass="full";
             base.log("col class",colClass)
+            await closeAllDialogs();
             const cleanup=await showDialog(dialogContext,()=><MainNav
                 current={pagename}
                 currentButtons={computedButtons}

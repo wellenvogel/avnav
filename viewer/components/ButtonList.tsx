@@ -16,7 +16,7 @@ const storeKeys={
     dimensions: keys.gui.global.windowDimForce,
     buttonCols: keys.properties.buttonCols,
     isEditing: keys.gui.global.layoutEditing,
-    showShade:keys.properties.showButtonShade
+    showShade:keys.properties.showButtonShade,
 }
 
 type ButtonListPropsI=ButtonListProps & Record<keyof typeof storeKeys,any>;
@@ -154,13 +154,13 @@ const ButtonList = (iprops:ButtonListProps) => {
             }
         }
         if (overflowItems.length > 0 && !sprops.buttonCols) {
-            mainItems.push({
+            mainItems.push(injectConfig({
                 ...ButtonDefs.Overflow,
                 toggle: showOverflow,
                 onClick: () => {
                     setShowOverflow((old) => !old)
                 }
-            });
+            }));
         }
     }
     if (hasOverflow) {

@@ -17,6 +17,7 @@ import {
     ButtonProps,
     DynamicButtonProps
 } from "./Button.types";
+import {closeAllDialogs} from "./DialogProvider.tsx";
 
 
 
@@ -108,9 +109,9 @@ const Button = (sprops:ButtonProps) => {
             base.log("synthetic button click",idxRef.current);
             const ev=new Event("click",{bubbles:true});
             if (!iprops.closeDialogs) bref.current.dispatchEvent(ev);
-            else dialogContext.closeDialog().then(()=>bref.current.dispatchEvent(ev));
+            else closeAllDialogs().then(()=>bref.current.dispatchEvent(ev));
         }
-    },[sprops.onClick, disabledv, iprops.closeDialogs, dialogContext])
+    },[sprops.onClick, disabledv, iprops.closeDialogs])
     useKeyEventHandlerPlain(sprops.name, KeyComponents.BUTTON, () => {
         syntheticClick();
     });
@@ -141,9 +142,7 @@ const Button = (sprops:ButtonProps) => {
                 click(avev);
             }
             else {
-                dialogContext.closeDialog().then(() =>
-                    click(avev)
-                );
+                closeAllDialogs().then(()=>click(avev))
             }
         }
     }
