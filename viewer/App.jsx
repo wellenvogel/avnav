@@ -344,42 +344,8 @@ const HandlerHelper=({history})=>{
     return null
 }
 
-function NestedDialog(){
-    const {close,closeAll}=useNewDialog()
-    return <DialogFrame className={"Nested"} title="Nested Dialog">
-        <DB onClick={close}>Close</DB>
-        <DB onClick={closeAll}>CloseAll</DB>
-    </DialogFrame>
-}
-
-function TestDialog(){
-    const {close,showDialog}=useNewDialog()
-    const [remaining, setRemaining] = useState(10);
-    useEffect(()=>{
-        const iv=window.setInterval(()=>{
-            setRemaining(old=>{
-                return old-1
-            });
-        },1000)
-        return ()=>window.clearInterval(iv)
-    },[])
-    useEffect(()=>{
-        //if (remaining <=0) close();
-    },[remaining])
-    return <DialogFrame className={"TestDialog"} title={"Test Dialog"}>
-        <p>Remain: <span>{remaining}</span></p>
-        <DB onClick={()=>{
-            showDialog(()=><NestedDialog/>,{
-                onClose:()=>{
-                    console.log("nested closed")
-                }
-            })
-        }}>Nested</DB>
-        <DB onClick={()=>{close()}}>Close</DB>
-    </DialogFrame>
-}
 function DialogShell({children, onBackdropClick}){
-    return <div className={"overlay_cover_active new-dialog-container"} onClick={()=>onBackdropClick()}>
+    return <div className={"new-dialog-container"} onClick={()=>onBackdropClick()}>
         {children}
     </div>
 }
@@ -724,11 +690,6 @@ class App extends React.Component {
                 this.buttonSizer=el;
                 this.computeButtonSizes();
             }}/>
-            <Button onClick={()=>{
-                showNewDialog(()=><TestDialog/>,{
-                    onClose:()=>{console.log("TestDialog closed")}
-                })
-            }} className={'TestButton'}>Test</Button>
         </div>
         </DialogRoot>
         </HistoryContext>
