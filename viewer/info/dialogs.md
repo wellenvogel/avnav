@@ -1,6 +1,7 @@
 # Nested Dialog System — Architecture & Requirements Handoff
 
-**[2026/12/31 with Gemini](https://share.google/aimode/RF8RUkd50iyfUAKsa)**
+**[2026/12/31 with Gemini](https://share.google/aimode/LKJVVBQ94FiDuGvFl)**
+
 
 ## 1. Functional & Non-Functional Requirements
 
@@ -15,6 +16,7 @@
 * **Return Value & Callbacks:** Every `showDialog` / `replaceDialog` call accepts an optional `{ onClose?: (result) => void }` callback and returns a programmatic close handle `(options?: { force?: boolean }) => Promise<boolean>`.
 * **Legacy / Non-Hook Bridge:** Module-level functions (`showDialog`, `closeTopDialog`, `closeAllDialogs`, `hasOpenDialogs`) allow deeply nested or non-React legacy code to trigger and control dialogs without hook access.
 * **Interactive Right-Side UI:** The right portion of the viewport (e.g., `320px` sidebar) must remain **visible, scrollable, and clickable** while dialogs are open on the left.
+* **Global CSS Inheritance:** Dialogs render inline inside `<DialogRoot>` (no `createPortal` to `document.body`) so they inherit global CSS classes and theme variables from the top-level layout wrapper.
 * **Deferred Keyboard Handling:** Global keyboard shortcuts (such as `Escape`) are intentionally omitted from `DialogProvider` and will be wired up externally using `hasOpenDialogs()` and `closeTopDialog()`.
 * **Testing Support:** `<DialogRoot interceptContext={...}>` allows wrapping, spying on, or mocking `DialogContextType` methods in unit tests.
 
@@ -27,9 +29,10 @@
 
 ## 2. Key Architectural Decisions
 
-1. **Portal + `<div role="dialog">` Instead of `<dialog>`:**
+1. **Inline `<div role="dialog">` Instead of `<dialog>` or `createPortal`:**
    * Native `showModal()` marks everything outside `<dialog>` as `inert`, which would block interaction with the right-side UI.
-   * Rendering `<div role="dialog">` via `createPortal(..., document.body)` with incremental `z-index` (`1000 + index * 10`) avoids parent stacking-context traps, eliminates imperative `ref.show()` effects, and keeps the right panel interactive via `pointer-events`.
+   * Avoiding `createPortal` keeps dialogs inside the top-level layout wrapper so global CSS classes apply automatically. `<DialogRoot>` should be mounted near the top of the app tree (outside any containers with `transform` or low `z-index` stacking contexts).
+   * Incremental `z-index` (`1000 + index * 10`) and CSS `pointer-events` (`none` on `.dialog-host`, `auto` on `.dialog-backdrop` and `.dialog-container`) ensure proper stacking while keeping the right panel clickable.
 2. **Flat Parent-Child Tree (`DialogNode[]`):**
    * Dialogs are stored in a flat array of `{ id, parentId, render, onClose }` nodes inside `DialogRoot`.
    * Closing any node (`closeSubtree`) traverses `parentId` links to check `usePreventDialogClose` guards and invoke `onClose` callbacks **top-down (deepest child first)** before unmounting.
@@ -50,4 +53,3 @@
 ### Planned Future Extensions
 * Wire up the app's global keyboard manager to `hasOpenDialogs()` and `closeTopDialog()`.
 * Optionally add enter/exit transitions to `.dialog-backdrop` and `.dialog-container` in `dialogs.less`.
-

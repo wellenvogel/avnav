@@ -20,7 +20,7 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-//https://share.google/aimode/ItvGfrYA9WZpmIVpB
+//https://share.google/aimode/LKJVVBQ94FiDuGvFl
 import React, {
     createContext,
     useContext,
@@ -30,7 +30,6 @@ import React, {
     useCallback,
     useMemo,
 } from 'react';
-import { createPortal } from 'react-dom';
 import type {
     ShowDialogOptions,
     CloseOptions,
@@ -228,26 +227,19 @@ export function DialogRoot({
     return (
         <DialogContext.Provider value={rootContext}>
             {children}
-            {typeof document !== 'undefined' &&
-                nodes.length > 0 &&
-                createPortal(
-                    <>
-                        {nodes.map((node, index) => (
-                            <DialogInstance
-                                key={node.id}
-                                node={node}
-                                index={index}
-                                spawn={spawn}
-                                closeSubtree={closeSubtree}
-                                closeAll={closeAll}
-                                registerGuard={registerGuard}
-                                Shell={Shell}
-                                interceptContext={interceptContext}
-                            />
-                        ))}
-                    </>,
-                    document.body
-                )}
+            {nodes.map((node, index) => (
+                <DialogInstance
+                    key={node.id}
+                    node={node}
+                    index={index}
+                    spawn={spawn}
+                    closeSubtree={closeSubtree}
+                    closeAll={closeAll}
+                    registerGuard={registerGuard}
+                    Shell={Shell}
+                    interceptContext={interceptContext}
+                />
+            ))}
         </DialogContext.Provider>
     );
 }

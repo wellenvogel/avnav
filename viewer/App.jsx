@@ -2,7 +2,7 @@
 
 import React, {createRef, useCallback, useEffect, useRef, useState} from 'react';
 import History from './util/history';
-import Dynamic from './hoc/Dynamic';
+import Dynamic, {useStore} from './hoc/Dynamic';
 import keys, {ButtonFontSizeFactor} from './util/keys';
 import InfoPage from './gui/InfoPage';
 import GpsPage from './gui/GpsPage';
@@ -48,7 +48,7 @@ import mapholder from "./map/mapholder";
 import 'drag-drop-touch';
 import {ConfirmDialog} from "./components/BasicDialogs";
 import PropTypes from "prop-types";
-import Helper from "./util/helper";
+import Helper, {concatsp} from "./util/helper";
 import {HistoryContext, useHistory} from "./components/HistoryProvider";
 import {RouteSyncDialog} from "./components/RouteInfoHelper";
 import {PAGEIDS} from "./util/pageids";
@@ -157,21 +157,14 @@ const Router = (props) => {
     if (Page === undefined) {
         Page = Other;
     }
-    let className = Helper.concatsp("pageFrame",
-        props.nightMode ? "nightMode" : undefined,
-        props.btText? CL_BUTTON_TEXT:undefined,
-        props.mainBtText?CL_MAINBT_TEXT:undefined,
-        "icon-"+props.iconSet
-        );
-    let style = {};
-    if (props.nightMode) style['opacity'] = globalStore.getData(keys.properties.nightFade) / 100;
-    let dimStyle = {opacity: 0.5};
+    let className = Helper.concatsp("pageFrame");
     let nCol=1;
     if (props.windowDimensions && props.buttonWidth && props.fontSize){
         const width=props.windowDimensions.width - props.buttonWidth;
         const limit=props.pageColumnWidth*props.fontSize/14;
         nCol=Math.floor(width/limit);
     }
+    let dimStyle = {opacity: 0.5};
     return <div className={className}>
         {props.dim ?
             <div
@@ -182,7 +175,6 @@ const Router = (props) => {
             : null}
         <Page
             id={location?.location}
-            style={style}
             options={location?.options}
             location={location?.location}
             small={props.smallDisplay}
@@ -197,14 +189,10 @@ Router.propTypes = {
     isEditing: PropTypes.bool,
     windowDimensions: PropTypes.object,
     dim: PropTypes.bool,
-    nightMode: PropTypes.bool,
     smallDisplay: PropTypes.bool,
     pageColumnWidth: PropTypes.number,
     buttonWidth: PropTypes.number,
     fontSize: PropTypes.number,
-    btText: PropTypes.bool,
-    mainBtText: PropTypes.bool,
-    iconSet: PropTypes.string
 }
 
 const DynamicRouter=Dynamic(Router);
@@ -223,35 +211,7 @@ let lastError={
 };
 
 
-const MainBody = ({ history, nightMode}) => {
-    return (
-            <DynamicRouter
-                storeKeys={{
-                    sequence: keys.gui.global.propertySequence,
-                    reloadSequence: keys.gui.global.reloadSequence,
-                    addonsChanged: keys.gui.global.addonsChanged,
-                    windowDimensions: keys.gui.global.windowDimensions,
-                    dim: keys.gui.global.dimActive,
-                    isEditing: keys.gui.global.layoutEditing,
-                    layoutSequence: keys.gui.global.layoutSequence,
-                    smallDisplay: keys.gui.global.smallDisplay,
-                    pageColumnWidth: keys.properties.pageColumnWidth,
-                    buttonWidth:keys.gui.global.computedButtonWidth,
-                    fontSize: keys.properties.baseFontSize,
-                    btText: keys.properties.buttonText,
-                    mainBtText: keys.properties.mainBtText,
-                    iconSet: keys.properties.buttonIconSet,
-                    ...keys.gui.capabilities
-                }}
-                history={history}
-                nightMode={nightMode}
-            />
-    )
-};
-MainBody.propTypes = {
-    history: PropTypes.instanceOf(History),
-    nightMode: PropTypes.bool,
-}
+
 
 const hideSplash=()=>{
     const spe=document.querySelector("#splash");
@@ -347,6 +307,40 @@ const HandlerHelper=({history})=>{
 function DialogShell({children, onBackdropClick}){
     return <div className={"new-dialog-container"} onClick={()=>onBackdropClick()}>
         {children}
+    </div>
+}
+function AppComponent({children,appRef}){
+    const storeProps=useStore({},{
+        storeKeys:{
+            fontSize: keys.properties.baseFontSize,
+            smallDisplay: keys.gui.global.smallDisplay,
+            nightMode: keys.properties.nightMode,
+            layoutName: keys.properties.layoutName,
+            btText: keys.properties.buttonText,
+            mainBtText: keys.properties.mainBtText,
+            iconSet: keys.properties.buttonIconSet,
+            nightFade: keys.properties.nightFade,
+        }
+    });
+    const appClass=concatsp(
+        "app",
+        (storeProps.layoutName||"").replace(/[^0-9a-zA-Z]/g,'_'),
+        storeProps.smallDisplay?"smallDisplay":undefined,
+        storeProps.nightMode?"nightMode":undefined,
+        storeProps.btText? CL_BUTTON_TEXT:undefined,
+        storeProps.mainBtText?CL_MAINBT_TEXT:undefined,
+        "icon-"+storeProps.iconSet
+    )
+    const style = {fontSize: storeProps.fontSize + "px"};
+    if (storeProps.nightMode) style.opacity = storeProps.nightFade / 100;
+    return <div
+        className={appClass}
+        ref={appRef}
+        tabIndex="0"
+    >
+        <div className={"appInner"} style={style}>
+        {children}
+        </div>
     </div>
 }
 class App extends React.Component {
@@ -646,10 +640,6 @@ class App extends React.Component {
                 </div>
         };
         let appClass="app";
-        let layoutClass=(this.props.layoutName||"").replace(/[^0-9a-zA-Z]/g,'_');
-        appClass+=" "+layoutClass;
-        if (this.props.smallDisplay) appClass+=" smallDisplay";
-        if (this.props.nightMode) appClass+=" nightMode";
         let location=this.history.currentLocation();
         if (location && location !== PAGEIDS.WARNING) {
             if (! this.titleSet) {
@@ -666,32 +656,43 @@ class App extends React.Component {
             globalStore.getData(keys.gui.global.preventAlarmSound)
         ) && globalStore.getData(keys.properties.localAlarmSound)
         return <HistoryContext history={this.history}>
-            <DialogRoot Shell={DialogShell}><div
-            className={appClass}
-            ref={this.appRef}
-            style={{fontSize: this.props.fontSize+"px"}}
-            tabIndex="0"
+            <AppComponent
+                appRef={this.appRef}
             >
-            <HandlerHelper history={this.history}/>
-            <MainBody
-                history={this.history}
-                nightMode={this.props.nightMode}
-                />
-            { hasAlarmSounds?<DynamicSound
-                storeKeys={alarmStoreKeys}
-                updateFunction={computeAlarmSound}
-                />:
-                null}
-            <ToastDisplay/>
-            <ButtonSizer
-                sequence={this.props.sequence}
-                fontSize={this.props.buttonFontSize}
-                refFunction={(el)=>{
-                this.buttonSizer=el;
-                this.computeButtonSizes();
-            }}/>
-        </div>
-        </DialogRoot>
+                <DialogRoot Shell={DialogShell}>
+                    <HandlerHelper history={this.history}/>
+                    <DynamicRouter
+                        storeKeys={{
+                            sequence: keys.gui.global.propertySequence,
+                            reloadSequence: keys.gui.global.reloadSequence,
+                            addonsChanged: keys.gui.global.addonsChanged,
+                            windowDimensions: keys.gui.global.windowDimensions,
+                            dim: keys.gui.global.dimActive,
+                            isEditing: keys.gui.global.layoutEditing,
+                            layoutSequence: keys.gui.global.layoutSequence,
+                            smallDisplay: keys.gui.global.smallDisplay,
+                            pageColumnWidth: keys.properties.pageColumnWidth,
+                            buttonWidth:keys.gui.global.computedButtonWidth,
+                            fontSize: keys.properties.baseFontSize,
+                            ...keys.gui.capabilities
+                        }}
+                        history={this.history}
+                    />
+                    {hasAlarmSounds ? <DynamicSound
+                            storeKeys={alarmStoreKeys}
+                            updateFunction={computeAlarmSound}
+                        /> :
+                        null}
+                    <ToastDisplay/>
+                    <ButtonSizer
+                        sequence={this.props.sequence}
+                        fontSize={this.props.buttonFontSize}
+                        refFunction={(el) => {
+                            this.buttonSizer = el;
+                            this.computeButtonSizes();
+                        }}/>
+                </DialogRoot>
+            </AppComponent>
         </HistoryContext>
     };
 }
@@ -700,7 +701,6 @@ export default   Dynamic(App,{
       buttonFontSize: keys.properties.style.buttonSize,
       fontSize: keys.properties.baseFontSize,
       smallDisplay: keys.gui.global.smallDisplay,
-      nightMode: keys.properties.nightMode,
       layoutName: keys.properties.layoutName,
       sequence: keys.gui.global.propertySequence
   }
