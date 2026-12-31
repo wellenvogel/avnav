@@ -170,8 +170,7 @@ export const FeatureListDialog = ({featureList, onSelectCb, additionalActions, l
         if (!onSelectCb || onSelectCb(featureInfo)) {
             shouldKeep.current=false;
             if (featureInfo instanceof AisFeatureInfo){
-                dialogContext.showDialog((dprops)=><AisInfoWithFunctions
-                        {...dprops}
+                dialogContext.showDialog(()=><AisInfoWithFunctions
                         mmsi={featureInfo.urlOrKey}
                         actionCb={(action,m)=>{
                             if (action === 'AisInfoList'){
@@ -195,8 +194,7 @@ export const FeatureListDialog = ({featureList, onSelectCb, additionalActions, l
                     }
                 })
             }
-            dialogContext.showDialog((dprops) => <FeatureInfoDialog
-                    {...dprops}
+            dialogContext.showDialog(() => <FeatureInfoDialog
                     featureInfo={featureInfo}
                     additionalActions={factions}
                     cancelAction={()=>{
@@ -204,11 +202,11 @@ export const FeatureListDialog = ({featureList, onSelectCb, additionalActions, l
                         return true;
                     }}
                 />,
-                ()=>{
+                {onClose:()=>{
                     if (! shouldKeep.current){
                         dialogContext.closeDialog();
                     }
-                }
+                }}
             )
         } else {
             dialogContext.closeDialog();
@@ -382,14 +380,14 @@ export const linkAction=new FeatureAction({
             dialogContext.showDialog(()=><ViewDialog
                 html={userInfo.htmlInfo}
                 title={linkTitle(featureInfo)}
-            />,()=>dialogContext.closeDialog())
+            />,{onClose:()=>dialogContext.closeDialog()})
             return false;
         }
         dialogContext.showDialog(()=><ViewDialog
             url={url}
             title={linkTitle(featureInfo)}
             useIframe={true}
-        />,()=>dialogContext.closeDialog())
+        />,{onClose:()=>dialogContext.closeDialog()})
         return false;
     },
     close:false

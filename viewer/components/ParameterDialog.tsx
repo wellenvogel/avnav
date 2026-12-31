@@ -21,11 +21,10 @@
  #
  */
 import React, {SyntheticEvent, useCallback, useRef,} from "react";
-import {showDialog, DialogFrame, DialogRow, DialogButtons, DBOk} from "./OverlayDialog";
+import {DialogFrame, DialogRow, DialogButtons, DBOk} from "./OverlayDialog";
 import Helper, {getav, setav} from "../util/helper";
 import EditableParameterUIFactory,{EditableParameterListUI, EditableParameterUI} from './EditableParameterUI';
 import {ErrorBoundary} from "./ErrorBoundary";
-import {useDialogContext} from "./DialogContext";
 import {
     DialogConfig,
     IDialogButton,
@@ -40,6 +39,7 @@ import {EditableParameter} from "../util/EditableParameter";
 import ButtonDefs from "./ButtonDefs";
 import {IDialogContext} from "./DialogContext.types";
 import {DynamicTitleIcons} from "./TitleIcons.tsx";
+import {showDialog, useDialogContext} from "./DialogProvider.tsx";
 
 export type TEditableParameterUI=EditableParameterUI;
 export interface TParameterDialog extends Omit<DialogConfig, "parameters"> {
@@ -203,6 +203,9 @@ export const showParameterDialog = (dialogContext: IDialogContext ,
                     dialogContext=evctx;
                 }
         }
+        else{
+            dialogContext=undefined
+        }
     }
     const buttons:IDialogButton[]=[];
     if (config.buttons) {
@@ -222,7 +225,11 @@ export const showParameterDialog = (dialogContext: IDialogContext ,
             if (config.onClose){config.onClose()}
         }
     }
-    return showDialog(dialogContext,
-        (dp:any)=><PlainParameterDialog {...dp}{...config} buttons={buttons}/>,
-        cancel);
+    if (dialogContext){
+        return dialogContext.showDialog(()=><PlainParameterDialog {...config} buttons={buttons}/>,
+            {onClose:cancel})
+    }
+    return showDialog(
+        ()=><PlainParameterDialog {...config} buttons={buttons}/>,
+        {onClose:cancel});
 }

@@ -23,7 +23,6 @@
 import {describe, test, expect, vi, beforeEach, onTestFinished} from 'vitest'
 import {cleanup, render} from 'vitest-browser-react';
 import {WidgetContainer} from "@/components/WidgetContainer.tsx";
-import {TestFrame, TestFrameHolder} from "@/tests/browser/mocks.tsx";
 import Layouthandler from "@/util/layouthandler.ts";
 import {LayoutData, WidgetDefinition} from "@/api/api.interface.ts";
 import globalstore from "@/util/globalstore.ts";
@@ -32,6 +31,7 @@ import WidgetFactory from "@/components/WidgetFactory.tsx";
 import {fireEvent} from "@testing-library/react";
 import {userEvent} from "@vitest/browser/context";
 import {getav} from "@/util/helper.ts";
+import {TestFrame, TestFrameHolder} from "@/tests/mocks.tsx";
 
 const TESTPAGE='test1'
 const TEST_PANEL1='panel1'

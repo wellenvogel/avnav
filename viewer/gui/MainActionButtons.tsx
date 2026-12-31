@@ -37,7 +37,7 @@ import {AlertDialog, ConfirmDialog} from "../components/BasicDialogs";
 import Requests from "../util/requests";
 import Toast from "../components/Toast";
 import {reloadPage} from "../util/windowHelper";
-import {IDialogContext} from "../components/DialogContext.types";
+import {DialogContextType, IDialogContext} from "../components/DialogContext.types";
 
 export const actionButtons=(): DynamicButtonProps[] => [
     {
@@ -53,8 +53,8 @@ export const actionButtons=(): DynamicButtonProps[] => [
     ,
     RemoteChannelDialog({
         onClick: (ev: ButtonEvent) => {
-            const dialogContext = getav(ev).dialogContext;
-            dialogContext.showDialog(() => <RemoteDialog/>, () => dialogContext.closeDialog());
+            const dialogContext:DialogContextType = getav(ev).dialogContext;
+            dialogContext.showDialog(() => <RemoteDialog/>, {onClose:() => dialogContext.closeDialog()});
         },
         close: false
     }),

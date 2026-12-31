@@ -20,54 +20,13 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-import {vi} from 'vitest'
-import {DialogContext, DialogDisplay} from "@/components/OverlayDialog.tsx";
-import {HistoryContext} from "@/components/HistoryProvider.tsx";
-import History, {HistoryCallback, HistoryEntry} from '@/util/history.ts'
-import {DialogContextImpl} from "@/components/DialogContext.ts";
 import {passthrough, RequestHandler} from "msw";
 import {http, HttpResponse} from "msw/http";
 import {network} from "virtual:msw";
 import globalstore from "@/util/globalstore.ts";
-import keys, {KeyHelper} from "@/util/keys.ts";
+import keys from "@/util/keys.ts";
 import {DEFAULT_NAVURL} from "@/util/requests.ts";
-import {ToastDisplay} from "@/components/Toast.tsx";
 
-export interface TestFrameProps{
-    history:History;
-    dialogContext: DialogContextImpl;
-    children?:React.ReactNode;
-}
-export const TestFrame=({history,dialogContext,children}:TestFrameProps)=>{
-    return <HistoryContext history={history}>
-        <ToastDisplay/>
-    <DialogContext context={dialogContext} >
-    <DialogDisplay/>
-        {children}
-    </DialogContext>
-    </HistoryContext>
-}
-const DUMMY_PAGE="dummy"
-export class TestFrameHolder{
-    history:History;
-    dialogContext:DialogContextImpl;
-    initialPage:string;
-    historyCallback:HistoryCallback;
-    constructor(initialPage:string=DUMMY_PAGE,contextId:number=1) {
-        this.initialPage=initialPage
-        this.historyCallback=vi.fn()
-        this.history=new History(
-            initialPage)
-        this.history.setCallback((current,previous)=>this.historyCallback(current,previous))
-        this.dialogContext=new DialogContextImpl(contextId)
-        this.Render=this.Render.bind(this)
-    }
-    Render({children}:{children:React.ReactNode}){
-        return <TestFrame history={this.history} dialogContext={this.dialogContext}>
-            {children}
-        </TestFrame>
-    }
-}
 export interface ApiMock{
     parameters: Record<string,any>,
     return: (...args: any[]) => any,

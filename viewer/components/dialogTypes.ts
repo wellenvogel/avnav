@@ -61,5 +61,7 @@ export type DialogShellRenderProps = {
 export type DialogRootProps = {
     children: React.ReactNode;
     Shell?: React.ComponentType<DialogShellRenderProps>;
+    /** Optional hook/wrapper for testing to spy on or mock DialogContext methods */
+    interceptContext?: (context: DialogContextType) => DialogContextType;
 };
 

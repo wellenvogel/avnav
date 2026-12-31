@@ -96,7 +96,11 @@ const DefaultShell: React.FC<DialogShellRenderProps> = ({ children, onBackdropCl
     </div>
 );
 
-export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) {
+export function DialogRoot({
+                               children,
+                               Shell = DefaultShell,
+                               interceptContext,
+                           }: DialogRootProps) {
     const [nodes, setNodes] = useState<DialogNode[]>([]);
     const nodesRef = useRef<DialogNode[]>([]);
     const guardsRef = useRef<Map<string, PreventCloseGuard>>(new Map());
@@ -197,23 +201,28 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
         [spawn]
     );
 
-    useLayoutEffect(() => {
-        externalBridge = { showDialog: showRootDialog, closeTop, closeAll, hasOpen };
-        return () => {
-            externalBridge = null;
-        };
-    }, [showRootDialog, closeTop, closeAll, hasOpen]);
-
-    const rootContext = useMemo<DialogContextType>(
-        () => ({
+    const rootContext = useMemo<DialogContextType>(() => {
+        const base: DialogContextType = {
             showDialog: showRootDialog,
             replaceDialog: showRootDialog,
             closeDialog: (_res, opts) => closeAll(opts),
             closeAll,
             setPreventClose: () => {},
-        }),
-        [showRootDialog, closeAll]
-    );
+        };
+        return interceptContext ? interceptContext(base) : base;
+    }, [showRootDialog, closeAll, interceptContext]);
+
+    useLayoutEffect(() => {
+        externalBridge = {
+            showDialog: rootContext.showDialog,
+            closeTop,
+            closeAll: rootContext.closeAll,
+            hasOpen,
+        };
+        return () => {
+            externalBridge = null;
+        };
+    }, [rootContext, closeTop, hasOpen]);
 
     return (
         <DialogContext.Provider value={rootContext}>
@@ -232,6 +241,7 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
                                 closeAll={closeAll}
                                 registerGuard={registerGuard}
                                 Shell={Shell}
+                                interceptContext={interceptContext}
                             />
                         ))}
                     </>,
@@ -253,6 +263,7 @@ type DialogInstanceProps = {
     closeAll: (options?: CloseOptions) => Promise<boolean>;
     registerGuard: (id: string, guard: PreventCloseGuard | null) => void;
     Shell: React.ComponentType<DialogShellRenderProps>;
+    interceptContext?: (context: DialogContextType) => DialogContextType;
 };
 
 const DialogInstance = React.memo(function DialogInstance({
@@ -263,6 +274,7 @@ const DialogInstance = React.memo(function DialogInstance({
                                                               closeAll,
                                                               registerGuard,
                                                               Shell,
+                                                              interceptContext,
                                                           }: DialogInstanceProps) {
     const closingRef = useRef(false);
 
@@ -308,10 +320,16 @@ const DialogInstance = React.memo(function DialogInstance({
         void closeDialog(undefined);
     }, [closeDialog]);
 
-    const contextValue = useMemo<DialogContextType>(
-        () => ({ showDialog: showChildDialog, replaceDialog, closeDialog, closeAll, setPreventClose }),
-        [showChildDialog, replaceDialog, closeDialog, closeAll, setPreventClose]
-    );
+    const contextValue = useMemo<DialogContextType>(() => {
+        const base: DialogContextType = {
+            showDialog: showChildDialog,
+            replaceDialog,
+            closeDialog,
+            closeAll,
+            setPreventClose,
+        };
+        return interceptContext ? interceptContext(base) : base;
+    }, [showChildDialog, replaceDialog, closeDialog, closeAll, setPreventClose, interceptContext]);
 
     const content = useMemo(() => node.render(), [node]);
 

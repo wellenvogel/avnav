@@ -8,6 +8,7 @@ import iconClasses from "@/style/icons.module.less";
 import layoutHandler, {LAYOUT_OPTIONS} from "@/util/layouthandler";
 import globalstore from "@/util/globalstore";
 import keys from "@/util/keys";
+import {TestFrameHolder} from "@/tests/mocks.tsx";
 
 const PAGE = "page1";
 const LAYOUT_NAME = "user.test";
@@ -25,8 +26,14 @@ const setConditions = (small: boolean, anchor: boolean) => {
     globalstore.storeData(keys.nav.anchor.watchDistance, anchor ? 10 : undefined);
 };
 
-const renderDialog = (props: Partial<EditPageDialogProps> = {}) =>
-    render(<EditPageDialog page={PAGE} panelNames={["main"]} handledOptions={BOTH} {...props}/>);
+const renderDialog = (props: Partial<EditPageDialogProps> = {}) => {
+    const FrameHolder=new TestFrameHolder()
+    render(
+        <FrameHolder.Render>
+        <EditPageDialog page={PAGE} panelNames={["main"]} handledOptions={BOTH} {...props}/>
+        </FrameHolder.Render>
+    );
+}
 
 const panelElement = (panel: string) => document.querySelector<HTMLElement>(`.editPanel.${panel}`)!;
 const combination = (label: string, panel = "main") =>

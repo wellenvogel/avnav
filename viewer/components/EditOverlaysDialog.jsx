@@ -237,8 +237,7 @@ const OverlayItemDialog = (props) => {
                             label={'name'}
                             value={current.displayName||current.name}
                             onClick={(ev)=>{
-                                dialogContext.showDialog((dp)=><ItemSelectDialog
-                                    {...dp}
+                                dialogContext.showDialog(()=><ItemSelectDialog
                                     type={currentType}
                                     filter={filter}
                                     resolveFunction={async (item)=>{

@@ -103,9 +103,8 @@ const RenderChildParam=({currentValues,initialValues,onChange,className})=>{
             }}
             onItemClick={(ev)=>{
                 const item=avitem(ev);
-                dialogContext.showDialog((dprops)=>{
+                dialogContext.showDialog(()=>{
                     return <EditWidgetDialog
-                        {...dprops}
                         title={"Sub Widget "+item.index}
                         current={item}
                         weight={true}
@@ -124,9 +123,8 @@ const RenderChildParam=({currentValues,initialValues,onChange,className})=>{
                 {...ButtonDefs.DBAddSub}
                 close={false}
                 onClick={()=>{
-                    dialogContext.showDialog((props)=>{
+                    dialogContext.showDialog(()=>{
                         return <EditWidgetDialog
-                            {...props}
                             useOk={true}
                             title="Add Sub"
                             current={{}}

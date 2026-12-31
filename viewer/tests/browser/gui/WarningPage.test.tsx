@@ -28,9 +28,10 @@ import { http, HttpResponse } from 'msw/http'
 import WarningPage from '@/gui/WarningPage'
 import {PAGEIDS} from "@/util/pageids";
 import ButtonDefs from '@/components/ButtonDefs'
-import {mockApiCalls, msg, returnApiOk, TestFrameHolder} from "@/tests/browser/mocks.tsx";
+import {mockApiCalls, msg, returnApiOk} from "@/tests/browser/mocks.tsx";
 import globalstore from "@/util/globalstore.ts";
 import keys, {KeyHelper} from "@/util/keys.ts";
+import {TestFrameHolder} from "@/tests/mocks.tsx";
 
 
 beforeEach(() => {
@@ -60,13 +61,21 @@ describe("WarningPage", async () => {
     await network.enable()
     test("show warning page with test text", async () => {
         fakeText(WARNING_TEXT)
-        const screen=await render(<WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />);
+        const TestFrame=new TestFrameHolder()
+        const screen=await render(<TestFrame.Render>
+            <WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />
+            </TestFrame.Render>
+            );
         await expect.element(screen.getByText(WARNING_TEXT)).toBeInTheDocument();
         await expect.element(screen.getButton(BT_OK)).toBeInTheDocument()
         await expect.element(screen.getButton(BT_EXIT)).not.toBeInTheDocument();
     })
     test("show warning page with original text", async () => {
-        const screen=await render(<WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />);
+        const TestFrame=new TestFrameHolder()
+        const screen=await render(<TestFrame.Render>
+                <WarningPage  location={""} small={false} id={PAGEIDS.WARNING} pageColumns={1} />
+            </TestFrame.Render>
+        );
         await expect.element(screen.getByText("Important Hint")).toBeInTheDocument();
     })
     test("warning page ok should go to navpage", async () => {
