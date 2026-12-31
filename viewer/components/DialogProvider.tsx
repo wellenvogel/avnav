@@ -1,5 +1,5 @@
 /**
- * # Copyright (c) 2012-2025 Andreas Vogel andreas@wellenvogel.net
+ * # Copyright (c) 2012-2026 Andreas Vogel andreas@wellenvogel.net
  #
  #  Permission is hereby granted, free of charge, to any person obtaining a
  #  copy of this software and associated documentation files (the "Software"),
@@ -20,17 +20,16 @@
  #  DEALINGS IN THE SOFTWARE.
  #
  */
-//https://share.google/aimode/nrkBIlYDbTBfSTKAg
 import React, {
     createContext,
     useContext,
     useState,
-    useEffect,
     useLayoutEffect,
     useRef,
     useCallback,
     useMemo,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type {
     ShowDialogOptions,
     CloseOptions,
@@ -219,18 +218,25 @@ export function DialogRoot({ children, Shell = DefaultShell }: DialogRootProps) 
     return (
         <DialogContext.Provider value={rootContext}>
             {children}
-            {nodes.map((node, index) => (
-                <DialogInstance
-                    key={node.id}
-                    node={node}
-                    index={index}
-                    spawn={spawn}
-                    closeSubtree={closeSubtree}
-                    closeAll={closeAll}
-                    registerGuard={registerGuard}
-                    Shell={Shell}
-                />
-            ))}
+            {typeof document !== 'undefined' &&
+                nodes.length > 0 &&
+                createPortal(
+                    <>
+                        {nodes.map((node, index) => (
+                            <DialogInstance
+                                key={node.id}
+                                node={node}
+                                index={index}
+                                spawn={spawn}
+                                closeSubtree={closeSubtree}
+                                closeAll={closeAll}
+                                registerGuard={registerGuard}
+                                Shell={Shell}
+                            />
+                        ))}
+                    </>,
+                    document.body
+                )}
         </DialogContext.Provider>
     );
 }
@@ -258,16 +264,7 @@ const DialogInstance = React.memo(function DialogInstance({
                                                               registerGuard,
                                                               Shell,
                                                           }: DialogInstanceProps) {
-    const dialogRef = useRef<HTMLDialogElement>(null);
     const closingRef = useRef(false);
-
-    useEffect(() => {
-        const el = dialogRef.current;
-        if (el && !el.open) {
-            closingRef.current = false;
-            el.show();
-        }
-    }, []);
 
     const closeDialog = useCallback(
         async (result?: any, options?: CloseOptions): Promise<boolean> => {
@@ -319,15 +316,14 @@ const DialogInstance = React.memo(function DialogInstance({
     const content = useMemo(() => node.render(), [node]);
 
     return (
-        <dialog
-            ref={dialogRef}
+        <div
+            role="dialog"
             style={{ zIndex: 1000 + index * 10 }}
             className="dialog-host"
         >
             <DialogContext.Provider value={contextValue}>
                 <Shell onBackdropClick={handleBackdropClick}>{content}</Shell>
             </DialogContext.Provider>
-        </dialog>
+        </div>
     );
 });
-

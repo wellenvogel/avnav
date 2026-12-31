@@ -6,6 +6,7 @@
 @import "buttons.less";
 @import "prism.less";
 @import "ol.less";
+@import "dialogs.less";
 
 *{
   .border-box();
@@ -24,57 +25,7 @@
   z-index: 100;
 
 }
-.dialog-host {
-  position: fixed;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  max-width: none;
-  max-height: none;
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  border: none;
-  pointer-events: none; /* Uncovered right area passes clicks straight to your app */
-}
 
-.dialog-host::backdrop {
-  background: transparent;
-}
-/* 2. Backdrop covers ONLY the left area (adjust --right-panel-width to match your sidebar) */
-.dialog-backdrop {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: var(--right-panel-width, 50px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: rgba(0, 0, 0, 0.5);
-  padding: 1rem;
-  pointer-events: auto; /* Re-enables clicks over the dimmed left region */
-}
-
-/* 3. Modal card inside the left region */
-.dialog-container {
-  background-color: #ffffff;
-  border-radius: 0.75rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  max-width: 32rem;
-  width: 100%;
-  overflow: hidden;
-  pointer-events: auto;
-}
-
-.new-dialog-container {
-  position: fixed !important;
-  pointer-events: auto;
-  right: var(--right-panel-width, 50px) !important;
-  .dialog{
-    pointer-events: auto;
-  }
-}
 
 ///-----tests end
 
