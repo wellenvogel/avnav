@@ -269,7 +269,7 @@ export interface CompleteAisListProps{
     sortField?:string,
     searchActive?:boolean,
     searchValue?:string
-    sortCallback?:()=>void,
+    sortCallback?:(dialogContext?:IDialogContext)=>void,
     mmsi?:number|string,
     listLock?:boolean
 }
@@ -318,7 +318,7 @@ export const CompleteAisList=(iprops:CompleteAisListProps)=>{
                     sortField={iprops.sortField}
                     searchValue={iprops.searchActive?iprops.searchValue:undefined}
                     scrollWarning={(el)=>scrollWarning(el)}
-                    onClick={iprops.sortCallback}
+                    onClick={(ev)=>iprops.sortCallback(avitem(ev).dialogContext)}
     />
     <AisList
         itemClass={MemoAisItem}
