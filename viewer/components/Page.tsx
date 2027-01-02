@@ -123,12 +123,22 @@ export const PageFrame=
     </div>
 }
 
-
+const getAlarmWidget=():JSX.Element=>{
+    const render=WidgetFactory.createWidget({name:'Alarm'})
+    return render({})
+}
+const getPageAddon=(id:PageType):JSX.Element=>{
+    const render=addonViewManager.getPageAddon(id);
+    if (typeof render === 'function'){
+        return render()
+    }
+    return null
+}
 export const PageLeft=
     ({className,title,children,id}:PageLeftProps)=>{
     useStoreState(keys.gui.global.addonViewChanged);
-    const Alarm=WidgetFactory.createWidget({name:'Alarm'})
-    const AddOn=addonViewManager.getPageAddon(id);
+    const Alarm=getAlarmWidget();
+    const AddOn=getPageAddon(id);
     return <div className={Helper.concatsp("leftPart","dialogAnchor", className)}
             >
             {(title && ! AddOn) ?
@@ -136,8 +146,8 @@ export const PageLeft=
                     <DynamicTitleIcons/>
                 </Headline>
                 : null}
-            {AddOn?<AddOn></AddOn>:children}
-            <Alarm/>
+            {AddOn?AddOn:children}
+        {Alarm}
 
         </div>
 }

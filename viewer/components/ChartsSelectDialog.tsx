@@ -90,31 +90,30 @@ export interface ChartItemListProps{
     hideErrors?:boolean; //hide charts with errors, default true
 }
 const COMPONENT=DialogKeyComponents.CHARTSELECTLIST;
+export const changeSelection=(chartList:ChartListItem[],current:string,change:number):string=>{
+    if (! chartList?.length) return;
+    let foundIdx;
+    for (let i=0;i<chartList?.length;i++) {
+        if (chartList[i].name == current){
+            foundIdx=i;
+            break;
+        }
+    }
+    if (foundIdx == null) return;
+    foundIdx+=change
+    if (foundIdx< 0) foundIdx=0;
+    if (foundIdx >= chartList.length) foundIdx=chartList.length-1
+    return chartList[foundIdx].name
+}
 export const ChartItemList=(props:ChartItemListProps)=>{
     const actions=createItemActions(ITEM_TYPE);
     const [selected,setSelected]=React.useState(props.selected);
     const [loading,setLoading]=React.useState(true);
-    const selectedIndex=useRef(-1);
     const [itemList,setItemList]=React.useState<ChartListItem[]>([]);
     const selectHandler=useRef(null);
     selectHandler.current=(change:number)=>{
-        if (selectedIndex.current < 0) return;
-        if (change === 0){
-            //select
-            const current=itemList[selectedIndex.current];
-            if (current && props.itemClick){
-                const avevent=setav({},{item:current});
-                props.itemClick(avevent);
-            }
-        }
-        let next=selectedIndex.current+change;
-        if (next < 0) next =0;
-        if (next >= itemList.length) next=itemList.length-1;
-        if (next < 0) return;
-        const current=itemList[next];
-        if (! current) return;
-        selectedIndex.current=next;
-        setSelected(current.name);
+        const newName=changeSelection(itemList,selected,change);
+        if (newName != selected) setSelected(newName)
     }
     useKeyEventHandlerPlain('previous',COMPONENT,()=>{
         selectHandler.current(-1);
@@ -138,14 +137,9 @@ export const ChartItemList=(props:ChartItemListProps)=>{
                     actions,
                     hideErrors:props.hideErrors
                 }));
-                let idx=-1;
-                for (const chart of chartItems){
-                    idx++;
-                    if (selected && selected === chart.name){
-                        selectedIndex.current=idx;
-                    }
-                }
                 setItemList(chartItems);
+                const newName=changeSelection(chartItems,selected,0);
+                if (newName != selected) setSelected(newName)
                 if (chartItems.length > 0){
                     setLoading(false);
                 }
@@ -167,7 +161,7 @@ export const ChartItemList=(props:ChartItemListProps)=>{
         scrollable={true}
         scrollSelected={1}
         itemList={itemList}
-        selectedIndex={selectedIndex.current}
+        selectedKey={selected}
         itemClass={ChartItem}
         onItemClick={(ev:SyntheticEvent) => {
             if (props.itemClick) props.itemClick(ev);

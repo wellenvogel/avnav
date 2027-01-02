@@ -21,12 +21,11 @@
  #
  */
  
-import React, {ElementType, useEffect} from 'react';
+import React, {FunctionComponent, useEffect} from 'react';
 import {UserApp} from "../api/api.interface";
-import {DynamicProps, useStore} from "../hoc/Dynamic";
+import {useStore} from "../hoc/Dynamic";
 import Helper from "../util/helper";
 import Headline from "./Headline";
-// @ts-ignore
 import alarmhandler, {LOCAL_TYPES} from "../nav/alarmhandler";
 import {PageType} from "../util/pageids";
 import globalstore from "../util/globalstore";
@@ -40,7 +39,7 @@ export interface AddonViewProps extends UserApp{
     name:string;
 }
 
-export const AddonView = (iprops: AddonViewProps): React.ReactNode => {
+export const AddonView:FunctionComponent<AddonViewProps> = (iprops) => {
     const sprops = useStore(iprops);
     useEffect(() => {
         if (iprops.preventConnectionLost){
@@ -95,7 +94,7 @@ export const injectAddonButtonAction=(
     rt.storeKeys={
         toggle:keys.gui.global.addonViewChanged
     }
-    rt.updateFunction=(_state:DynamicProps)=>{
+    rt.updateFunction=()=>{
         return {
             toggle: !! addonViewManager.hasPageAddon(page, config.name),
         }
@@ -103,11 +102,13 @@ export const injectAddonButtonAction=(
     return rt;
 }
 
+export type AddonDisplay=()=>JSX.Element;
+
 class PageAddonView{
     name:string;
-    element:ElementType;
+    element:AddonDisplay;
     keepActive:boolean
-    constructor(name: string, keepActive:boolean,element:ElementType) {
+    constructor(name: string, keepActive:boolean,element:AddonDisplay) {
         this.name = name;
         this.element = element;
         this.keepActive=keepActive;
@@ -130,7 +131,7 @@ class AddonViewManager{
             globalstore.storeData(keys.gui.global.addonViewChanged,globalstore.getData(keys.gui.global.addonViewChanged,0)+1);
         },keys.gui.global.addonsChanged);
     }
-    setPageAddon(page:PageType,name?:string,keepActive?:boolean,display?:ElementType){
+    setPageAddon(page:PageType,name?:string,keepActive?:boolean,display?:AddonDisplay){
         if (!page) return;
         if (! name || ! display){
             delete this.activeViews[page];

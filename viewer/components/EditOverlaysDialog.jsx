@@ -14,7 +14,7 @@ import Button from './Button.tsx';
 import ItemList from './ItemList.tsx';
 import Requests from '../util/requests';
 import Toast from './Toast.tsx';
-import Helper, {avitem, injectav, setav} from '../util/helper.ts';
+import Helper, {avitem, getav, injectav, setav} from '../util/helper.ts';
 import {editableOverlayParameters} from '../map/chartsourcebase'
 import OverlayConfig, {
     DEFAULT_OVERLAY_CONFIG,
@@ -35,12 +35,14 @@ import {ListItem, ListMainSlot, ListSlot} from "./ListItems";
 import {useDialogContext} from "./DialogContext";
 import ButtonDefs from "./ButtonDefs";
 
+const DPKEY="__key"
 const filterOverlayItem=(item)=>{
     const rt={...item};
     delete rt.selected;
     delete rt.dragId;
     delete rt.index;
     delete rt.disabled;
+    delete rt[DPKEY]
     for (let k in rt){
         if (typeof rt[k] === 'function'){
             delete rt[k];
@@ -291,7 +293,7 @@ const OverlayItemDialog = (props) => {
 OverlayItemDialog.propTypes={
     resolveFunction: PropTypes.func.isRequired,
     forceOk: PropTypes.func,
-    title: PropTypes.element,
+    title: PropTypes.oneOfType([PropTypes.element,PropTypes.string]),
     current: PropTypes.object
 }
 
@@ -367,18 +369,33 @@ const OverlayElement=(props)=>{
 
 const CombinedOverlayElement=(props)=> {
     const dd=useAvNavSortable(props.dragId,true)
+    const onClick=(ev)=>{
+        const item={...props}
+        item.items=[...props.items]
+        const action=getav(ev).action
+        const index=getav(ev).item?.index;
+        if (index == null) return;
+        if (!item.items[index]) return
+        if (action === 'enable'){
+            item.items[index].enabled=true
+        }
+        else if (action === 'disable'){
+            item.items[index].enabled=false
+        }
+        else{
+            return;
+        }
+        setav(ev,{action:'update',item:item})
+        props.onClick(ev)
+    }
     return(
         <ItemList
             listRef={dd.ref}
             className="defaultOverlayItems"
             itemClass={(ep)=>{
-                return <OverlayElement {...ep} preventEdit={true}/>;
+                return <OverlayElement {...ep} preventEdit={true} onClick={onClick}/>;
             }}
             itemList={props.items}
-            onItemClick={(ev)=>{
-                const avevent=injectav(ev);
-                props.onClick(avevent);
-            }}
             />
     );
 }
@@ -405,7 +422,7 @@ const displayListFromOverlays=(overlayList)=>{
                 lastBucket={
                     itemClass:CombinedOverlayElement,
                     items:[],
-                    disabled:true
+                    disabled:true,
                 };
             }
             lastBucket.items.push(overlay);
@@ -416,6 +433,9 @@ const displayListFromOverlays=(overlayList)=>{
         rt.push(assign({},overlay,{disabled:overlay.type==='base'}));
     })
     if (lastBucket) rt.push(lastBucket);
+    for (let i=0;i<rt.length;i++){
+        rt[i][DPKEY]=i //generate a fixed key
+    }
     return rt;
 }
 
@@ -435,16 +455,28 @@ const displayListToOverlays=(displayList)=>{
     return rt;
 }
 
-const isSameItem=(item,compare)=>{
-    let itemKey=getKeyFromOverlay(item);
-    let compareKey=getKeyFromOverlay(compare);
-    if (itemKey === undefined || compareKey === undefined) return false;
-    if (itemKey !== compareKey) return false;
-    return item.isDefault === compare.isDefault;
+function findSelectedItem(list, selectedKey,force) {
+    if (selectedKey != null) {
+        for (let i=0;i<list.length;i++){
+            const item=list[i]
+            if ((! item.disabled||force) && item[DPKEY] == selectedKey) {
+                return [item,i];
+            }
+        }
+    }
+    return [undefined,undefined];
 }
+function findMaxKey(list){
+    let max=0;
+    for (const item of list){
+        if (item[DPKEY] > max)max=item[DPKEY];
+    }
+    return max;
+}
+
 const EditOverlaysDialog = (props) => {
     const dialogContext = useDialogContext();
-    const [selectedIndex, setSelectedIndex] = useState(-1);
+    const [selectedKey, setSelectedKey] = useState(null);
     const currentConfig = useRef(undefined);
     if (currentConfig.current === undefined) {
         currentConfig.current = props.current.copy();
@@ -455,23 +487,8 @@ const EditOverlaysDialog = (props) => {
     const [isChanged, setIsChanged] = useState(0);
     const updateList = (updatedList) => {
         let newList=updatedList.slice(0);
-        let idx = selectedIndex;
-        if (idx < 0) {
-            idx = 0;
-        }
-        if (idx >= newList.length) {
-            idx = 0;
-        }
-        let count = newList.length;
-        while ((newList[idx].type === undefined || newList[idx].type === 'base') && count >= 0) {
-            idx++;
-            if (idx >= newList.length) idx = 0;
-            count--;
-        }
-        if (count < 0) idx = -1;
         setList(newList);
-        setIsChanged(isChanged+1);
-        setSelectedIndex(idx);
+        setIsChanged((old)=>old+1);
     }
     const showItemDialog = (item, opt_forceOk) => {
         return showPromiseDialog(dialogContext,(dprops) => {
@@ -487,22 +504,21 @@ const EditOverlaysDialog = (props) => {
         })
     }
 
-    const insert = (before, opt_item) => {
+    const insert = (key,before, opt_item) => {
         if (props.preventEdit) return;
-        if (before) {
-            if (selectedIndex < 0 || selectedIndex >= list.length) return;
-        }
-        let idx = selectedIndex;
-        if (idx < 0) {
-            //we can only have this for after - so we always add on top
-            idx = list.length;
+        let [,selectedIndex]=findSelectedItem(list,key);
+        if (selectedIndex == null) {
+            if (before) return;
+            selectedIndex = list.length+1
         }
         let newItem = currentConfig.current.createNewOverlay(opt_item || {type: 'overlay', opacity: 1});
+        newItem[DPKEY]=findMaxKey(list)+1
         showItemDialog(newItem, opt_item !== undefined)
             .then((overlay) => {
                 let overlays = list.slice();
-                overlays.splice(before ? idx : idx + 1, 0, overlay);
+                overlays.splice(before ? selectedIndex : selectedIndex + 1, 0, overlay);
                 updateList(overlays);
+                setSelectedKey(overlay[DPKEY])
             })
             .catch((reason) => {
                 if (reason) Toast(reason);
@@ -513,15 +529,7 @@ const EditOverlaysDialog = (props) => {
             let entry = addEntry;
             setAddEntry(undefined);
             setIsChanged(isChanged+1);
-            insert(false, entry);
-        }
-    }, []);
-    useEffect(() => {
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].type !== undefined && list[i].type !== 'base') {
-                setSelectedIndex(i);
-                break;
-            }
+            insert(undefined,false, entry);
         }
     }, []);
     useEffect(() => {
@@ -568,45 +576,40 @@ const EditOverlaysDialog = (props) => {
                     }
                     if (hasChanges){
                         setList(nlist);
+                        if (selectedKey == null && nlist.length > 0){
+                            for (const le of nlist){
+                                if (le.disabled) continue;
+                                const sel=le[DPKEY]
+                                if (sel != null) {
+                                    setSelectedKey(sel)
+                                    break
+                                }
+                            }
+
+                        }
                     }
+
                 })
         })
     },[isChanged])
-    const updateItem = (item, newValues) => {
+    const updateItem = (item, newValues,force) => {
         let overlays = cloneDeep(list);
-        let hasChanged = false;
-        overlays.forEach((element) => {
-            if (element.items) {
-                //combined...
-                element.items.forEach((elitem) => {
-                    if (isSameItem(item, elitem)) {
-                        assign(elitem, newValues);
-                        hasChanged = true;
-                    }
-                });
-            } else {
-                if (isSameItem(element, item)) {
-                    assign(element, newValues);
-                    hasChanged = true;
-                }
-            }
-        })
-        if (hasChanged) {
-            updateList(overlays);
-        }
+        const key=item[DPKEY];
+        const [selectedItem]=findSelectedItem(overlays,key,force);
+        if (selectedItem == null) return
+        Object.assign(selectedItem,newValues);
+        updateList(overlays);
     }
-    const deleteItem = (item) => {
+    const deleteItem = (key) => {
         if (props.preventEdit) return;
-        if (item.disabled) return;
-        if (getKeyFromOverlay(item) === undefined) return;
+        const [,selectedIndex]=findSelectedItem(list,key);
+        if (selectedIndex == null) return
         let overlays = list.slice();
-        for (let i = 0; i < overlays.length; i++) {
-            //not allowed for combined...
-            if (isSameItem(overlays[i], item)) {
-                overlays.splice(i, 1);
-                updateList(overlays);
-            }
-        }
+        overlays.splice(selectedIndex,1)
+        updateList(overlays);
+        const next=overlays[Math.min(overlays.length-1,selectedIndex)];
+        if (next && next[DPKEY]){setSelectedKey(next[DPKEY])}
+
     }
     const moveItemF = (oldIndex, newIndex) => {
         const next = moveItem(oldIndex, newIndex, list);
@@ -619,8 +622,8 @@ const EditOverlaysDialog = (props) => {
         }
         currentConfig.current.reset();
         setUseDefault(currentConfig.current.getUseDefault());
-        setSelectedIndex(0);
-        setIsChanged(isChanged+1);
+        setSelectedKey(null);
+        setIsChanged((old)=>old+1);
         updateList(displayListFromOverlays(currentConfig.current.getOverlayList()))
     }
     const editItem = (item) => {
@@ -646,10 +649,7 @@ const EditOverlaysDialog = (props) => {
     }
     let hasOverlays = true; //TODO
     let hasDefaults = props.current.hasDefaults();
-    let selectedItem;
-    if (selectedIndex >= 0 && selectedIndex <= list.length && !props.preventEdit) {
-        selectedItem = list[selectedIndex];
-    }
+    let [selectedItem]=findSelectedItem(list,props.preventEdit?undefined:selectedKey);
     let isEditingDefault = props.current.getName() === DEFAULT_OVERLAY_CONFIG;
     let title = props.title || (isEditingDefault ? 'Edit Default Overlays' : 'Edit Overlays');
     const saveButtonDef=props.preventEdit?ButtonDefs.DBOk:ButtonDefs.DBSave;
@@ -674,10 +674,10 @@ const EditOverlaysDialog = (props) => {
                 }}
                 value={useDefault || false}/>}
             <ItemList
+                keyFunction={(item) => item?item[DPKEY]:undefined}
                 dragdrop={!props.preventEdit}
                 onSortEnd={(oldIndex, newIndex) => {
                     moveItemF(oldIndex, newIndex);
-                    setSelectedIndex(newIndex);
                 }}
                 className="overlayItems"
                 itemCreator={(item) => {
@@ -687,12 +687,12 @@ const EditOverlaysDialog = (props) => {
                         else return HiddenOverlayElement
                     } else return OverlayElement;
                 }}
-                selectedIndex={props.preventEdit ? undefined : selectedIndex}
+                selectedKey={props.preventEdit ? undefined : selectedKey}
                 onItemClick={(ev) => {
                     const data=avitem(ev,'action')
                     const item=avitem(ev);
                     if (data === 'select') {
-                        setSelectedIndex(item.index);
+                        setSelectedKey(item[DPKEY]);
                         return;
                     }
                     if (data === 'edit') {
@@ -707,17 +707,8 @@ const EditOverlaysDialog = (props) => {
                         updateItem(item, {enabled: true});
                         return;
                     }
-                    //the combined items will give us the action as an object
-                    if (typeof data === 'object') {
-                        if (!data.item) return;
-                        if (data.data === 'enable') {
-                            updateItem(data.item, {enabled: true});
-                            return;
-                        }
-                        if (data.data === 'disable') {
-                            updateItem(data.item, {enabled: false});
-                            return;
-                        }
+                    if (data === 'update') {
+                        updateItem(item,item,true);
                     }
                 }}
                 itemList={list}
@@ -731,10 +722,9 @@ const EditOverlaysDialog = (props) => {
                     onClick={()=>enableDisableAll(false)}
                     close={false}
                 />
-                {selectedItem ?
-                    <DB {...ButtonDefs.DBDelete} close={false} onClick={() => deleteItem(selectedItem)}/>: null}
-                {selectedItem || props.editCallback ?
-                    <DB {...ButtonDefs.Edit}close={false} onClick={() => {
+                <DB {...ButtonDefs.DBDelete} disabled={selectedItem==null} close={false} onClick={() => deleteItem(selectedKey)}/>
+                {props.editCallback ?
+                    <DB {...ButtonDefs.Edit}close={false} disabled={selectedItem==null} onClick={() => {
                         if (props.editCallback) {
                             if (props.editCallback(selectedItem)) {
                                 dialogContext.closeDialog();
@@ -745,9 +735,9 @@ const EditOverlaysDialog = (props) => {
                     }}/>
                     : null
                 }
-                {(hasOverlays && !props.preventEdit && selectedItem) ?
-                    <DB {...ButtonDefs.DBInsertBefore} close={false} onClick={() => insert(true)}/> : null}
-                {!props.preventEdit && <DB {...ButtonDefs.DBInsertAfter} close={false} onClick={() => insert(false)}/>}
+                {(hasOverlays && !props.preventEdit) ?
+                    <DB {...ButtonDefs.DBInsertBefore} disabled={selectedItem==null} close={false} onClick={() => insert(selectedKey,true)}/> : null}
+                {!props.preventEdit && <DB {...ButtonDefs.DBInsertAfter} close={false} onClick={() => insert(selectedKey,false)}/>}
             </DialogButtons>
             <DialogButtons>
                 <DB

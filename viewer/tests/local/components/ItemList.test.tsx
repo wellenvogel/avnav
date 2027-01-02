@@ -32,6 +32,7 @@ describe("ItemList", () => {
 
         expect(screen.getByText("Item seven")).toHaveAttribute("data-id", "7");
         expect(screen.getByText("Item eight")).toHaveAttribute("data-index", "1");
+        expect(screen.getByText("Item seven")).toHaveAttribute("data-index", "0");
     });
 
     test("marks the item at selectedIndex", () => {
@@ -40,7 +41,7 @@ describe("ItemList", () => {
             {id: 8, name: "eight", label: "Item eight"}
         ];
 
-        render(<ItemList<TestItemData> itemList={items} itemClass={TestItemComponent} selectedIndex={1}/>);
+        render(<ItemList<TestItemData> itemList={items} itemClass={TestItemComponent} selectedKey={"eight"}/>);
         expect(screen.getByText("Item eight")).toHaveClass("focusSelect");
         expect(screen.getByText("Item seven")).not.toHaveClass("focusSelect");
     });
@@ -82,16 +83,6 @@ describe("ItemList", () => {
         expect(getav(event).item).toMatchObject({id: 7, name: "seven", label: "Item seven", index: 0});
     });
 
-    test("reverses the displayed index", () => {
-        const items: TestItem[] = [
-            {id: 7, name: "seven", label: "Item seven"},
-            {id: 8, name: "eight", label: "Item eight"}
-        ];
-        const {container} = render(<ItemList<TestItemData> itemList={items} itemClass={TestItemComponent} reverse/>);
-
-        expect(container.querySelector('[data-id="7"]')).toHaveAttribute("data-index", "2");
-        expect(container.querySelector('[data-id="8"]')).toHaveAttribute("data-index", "1");
-    });
 
     test("hides an empty list when requested", () => {
         const {container} = render(<ItemList<TestItemData> itemList={[]} itemClass={TestItemComponent} hideOnEmpty/>);

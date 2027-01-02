@@ -10,7 +10,7 @@
  * ths onIemClick will directly pass through
  */
 
-import React, {useEffect, useRef} from 'react';
+import React, {SyntheticEvent, useEffect, useRef} from 'react';
 import {OnDragEnd, SortContext, SortModes, useAvNavSortFrame, useFindDragElement} from "../hoc/Sortable";
 import Helper, {getav, setav} from "../util/helper";
 import {ButtonEvent, ButtonEventHandler} from "./Button.types";
@@ -55,10 +55,49 @@ interface ContentProps<TData extends EntryBase=EntryBase>{
     scrollable?: boolean
     hideOnEmpty?: boolean
     listRef?: (el:HTMLElement) => void
-    selectedIndex?: number
     scrollSelected?:number                          //if > 0 we scroll to a selected index
                                                     //every increment will scroll again
     reverse?: boolean                               //let the index count backwards
+}
+interface RenderItemProps<TData  extends EntryBase=EntryBase> {
+    entry:ProcessedItemListEntry<TData>;
+    onItemClick?: ButtonEventHandler;
+    itemClass?: React.ElementType;
+    itemCreator?: (item:ProcessedItemListEntry<TData>)=>React.FunctionComponent<ProcessedItemListEntry<TData>> | null | undefined
+}
+const RenderItem=<TData  extends EntryBase=EntryBase,>({entry,onItemClick,itemCreator,itemClass}:RenderItemProps<TData>)=>{
+    const itemProps={...entry};
+    const key=itemProps.key;
+    delete itemProps.key;
+    let onClick;
+    const className=Helper.concatsp(itemProps.className,itemProps.selected?SELECTED_CLASS:undefined);
+    if (!itemProps.onClick && onItemClick) {
+        onClick=(data:ButtonEvent)=>{
+            if (data && data.stopPropagation) data.stopPropagation();
+            if (data && data.preventDefault) data.preventDefault();
+            const avnavdata=getav(data)
+            avnavdata.item=avnavdata.item?{...avnavdata.item,index:entry.index}:{...itemProps};
+            onItemClick(data);
+        }
+    }
+    if (itemProps.onClick){
+        onClick=(ev:SyntheticEvent)=> {
+            setav(ev,{item:{...itemProps}})
+            itemProps.onClick(ev)
+        }
+    }
+    if (itemCreator) {
+        const render=itemCreator(entry);
+        if (typeof render !== 'function') return null;
+        return <React.Fragment>{render({...itemProps,onClick:onClick})}</React.Fragment>
+    }
+    const ItemClass=itemClass;
+    if (!ItemClass) return null;
+    return <ItemClass
+        key={key}
+        {...itemProps}
+        onClick={onClick}
+        className={className}/>
 }
 const SELECTED_CLASS='focusSelect';
 const Content=<TData extends EntryBase=EntryBase>(props:ContentProps<TData>)=>{
@@ -80,38 +119,13 @@ const Content=<TData extends EntryBase=EntryBase>(props:ContentProps<TData>)=>{
              }}
         >
             {props.itemList.map(function (entry) {
-                const itemProps={...entry};
-                const key=itemProps.key;
-                delete itemProps.key;
-                let onClick;
-                const className=Helper.concatsp(itemProps.className,itemProps.selected?SELECTED_CLASS:undefined);
-                if (!itemProps.onClick && props.onItemClick) {
-                    onClick=(data:ButtonEvent)=>{
-                        if (data && data.stopPropagation) data.stopPropagation();
-                        if (data && data.preventDefault) data.preventDefault();
-                        const avnavdata=getav(data)
-                        if (props.reverse){
-                            const len=props.itemList?props.itemList.length:0;
-                            avnavdata.item=avnavdata.item?{...avnavdata.item,index:len-itemProps.index}:{...itemProps,index:len-itemProps.index};
-                        }
-                        else {
-                            avnavdata.item=avnavdata.item?{...avnavdata.item,index:itemProps.index}:{...itemProps};
-                        }
-                        props.onItemClick(data);
-                    }
-                }
-                if (props.itemCreator) {
-                    const render=props.itemCreator(entry);
-                    if (typeof render !== 'function') return null;
-                    return <React.Fragment key={key}>{render({...itemProps,onClick:onClick})}</React.Fragment>
-                }
-                const ItemClass=props.itemClass;
-                if (!ItemClass) return null;
-                return <ItemClass
-                    onClick={onClick}
-                    key={key}
-                    {...itemProps}
-                    className={className}/>
+                return <RenderItem
+                    entry={entry}
+                    key={entry.key}
+                    onItemClick={props.onItemClick}
+                    itemCreator={props.itemCreator}
+                    itemClass={props.itemClass}
+                />
             })}
         </div>
     );
@@ -159,7 +173,7 @@ const ItemList = <TData extends EntryBase=EntryBase>(props:ItemListProps<TData>)
     const outerRef=useRef<HTMLDivElement>();
     const itemList:ProcessedItemListEntry<TData>[] = [];
     const existingKeys:Record<string,boolean> = {};
-    let selectedIndex=props.selectedIndex;
+    let selectedIndex:number= undefined;
     let idx = 0;
     const allitems = props.itemList || [];
     allitems.forEach((entry) => {
@@ -174,20 +188,13 @@ const ItemList = <TData extends EntryBase=EntryBase>(props:ItemListProps<TData>)
             key += "_" + idx;
             tries--;
         }
-        itemProps.index = props.reverse ? allitems.length - idx : idx;
+        itemProps.index = idx;
         itemProps.key = key;
         if (props.dragdrop) {
             itemProps.dragId = idx;
         }
         existingKeys[key] = true;
-        if (props.selectedIndex !== undefined) {
-            if (idx == props.selectedIndex) {
-                itemProps.selected = true;
-            } else {
-                itemProps.selected = false;
-            }
-        }
-        else if (props.selectedKey !== undefined) {
+        if (props.selectedKey !== undefined) {
             itemProps.selected = isSelectedKey;
             selectedIndex = idx;
         }

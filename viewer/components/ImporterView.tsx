@@ -21,7 +21,7 @@
  #
  */
  
-import React, {useCallback, useRef, useState} from 'react';
+import React, {SyntheticEvent, useCallback, useRef, useState} from 'react';
 import globalstore from "../util/globalstore";
 import keys from "../util/keys";
 import {ChildStatus, ChildStatusProps, StatusItem, statusTextToImageUrl} from "./StatusItems";
@@ -39,6 +39,7 @@ import EditHandlerDialog from "../components/EditHandlerDialog";
 import {iconClasses} from './Icons';
 import ButtonDefs from "./ButtonDefs";
 import {StatusIcon} from "./Icons";
+import {getav} from "../util/helper.ts";
 
 const HANDLER_NAME='AVNImporter';
 interface MainStatusProps{
@@ -87,6 +88,7 @@ interface ImporterProps extends ChildStatusProps{
     converter?:string
     className?:string
     selected?:boolean
+    onClick?:(ev:SyntheticEvent) => void,
 }
 const ImporterItem=(props:ImporterProps)=>{
     const canEdit=globalstore.getData(keys.gui.global.connectedMode);
@@ -97,7 +99,10 @@ const ImporterItem=(props:ImporterProps)=>{
                 />);
     },[]);
     if (!props.name || !props.name.match(/^conv:/)) return null;
-    return <ListItem selected={props.selected} className={props.className} onClick={()=>showEditDialog()} >
+    return <ListItem selected={props.selected} className={props.className} onClick={(ev)=> {
+        if (props.onClick) props.onClick(ev)
+        showEditDialog()
+    }}>
         <ListSlot>
             <StatusIcon type={statusTextToImageUrl(props.status)}></StatusIcon>
         </ListSlot>
@@ -362,23 +367,25 @@ export const ImporterView = (props:ImporterViewProps) => {
     useDialogContext();
     const [items,setItems]=useState([]);
     const [disabled, setDisabled] = useState(true);
-const [mainStatus,setMainStatus]=useState<Record<string,any>>({});
-const lastActive=useRef(false);
-const [selectedIdx,setSelectedIdx]=useState(-1);
-let idx=0;
-const handleStatus=(items:any[],error?:boolean)=>{
+    const [selected,setSelected]=useState(props.selected);
+    const [mainStatus,setMainStatus]=useState<Record<string,any>>({});
+    const [scroll,setScroll]=useState(1);
+    const lastActive=useRef(false);
+    const handleStatus=(items:any[],error?:boolean)=>{
     const mainStatusr:Record<string,any> = {};
-    setItems(items||[]);
-    setSelectedIdx(-1);
     (items || []).forEach((st) => {
         if (st.name === 'main' || st.name === 'converter') {
             mainStatusr[st.name] = st;
         }
-        if (props.selected && st.basename===props.selected) {
-            setSelectedIdx(idx);
+        st.onClick=(ev:SyntheticEvent)=>{
+            const av=getav(ev);
+            if (av.item?.basename){
+                setSelected(av.item.basename)
+                setScroll((old)=>old+1)
+            }
         }
-        idx++;
     })
+    setItems(items||[]);
     setMainStatus(mainStatusr);
     setDisabled(error)
     const isActive=!error && !!mainStatusr.main;
@@ -409,10 +416,11 @@ return <div className="importerView">
     />
     { !isActive?<div className="importerInfo">Importer inactive</div>:
     <ItemList
+        keyFunction={(item)=>item.basename}
         scrollable={true}
         itemList={items}
-        selectedIndex={selectedIdx}
-        scrollSelected={selectedIdx}
+        selectedKey={selected}
+        scrollSelected={scroll}
         itemClass={ImporterItem}
     />
     }
