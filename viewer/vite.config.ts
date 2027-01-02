@@ -245,7 +245,7 @@ export default defineConfig(({command, mode}) => {
                 "^/(?!viewer/|@vite/|@fs/|src/|node_modules/|__vite_ping).*": {
                     target: devApiTarget,
                     changeOrigin: true,
-                    ws: true
+                    ws: true,
                 }
             },
             open: false
