@@ -549,11 +549,12 @@ class  RouteData {
         let info;
         if (routeobjects.isServerName(routeName)) {
             try {
-                info = await Requests.getJson({
+                const res= await Requests.getJson({
                     type: 'route',
                     command: 'info',
                     name: routeName
                 })
+                info=res.item
                 info.server=true;
                 info.type='route';
                 info.checkprefix='';
