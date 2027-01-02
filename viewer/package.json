@@ -8,7 +8,7 @@
     "watch": "vite build --config vite.config.ts --mode development-unminified --watch",
     "debug": "vite build --config vite.config.ts --mode development-unminified",
     "production": "tsc --noEmit && vite build --config vite.config.ts --mode production",
-    "vite:dev": "vite --config vite.config.ts --open /viewer/avnav_viewer.html?noCloseDialog=true",
+    "vite:dev": "NODE_OPTIONS='--insecure-http-parser' vite --config vite.config.ts --open /viewer/avnav_viewer.html?noCloseDialog=true",
     "vite:preview": "vite preview --config vite.config.ts",
     "compat:targets": "browserslist",
     "lint:base": "eslint --quiet",
